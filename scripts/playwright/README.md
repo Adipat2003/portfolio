@@ -36,6 +36,12 @@ port:
 BASE_URL=http://localhost:3001/portfolio/ npm exec --yes --package=playwright@1.64.1 -- node scripts/playwright/smoke.mjs
 ```
 
+For the full run against a Pages-format static build, set
+`NEXT_PUBLIC_SERVICE_URL` at build time to a local fixture URL, such as
+`http://localhost:3000/atlas-fixture`. The browser intercepts the service
+requests it tests. The production build also avoids the duplicate effect setup
+that Next.js uses in development, so the single-poll assertion is meaningful.
+
 The script checks keyboard focus visibility, the no-JavaScript Dispatch view,
 reduced-motion behavior, Atlas deep-link and facade state, all nine ride-stage
 geometries from `AGENTS.md` at mid-ride in both 3D and Simple view, native wheel steps and idle camera work,
@@ -71,10 +77,13 @@ Skyline checks cover the authored silhouettes and inline WebGL riverfront.
 At all nine viewports the rendered landmark must clear the trip strip and
 controls and remain prominent. The opening scene is checked for automatic zoom, reduced-motion bypass,
 mouse and touch panning, and camera restoration through Simple view and Explore.
-The 3D ride checks native scrolling, map selection, the project cards on both Jackson
-platforms, the moving train, automatic Explore on mouse and horizontal touch drags,
-and return to the same position between stations. It combines snow, winter, and
-night before changing only time, and checks both CTA traces and station selection.
+The 3D ride checks native scrolling, the project cards on both Jackson platforms,
+and a moving train. It enters exploration with mouse drag, station selection,
+and a two-finger pan and pinch. It verifies that the train holds position during
+a free pan, Resume ride restores a selected project station, and a plain wheel
+or one-finger vertical swipe continues the scroll ride. It combines snow, winter,
+and night before changing only time, then verifies Back to now restores current
+conditions.
 The suite exercises a full rotation,
 keyboard tilt and zoom, mouse and touch drags, wheel scrolling back into the
 ride, phone orientation, visible focus and focus return. Controlled Skydeck

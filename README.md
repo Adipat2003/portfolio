@@ -110,11 +110,12 @@ The first Atlas screen opens on the Chicago River. Start ride or scroll to guide
 the camera above the Loop subway. The route goes south on the Blue Line from
 Clark/Lake through Washington and Monroe to Jackson, transfers between the two
 Jackson stations, then runs north on the Red Line through Monroe to Lake.
-Each of the seven stations opens a project card. A train marks the current
-position. Dragging the city with a mouse or dragging sideways on touch opens
-Explore for free pan, orbit, and zoom. Resume ride returns to where you left
-the route, and Simple view restores the illustrated Atlas. In Explore, the CTA subway toggle shows the other downtown
-stops as well. [CTA Blue Line](https://www.transitchicago.com/blueline/)
+Each of the seven stations opens a project card. A two-car train marks the
+rider's position, with a walking marker at the Jackson transfer. Drag the city
+with a mouse or use two fingers on touch to pan and zoom. A one-finger vertical
+swipe continues the ride. Resume ride returns to the selected tour stop or the
+position where the ride paused. Simple view opens the illustrated Atlas. The
+CTA subway toggle adds other downtown stops. [CTA Blue Line](https://www.transitchicago.com/blueline/)
 · [CTA Red Line](https://www.transitchicago.com/redline/)
 
 The 499 KB compressed city mesh comes from an editable downtown
@@ -130,8 +131,10 @@ use architectural references. [OpenStreetMap attribution](https://www.openstreet
 
 The inline scene uses Chicago time for the sun and moon, seasonal foliage
 estimates, and the latest available station observation from Chicago
-Midway. Time, Weather, and Season can be previewed independently. Overrides are labeled simulations. Building windows
-use a simulated light pattern and Willis antenna colors follow the published
+Midway. Open Conditions to preview Chicago hours, weather, and seasons. The
+panel identifies previews and keeps the observation timestamp visible. Back to
+now restores the current scene. Building windows use a simulated light pattern
+and Willis antenna colors follow the published
 schedule when available. [NWS observations](https://www.weather.gov/documentation/services-web-api)
 · [JPL ephemeris verification](https://ssd.jpl.nasa.gov/horizons/manual.html)
 

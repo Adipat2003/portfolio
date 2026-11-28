@@ -28,11 +28,14 @@ type Props = {
 	exploreGuide?: RiverGuide;
 	exploreOnDrag?: PanView;
 	selectStop?: (id: string) => void;
+	selectOtherStop?: () => void;
 	pan: RiverPan;
 	movePan?: PanView;
 	close: () => void;
 	status: (status: "ready" | "fallback") => void;
 };
+
+type CameraPose = { view: TowerOrbit["view"]; pan: RiverPan; guide?: RiverGuide; place: Props["place"] };
 
 let meshPromise: Promise<Float32Array> | null = null;
 
@@ -62,6 +65,8 @@ export default function AtlasRiverfrontView(props: Props) {
 	const entryFinished = useRef(!props.autoZoom);
 	const entryFactor = useRef(1);
 	const redraw = useRef<(() => void) | null>(null);
+	const displayed = useRef<CameraPose | null>(null);
+	const flight = useRef<{ from: CameraPose; start: number } | null>(null);
 	const pointer = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null);
 	const { view, adjust } = props.orbit;
 
@@ -98,7 +103,7 @@ export default function AtlasRiverfrontView(props: Props) {
 				const reverse = Math.abs(angle) > 90;
 				const tilt = reverse ? angle - Math.sign(angle) * 180 : angle;
 				marker.querySelector("[data-train-car]")?.setAttribute("transform",
-					`translate(0 -19) rotate(${tilt.toFixed(1)}) scale(${reverse ? -1.35 : 1.35} 1.35)`);
+					`translate(0 -16) rotate(${tilt.toFixed(1)}) scale(${reverse ? -1.15 : 1.15} 1.15)`);
 			}
 		}
 		if (!current.current.showCta) return;
@@ -149,6 +154,12 @@ export default function AtlasRiverfrontView(props: Props) {
 			entryFinished.current = true;
 		}
 		if (current.current.showCta !== props.showCta || current.current.guided !== props.guided) ctaFrame.current = "";
+		const selectingStop = props.activeStop && (props.activeStop !== current.current.activeStop || current.current.guided);
+		if (!props.guided && selectingStop && displayed.current?.place === props.place) {
+			flight.current = { from: displayed.current, start: performance.now() };
+		} else if (props.guided || current.current.pan !== props.pan || current.current.orbit.view !== props.orbit.view) {
+			flight.current = null;
+		}
 		current.current = props;
 		redraw.current?.();
 	}, [props]);
@@ -176,12 +187,27 @@ export default function AtlasRiverfrontView(props: Props) {
 			const paint = (time: number) => {
 				const { orbit, env, place, snow, pan, guided, guideProgress = 0, exploreGuide } = current.current;
 				const guide = guided && guideProgress > .02 ? { ...guidedPosition(guideProgress), progress: guideProgress } : undefined;
-				const cameraGuide = guided ? guide : exploreGuide;
+				let cameraGuide = guided ? guide : exploreGuide;
 				entryFactor.current = entryFinished.current || reduced.matches ? 1 : riverEntryZoom(time - started);
 				entryFinished.current ||= entryFactor.current >= 1;
 				const baseView = guide ? WILLIS_ORBIT_DEFAULT : orbit.view;
-				const cameraPan = guide ? [0, 0] as const : pan;
-				const view = { ...baseView, zoom: baseView.zoom * entryFactor.current };
+				let cameraPan = guide ? [0, 0] as const : pan;
+				let view = { ...baseView, zoom: baseView.zoom * entryFactor.current };
+				const selecting = flight.current;
+				if (selecting && !reduced.matches && cameraGuide && time - selecting.start < 280) {
+					const { from } = selecting;
+					const fraction = Math.max(0, (time - selecting.start) / 280);
+					const mix = (a: number, b: number) => a + (b - a) * (1 - (1 - fraction) ** 3);
+					const start = from.guide ?? { point: cameraGuide.point, progress: 0 };
+					cameraGuide = {
+						...cameraGuide,
+						point: [mix(start.point[0], cameraGuide.point[0]), mix(start.point[1], cameraGuide.point[1])],
+						progress: mix(start.progress, cameraGuide.progress),
+					};
+					cameraPan = [mix(from.pan[0], cameraPan[0]), mix(from.pan[1], cameraPan[1])];
+					view = { yaw: mix(from.view.yaw, view.yaw), pitch: mix(from.view.pitch, view.pitch), zoom: mix(from.view.zoom, view.zoom) };
+				} else flight.current = null;
+				displayed.current = { view, pan: cameraPan, guide: cameraGuide, place };
 				const scheduledColors = orbit.lighting?.palette ?? [];
 				const camera = renderer.draw(view, place === "willis" ? RIVER_WILLIS : RIVER_MARINA,
 					env, scheduledColors, reduced.matches ? 0 : time / 1000, snow, cameraPan, cameraGuide);
@@ -196,7 +222,7 @@ export default function AtlasRiverfrontView(props: Props) {
 				element.dataset.snow = String(snow);
 				element.dataset.foliage = env.foliage.cover.toFixed(3);
 				element.dataset.ride = guided ? (guideProgress ?? 0).toFixed(4) : "explore";
-				updateCta(camera, element, `${place}:${view.yaw}:${view.pitch}:${view.zoom}:${cameraPan}:${guideProgress}:${cameraGuide?.progress}`);
+				updateCta(camera, element, `${place}:${view.yaw}:${view.pitch}:${view.zoom}:${cameraPan}:${guideProgress}:${cameraGuide?.progress}:${cameraGuide?.point}`);
 				element.dataset.frame = `${orbit.view.yaw}:${orbit.view.pitch}:${orbit.view.zoom}:${place}:${env.sun.elevation.toFixed(2)}`;
 			};
 			const schedule = () => {
@@ -204,7 +230,7 @@ export default function AtlasRiverfrontView(props: Props) {
 				frame = requestAnimationFrame((time) => {
 					previous = time;
 					paint(time);
-					if (!entryFinished.current) schedule();
+					if (!entryFinished.current || flight.current) schedule();
 				});
 			};
 			// Cap atmospheric animation while retaining immediate direct manipulation.
@@ -246,15 +272,48 @@ export default function AtlasRiverfrontView(props: Props) {
 
 	useEffect(() => {
 		const element = interaction.current;
-		if (!element) return;
-		function zoom(event: WheelEvent) {
-			const { entry, guided, orbit } = current.current;
-			if (!entry || guided || event.ctrlKey || event.shiftKey || !event.deltaY) return;
-			event.preventDefault();
-			orbit.adjust(0, 0, Math.exp(-Math.sign(event.deltaY) * .06));
+		if (!element || !current.current.entry) return;
+		let baseline: { x: number; y: number; span: number } | null = null;
+		let claimed = false;
+		function measure(touches: TouchList) {
+			const [first, second] = Array.from(touches).slice(0, 2);
+			return {
+				x: (first.clientX + second.clientX) / 2,
+				y: (first.clientY + second.clientY) / 2,
+				span: Math.max(1, Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY)),
+			};
 		}
-		element.addEventListener("wheel", zoom, { passive: false });
-		return () => element.removeEventListener("wheel", zoom);
+		function touchStart(event: TouchEvent) {
+			if (event.touches.length !== 2 || !event.cancelable) return;
+			event.preventDefault();
+			claimed = true;
+			baseline = measure(event.touches);
+		}
+		function touchMove(event: TouchEvent) {
+			if (!claimed || !event.cancelable) return;
+			event.preventDefault();
+			event.stopPropagation();
+			if (!baseline || event.touches.length !== 2) return;
+			const next = measure(event.touches);
+			const dx = next.x - baseline.x, dy = next.y - baseline.y;
+			if (Math.hypot(dx, dy, next.span - baseline.span) < 3) return;
+			const zoom = next.span / baseline.span;
+			baseline = next;
+			stopEntryZoom();
+			dragBy(element!, dx, dy);
+			if (Math.abs(zoom - 1) > .005) current.current.orbit.adjust(0, 0, zoom);
+		}
+		function touchEnd(event: TouchEvent) {
+			baseline = null;
+			if (event.type === "touchcancel" || event.touches.length === 0) claimed = false;
+		}
+		const listeners = new AbortController();
+		const options = { passive: false, signal: listeners.signal };
+		element.addEventListener("touchstart", touchStart, options);
+		element.addEventListener("touchmove", touchMove, options);
+		element.addEventListener("touchend", touchEnd, options);
+		element.addEventListener("touchcancel", touchEnd, options);
+		return () => listeners.abort();
 	}, []);
 
 	// The separate landmark view captures the whole touch gesture, including vertical drags.
@@ -297,8 +356,8 @@ export default function AtlasRiverfrontView(props: Props) {
 	}, []);
 
 	function start(event: PointerEvent<HTMLDivElement>) {
-		if (!current.current.entry && event.pointerType === "touch") return;
-		if (event.button !== 0 || !event.isPrimary || pointer.current) return;
+		if (event.pointerType === "touch" || event.button !== 0 || !event.isPrimary || pointer.current) return;
+		if (event.target instanceof Element && event.target.closest('[role="button"]')) return;
 		pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false };
 	}
 
@@ -327,8 +386,6 @@ export default function AtlasRiverfrontView(props: Props) {
 		const dx = event.clientX - old.x, dy = event.clientY - old.y;
 		const firstMove = !old.dragging;
 		if (Math.hypot(dx, dy) < (firstMove ? 5 : 2)) return;
-		// A vertical touch swipe still drives the native scroll ride.
-		if (guided && event.pointerType === "touch" && Math.abs(dy) >= Math.abs(dx)) return;
 		if (guided && !firstMove) return;
 		if (firstMove) {
 			old.dragging = true;
@@ -345,10 +402,11 @@ export default function AtlasRiverfrontView(props: Props) {
 		if (pointer.current?.id === event.pointerId) pointer.current = null;
 	}
 
-	const train = props.entry ? guidedTrain(props.guideProgress ?? 0) : null;
+	const progress = props.guideProgress ?? 0;
+	const train = props.entry && (props.showCta || progress > .25) ? guidedTrain(progress) : null;
 
 	return (
-		<div className="riverfront-interaction" ref={interaction} data-guided={Boolean(props.guided)}
+		<div className="riverfront-interaction" ref={interaction} data-guided={Boolean(props.guided)} data-entry={props.entry}
 			onPointerDown={start} onPointerMove={drag} onPointerUp={finish}
 			onPointerLeave={(event) => { if (!pointer.current?.dragging) finish(event); }}
 			onLostPointerCapture={(event) => { if (event.target === event.currentTarget) finish(event); }} onPointerCancel={finish}>
@@ -357,9 +415,15 @@ export default function AtlasRiverfrontView(props: Props) {
 				aria-describedby={props.guided ? "atlas-riverfront-guide-help" : "atlas-tower-orbit-help"} data-yaw={view.yaw} data-pitch={view.pitch} data-zoom={view.zoom} data-pan={props.pan.join(",")}
 				onKeyDown={(event) => {
 					if (event.key === "Escape") {
+						if (props.guided) return;
 						event.stopPropagation();
 						props.close();
-					} else if (!props.guided) orbitKeys(event, adjust, props.movePan);
+					} else if (props.guided) {
+						orbitKeys(event, (yaw, pitch, zoom) => {
+							props.exploreOnDrag?.(0, 0);
+							adjust(yaw, pitch, zoom);
+						}, props.exploreOnDrag);
+					} else orbitKeys(event, adjust, props.movePan);
 				}}
 			/>
 			{props.showCta || train ? (
@@ -382,7 +446,10 @@ export default function AtlasRiverfrontView(props: Props) {
 						const key = `${stop.route}-${stop.id}`;
 						const select = () => {
 							if (projectStop && props.selectStop) props.selectStop(stop.id);
-							else setSelectedStop(selectedStop === key ? null : key);
+							else {
+								setSelectedStop(selectedStop === key ? null : key);
+								props.selectOtherStop?.();
+							}
 						};
 						return (
 							<g key={key} data-stop-index={i} role="button" tabIndex={0} className="riverfront-cta-stop"
@@ -400,11 +467,11 @@ export default function AtlasRiverfrontView(props: Props) {
 					{train ? (
 						<g ref={trainMarker} className="riverfront-ride-train" role="img"
 							aria-label={train.transfer ? "Your position in the Jackson transfer" : "Your train on the Atlas route"}
-							data-train-progress={(props.guideProgress ?? 0).toFixed(4)}
+							data-train-progress={progress.toFixed(4)}
 							data-transfer-marker={train.transfer}>
 							{!train.transfer ? <line x1="0" y1="-13" x2="0" y2="0" /> : null}
 							<circle r={train.transfer ? 5 : 3.5} />
-							{!train.transfer ? <g data-train-car=""><TrainSprite tint={train.color} /></g> : null}
+							{!train.transfer ? <g data-train-car=""><TrainSprite tint={train.color} tour /></g> : null}
 						</g>
 					) : null}
 				</svg>

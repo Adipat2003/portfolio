@@ -74,6 +74,7 @@ uniform float uShift;
 
 const sky = `
 uniform vec3 uSun, uMoon;
+uniform vec2 uCloudDrift;
 uniform float uDay, uTwilight, uClouds, uMoonRadius, uSunRadius;
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453);
@@ -86,8 +87,8 @@ float noise(vec2 p) {
 vec3 atmosphere(vec3 ray) {
 	float h = clamp(ray.y,0.0,1.0);
 	float toSun = max(dot(ray,uSun),0.0);
-	vec3 zenith = mix(vec3(.066,.10,.16),vec3(.36,.57,.76),uDay);
-	vec3 horizon = mix(vec3(.17,.21,.29),vec3(.74,.82,.86),uDay);
+	vec3 zenith = mix(vec3(.044,.075,.15),vec3(.25,.51,.78),uDay);
+	vec3 horizon = mix(vec3(.13,.17,.27),vec3(.68,.81,.90),uDay);
 	vec3 color = mix(horizon,zenith,pow(h,.50));
 	color += uTwilight * pow(1.0-h,5.0) * mix(vec3(.11,.09,.11),vec3(.56,.30,.15),pow(toSun,3.0));
 	color += (.04 + .12*uTwilight) * pow(toSun,24.0) * (1.0-uClouds*.7);
@@ -101,7 +102,7 @@ vec3 atmosphere(vec3 ray) {
 		color = mix(color,vec3(.83,.87,.91),light*(1.0-smoothstep(.91,1.04,lunar))*(1.0-uClouds*.94));
 	}
 	if (uClouds > .02 && h > .008) {
-		vec2 p = ray.xz/(.15+h)*vec2(2.9,4.0);
+		vec2 p = ray.xz/(.15+h)*vec2(2.9,4.0)+uCloudDrift;
 		float field = noise(p)*.63 + noise(p*2.11)*.26 + noise(p*4.24)*.11;
 		float opacity = smoothstep(.88-uClouds*.82,1.01-uClouds*.70,field);
 		vec3 cloud = mix(vec3(.12,.15,.21),vec3(.68,.73,.77),uDay);
@@ -224,7 +225,7 @@ void main() {
 	vec3 eyeRay = normalize(vPosition-uEye);
 	float range = length(vPosition-uEye);
 	vec3 normal = normalize(vNormal);
-	float ambient = .43+.27*uDay+.17*uTwilight;
+	float ambient = .36+.32*uDay+.19*uTwilight;
 	float lit = max(dot(normal,uSun),0.0)*uDay*(1.0-uClouds*.72);
 	vec3 surface = vec3(.35,.36,.36);
 	vec3 emit = vec3(0);
@@ -237,9 +238,9 @@ void main() {
 		vec2 uv = gl_FragCoord.xy/uResolution+vec2((wave+small)*.008,wave*.004)*(1.0+uWind);
 		vec3 reflected = texture2D(uMirror,clamp(uv,0.002,.998)).rgb;
 		float grazing = pow(1.0-abs(eyeRay.y),2.0);
-		vec3 water = mix(vec3(.045,.097,.121),vec3(.24,.36,.36),uDay);
-		water += vec3(.06,.083,.083)*wave*.16;
-		water = mix(water,reflected,.24+.55*grazing);
+		vec3 water = mix(vec3(.025,.064,.129),vec3(.075,.38,.53),uDay*(1.0-uClouds*.30));
+		water += vec3(.05,.10,.12)*(wave*.17+small*.09);
+		water = mix(water,reflected,.27+.56*grazing);
 		gl_FragColor = vec4(water,1.0);
 		return;
 	}
@@ -336,9 +337,11 @@ void main() {
 	}
 	float snow = uSnow*smoothstep(.38,.98,normal.y)*(mat == 6.0 ? 0.0 : .81);
 	surface = mix(surface*(1.0-uWet*.19),vec3(.83,.87,.89),snow);
-	vec3 color = surface * (ambient + sunshine(vPosition,normal,lit)*.60) + emit;
-	float fog = 1.0-exp(-range/(4100.0*max(.14,uVisibility)));
-	vec3 air = mix(vec3(.17,.21,.29),vec3(.74,.82,.86),uDay) + uTwilight*vec3(.17,.075,.033);
+	float lowSun = (1.0-smoothstep(.12,.47,uSun.y))*(1.0-uClouds*.65);
+	vec3 sunTint = mix(vec3(1.0,.96,.90),vec3(1.0,.72,.44),lowSun);
+	vec3 color = surface * (ambient + sunTint*sunshine(vPosition,normal,lit)*.66) + emit;
+	float fog = 1.0-exp(-range/(4100.0*uVisibility));
+	vec3 air = mix(vec3(.13,.17,.27),vec3(.68,.81,.90),uDay) + uTwilight*vec3(.17,.075,.033);
 	gl_FragColor = vec4(mix(color,air,fog*.63),1.0);
 }
 `;
@@ -469,6 +472,8 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 		const precip = env.weather.precipitation === "snow" || env.weather.precipitation === "mixed" ? 2 : env.weather.precipitation === "rain" ? 1 : 0;
 		const weatherVisibility = env.weather.visibilityKm ?? 22;
 		const windAngle = (env.weather.windFromDegrees ?? 218) * Math.PI / 180;
+		const windDirection = [-Math.sin(windAngle), Math.cos(windAngle)] as const;
+		const cloudOffset = time * wind * .025;
 		const [east, up, south] = env.sun.direction;
 		const lateral = Math.hypot(east, south);
 		const lightRight: Vec = lateral > .001 ? [south / lateral, 0, -east / lateral] : [1, 0, 0];
@@ -508,6 +513,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			pass.value("uDay", env.daylight);
 			pass.value("uTwilight", env.twilight);
 			pass.value("uClouds", cloud);
+			pass.pair("uCloudDrift", [-windDirection[0] * cloudOffset, -windDirection[1] * cloudOffset]);
 		}
 		function paintScene(isReflection: boolean) {
 			gl.bindFramebuffer(gl.FRAMEBUFFER, isReflection ? fbo : null);
@@ -526,7 +532,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			setView(world);
 			world.value("uReflection", Number(isReflection));
 			world.value("uNight", Math.max(env.night, .64 * env.twilight));
-			world.value("uVisibility", Math.max(.25, Math.min(1, weatherVisibility / 16)));
+			world.value("uVisibility", Math.max(.06, Math.min(1, weatherVisibility / 16)));
 			world.value("uWind", wind);
 			world.value("uTime", time);
 			world.value("uWet", precip === 1 ? 1 : 0);
@@ -534,7 +540,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			world.value("uLeaf", env.foliage.cover);
 			world.value("uAutumn", env.foliage.autumn);
 			world.pair("uResolution", [width, height]);
-			world.pair("uWindDirection", [-Math.sin(windAngle), Math.cos(windAngle)]);
+			world.pair("uWindDirection", windDirection);
 			world.vector("uLightRight", lightRight);
 			world.vector("uLightUp", lightUp);
 			gl.activeTexture(gl.TEXTURE1);
