@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { fetchRiverObservation } from "@/lib/atlas-river-environment";
 import { riverPreview } from "@/lib/atlas-river-preview";
 import type { RiverTime, RiverWeatherMode, RiverSeason } from "@/lib/atlas-river-preview";
@@ -9,7 +9,7 @@ import { moveRiverPan, RIVER_CENTER, RIVER_MARINA, RIVER_WILLIS } from "@/lib/at
 import type { RiverPan } from "@/lib/atlas-river-renderer";
 import AtlasRiverfrontView from "./AtlasRiverfrontView";
 import { atlas, landmarkNote } from "@/content/load";
-import { WILLIS_TOWER } from "@/content/willis-tower";
+import { WILLIS_ORBIT_DEFAULT, WILLIS_TOWER } from "@/content/willis-tower";
 import WillisTowerOrbit, { TowerOrbitControls } from "./WillisTowerOrbit";
 import type { TowerOrbit } from "./WillisTowerOrbit";
 
@@ -109,9 +109,21 @@ function IllustratedRiverfront({ orbit, close }: { orbit: TowerOrbit; close: () 
 const chicagoTime = new Intl.DateTimeFormat("en-US", {
 	timeZone: "America/Chicago", hour: "numeric", minute: "2-digit", timeZoneName: "short",
 });
+const chicagoHour = new Intl.DateTimeFormat("en-US", {
+	timeZone: "America/Chicago", hour: "numeric", hourCycle: "h23",
+});
+
+function closeDisclosure(event: KeyboardEvent<HTMLDetailsElement>) {
+	if (event.key !== "Escape" || !event.currentTarget.open) return;
+	event.preventDefault();
+	event.stopPropagation();
+	event.currentTarget.open = false;
+	event.currentTarget.querySelector("summary")?.focus({ preventScroll: true });
+}
+
 export default function WillisRiverfront({
 	orbit, entry = false, active, close, showSimple, guided = false, guideProgress = 0,
-	guideStop, explore, resume, skip, onStation, onFallback, children,
+	guideStop, explore, resume, skip, onStation, stationDetails, onFallback, children,
 }: {
 	orbit: TowerOrbit;
 	entry?: boolean;
@@ -124,7 +136,8 @@ export default function WillisRiverfront({
 	explore?: () => void;
 	resume?: () => void;
 	skip?: () => void;
-	onStation?: (id: string) => void;
+	onStation?: (id: string | null) => void;
+	stationDetails?: (id: string) => ReactNode;
 	onFallback?: () => void;
 	children?: ReactNode;
 }) {
@@ -132,13 +145,21 @@ export default function WillisRiverfront({
 	const [place, setPlace] = useState<"willis" | "marina">("willis");
 	const [dragMode, setDragMode] = useState<"pan" | "orbit">(entry ? "pan" : "orbit");
 	const [pan, setPan] = useState<RiverPan>(RIVER_CENTER);
+	const [exploreProgress, setExploreProgress] = useState(0);
+	const [selection, setSelection] = useState<{ kind: "station"; id: string } | { kind: "landmark" } | null>(null);
+	const exploreStation = selection?.kind === "station" ? selection.id : null;
+	const landmarkSelected = !guided && selection?.kind === "landmark";
 	const [time, setTime] = useState<RiverTime>("live");
 	const [weather, setWeather] = useState<RiverWeatherMode>("live");
 	const [season, setSeason] = useState<RiverSeason>("auto");
-	const [showCta, setShowCta] = useState(false);
+	const [showCta, setShowCta] = useState<boolean | null>(null);
 	const hasOpened = useRef(false);
 	const [now, setNow] = useState(() => new Date());
 	const [observation, setObservation] = useState<RiverObservation | null>(null);
+
+	useEffect(() => {
+		if (guided) setSelection(null);
+	}, [guided]);
 
 	useEffect(() => {
 		if (!active) {
@@ -162,22 +183,55 @@ export default function WillisRiverfront({
 	}, [active]);
 
 	const target = place === "willis" ? RIVER_WILLIS : RIVER_MARINA;
+	const exploreGuide = exploreProgress > .02
+		? { ...guidedPosition(exploreProgress), progress: exploreProgress, orbitOrigin: WILLIS_ORBIT_DEFAULT }
+		: undefined;
 	const movePan = (right: number, forward: number) =>
-		setPan((position) => moveRiverPan(orbit.view, target, position, right, forward));
+		setPan((position) => moveRiverPan(orbit.view, target, position, right, forward, exploreGuide));
 	const resetView = () => {
+		setExploreProgress(0);
 		setPan(RIVER_CENTER);
 		orbit.reset();
 	};
-	function exploreFromRoute() {
-		if (guideProgress > .5) {
-			const { point } = guidedPosition(guideProgress);
-			setPan([point[0] - target[0], point[1] - target[2]]);
+	function exploreFromRoute(right = 0, forward = 0) {
+		setExploreProgress(guideProgress);
+		if (guideProgress > .02) {
+			const guide = { ...guidedPosition(guideProgress), progress: guideProgress, orbitOrigin: WILLIS_ORBIT_DEFAULT };
+			setPan(moveRiverPan(WILLIS_ORBIT_DEFAULT, target, RIVER_CENTER, right, forward, guide));
+			orbit.reset();
+		} else if (right || forward) {
+			setPan((position) => moveRiverPan(orbit.view, target, position, right, forward));
 		}
+		if (right || forward) setDragMode("pan");
 		explore?.();
+	}
+	function selectStation(id: string) {
+		const index = guidedStops.findIndex((station) => station.id === id);
+		if (index >= 0) {
+			setExploreProgress(index + 1);
+			setPan(RIVER_CENTER);
+			setPlace("willis");
+			orbit.reset();
+		} else if (guided) {
+			exploreFromRoute();
+		}
+		setSelection({ kind: "station", id });
+		explore?.();
+		onStation?.(index >= 0 ? id : null);
+	}
+	function selectLandmark(value: typeof place) {
+		if (guided) explore?.();
+		setPlace(value);
+		setSelection({ kind: "landmark" });
+		resetView();
+		const [x, , z] = value === "willis" ? RIVER_WILLIS : RIVER_MARINA;
+		const distance = ({ point }: typeof guidedStops[number]) => Math.hypot(point[0] - x, point[1] - z);
+		const nearest = guidedStops.reduce((best, stop) => distance(stop) < distance(best) ? stop : best);
+		onStation?.(nearest.id);
 	}
 	const panControl = !guided && renderer === "ready" && dragMode === "pan" ? movePan : undefined;
 	const atGuideStop = guided && Boolean(children);
-	const { env, snow, simulated } = useMemo(() =>
+	const { env, snow, simulated, sceneTime, liveWeather } = useMemo(() =>
 		riverPreview(now, observation, time, weather, season), [now, observation, time, weather, season]);
 	if (!active) return null;
 
@@ -185,27 +239,23 @@ export default function WillisRiverfront({
 	const heading = visiblePlace === "willis" ? WILLIS_TOWER : "Marina City";
 	const landmark = visiblePlace === "willis" ? willis : atlas.buildings.find((building) => building.name === "Marina City (east)")!;
 	const note = landmarkNote(landmark.name);
-	const weatherStatus = renderer === "loading" ? "Loading riverfront…" :
-		renderer === "fallback" ? "Illustrated waterfront" :
-		weather !== "live" ? "Simulated weather" :
-		env.weather.status === "current" && env.weather.observedAt
-			? `Midway · ${env.weather.description ?? "Conditions reported"} · ${chicagoTime.format(new Date(env.weather.observedAt))}`
-			: "Midway weather unavailable";
-
+	const selectedStation = !guided && guidedStops.find((stop) => stop.id === exploreStation);
+	const detailStation = selectedStation || guideStop;
+	const ctaVisible = showCta ?? (Boolean(exploreStation) || (guided && guideProgress > .25));
+	const weatherStatus = liveWeather.observedAt
+		? `${liveWeather.status === "stale" ? "Last Midway report" : "Midway"} · ${liveWeather.description ?? "Conditions reported"} · ${chicagoTime.format(new Date(liveWeather.observedAt))}`
+		: "Midway weather unavailable";
+	const resetConditions = () => {
+		setTime("live");
+		setWeather("live");
+		setSeason("auto");
+	};
 
 	const settings = renderer === "ready" ? (
 		<div className="riverfront-settings">
-			{!guided ? <label>Landmark
-				<select value={place} onChange={(event) => {
-					setPlace(event.currentTarget.value as typeof place);
-					resetView();
-				}}>
-					<option value="willis">Willis Tower</option>
-					<option value="marina">Marina City</option>
-				</select>
-			</label> : null}
 			<label>Time
-				<select value={time} onChange={(event) => setTime(event.currentTarget.value as RiverTime)}>
+				<select aria-label="Time" value={typeof time === "number" ? "custom" : time} onChange={(event) => setTime(event.currentTarget.value as RiverTime)}>
+					{typeof time === "number" ? <option value="custom" disabled>Custom hour</option> : null}
 					<option value="live">Live time</option>
 					<option value="dawn">Dawn</option>
 					<option value="daylight">Daylight</option>
@@ -214,16 +264,19 @@ export default function WillisRiverfront({
 				</select>
 			</label>
 			<label>Weather
-				<select value={weather} onChange={(event) => setWeather(event.currentTarget.value as RiverWeatherMode)}>
+				<select aria-label="Weather" value={weather} onChange={(event) => setWeather(event.currentTarget.value as RiverWeatherMode)}>
 					<option value="live">Live weather</option>
 					<option value="clear">Clear</option>
+					<option value="partly-cloudy">Partly cloudy</option>
 					<option value="overcast">Overcast</option>
+					<option value="fog">Fog</option>
 					<option value="rain">Rain</option>
 					<option value="snow">Snow</option>
+					<option value="storm">Storm</option>
 				</select>
 			</label>
 			<label>Season
-				<select value={season} onChange={(event) => setSeason(event.currentTarget.value as RiverSeason)}>
+				<select aria-label="Season" value={season} onChange={(event) => setSeason(event.currentTarget.value as RiverSeason)}>
 					<option value="auto">Current season</option>
 					<option value="spring">Spring</option>
 					<option value="summer">Summer</option>
@@ -231,52 +284,125 @@ export default function WillisRiverfront({
 					<option value="winter">Winter</option>
 				</select>
 			</label>
-			{!guided ? <label>Drag
-				<select value={dragMode} onChange={(event) => setDragMode(event.currentTarget.value as typeof dragMode)}>
-					<option value="pan">Pan</option>
-					<option value="orbit">Orbit</option>
-				</select>
-			</label> : null}
 		</div>
 	) : null;
+	const mapView = (
+		<>
+			<div className="riverfront-settings">
+				<label>Landmark
+					<select aria-label="Landmark" value={entry && !landmarkSelected ? "" : place} onChange={(event) => selectLandmark(event.currentTarget.value as typeof place)}>
+						{entry ? <option value="" disabled>Choose landmark</option> : null}
+						<option value="willis">Willis Tower</option>
+						<option value="marina">Marina City</option>
+					</select>
+				</label>
+				<label>Drag
+					<select aria-label="Drag" value={dragMode} onChange={(event) => {
+						if (guided) exploreFromRoute();
+						setDragMode(event.currentTarget.value as typeof dragMode);
+					}}>
+						<option value="pan">Pan</option>
+						<option value="orbit">Orbit</option>
+					</select>
+				</label>
+			</div>
+			<TowerOrbitControls {...orbit} reset={() => { if (guided) explore?.(); resetView(); }} pan={guided ? exploreFromRoute : panControl}
+				adjust={guided ? (yaw, pitch, zoom) => {
+					exploreFromRoute();
+					orbit.adjust(yaw, pitch, zoom);
+				} : orbit.adjust}
+				showLighting={visiblePlace === "willis" && !entry} />
+		</>
+	);
+	const ctaToggle = (
+		<label className="riverfront-rail-toggle">
+			<input type="checkbox" checked={ctaVisible} onChange={(event) => setShowCta(event.currentTarget.checked)} />
+			<span>CTA subway</span>
+		</label>
+	);
 	return (
 		<section className="willis-riverfront" aria-labelledby="willis-heading" data-renderer={renderer} data-entry={entry} data-guided={guided} data-guide-stop={guideStop?.id} data-guide-card={atGuideStop} data-time={time} data-weather={weather} data-season={season}>
 			{renderer === "fallback" ? <IllustratedRiverfront orbit={orbit} close={close} /> :
 				<div className="willis-vista riverfront-vista">
-					<AtlasRiverfrontView orbit={orbit} env={env} place={place} close={close} status={(status) => {
+					<AtlasRiverfrontView orbit={orbit} env={env} place={place} close={entry && !guided && resume ? resume : close} status={(status) => {
 							if (status === "ready") hasOpened.current = true;
 							else if (entry) onFallback?.();
 							setRenderer(status);
 						}} entry={entry} autoZoom={entry && !hasOpened.current} pan={pan} movePan={panControl}
-						showCta={showCta || (guided && guideProgress > .25)} guided={guided} guideProgress={guideProgress}
+						showCta={ctaVisible} guided={guided} guideProgress={guideProgress}
 						guideStops={entry ? guidedStops.map(({ id }) => id) : undefined}
-						activeStop={guideStop?.id} selectStop={onStation}
+						activeStop={guided ? guideStop?.id : exploreStation ?? undefined} selectStop={entry ? selectStation : undefined}
+						selectOtherStop={entry ? () => {
+							setSelection(null);
+							onStation?.(null);
+						} : undefined}
+						exploreGuide={exploreGuide} exploreOnDrag={entry && guided ? exploreFromRoute : undefined}
 						snow={snow} />
 					{renderer === "ready" ? <a className="riverfront-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> : null}
 				</div>}
 
+			{entry && settings ? (
+				<div className="riverfront-dock" aria-label="Map controls" role="group">
+					<details className="riverfront-disclosure" name="atlas-map-tools" onKeyDown={closeDisclosure}>
+						<summary aria-label="Conditions">Conditions{simulated ? <span className="riverfront-preview">Preview</span> : null}</summary>
+						<div className="riverfront-popover">
+							<p className="riverfront-condition-time">{chicagoTime.format(now)} in Chicago</p>
+							<p className="riverfront-status">{weatherStatus}</p>
+							{settings}
+							<label className="riverfront-hour">
+								<span>Preview hour <output>{chicagoTime.format(sceneTime)}</output></span>
+								<input type="range" min={0} max={23} step={1}
+									value={typeof time === "number" ? time : Number(chicagoHour.format(sceneTime))}
+									aria-label="Preview hour" aria-valuetext={chicagoTime.format(sceneTime)}
+									onChange={(event) => setTime(event.currentTarget.valueAsNumber)} />
+							</label>
+							<button type="button" className="riverfront-now" disabled={!simulated} onClick={resetConditions}>Back to now</button>
+						</div>
+					</details>
+					<details className="riverfront-disclosure" name="atlas-map-tools" onKeyDown={closeDisclosure}>
+						<summary>Map view</summary>
+						<div className="riverfront-popover">{mapView}</div>
+					</details>
+					{ctaToggle}
+				</div>
+			) : null}
+
 			<div className="willis-details">
 				{entry ? (
 					<>
-						{atGuideStop ? (
+						{atGuideStop || selectedStation ? (
 							<>
-								{guideStop ? <p className="riverfront-line" style={{ borderColor: guideStop.color }}>{guideStop.route === "blue" ? "Blue Line" : "Red Line"}</p> : null}
-								<h2 id="willis-heading">{guideStop?.name ?? "The terminal"}</h2>
+								{detailStation ? <p className="riverfront-line" style={{ borderColor: detailStation.color }}>{detailStation.route === "blue" ? "Blue Line" : "Red Line"}</p> : null}
+								<h2 id="willis-heading">{detailStation?.name ?? "The terminal"}</h2>
 							</>
+						) : landmarkSelected ? (
+							<h2 id="willis-heading">{heading}</h2>
 						) : <h1 id="willis-heading">Chicago riverfront</h1>}
+						{guided ? <p id="atlas-riverfront-guide-help" className={atGuideStop && guideStop?.id !== "40070" ? "sr-only" : "riverfront-guide-help"}>
+							{guideStop?.id === "40070" ? "Transfer to the Red Line at Jackson." : (
+								<>
+									<span className="riverfront-guide-pointer">Scroll to ride. Drag to explore.</span>
+									<span className="riverfront-guide-touch">Swipe to ride. Use two fingers to explore.</span>
+								</>
+							)}
+						</p> : null}
+						{children}
 						<div className="riverfront-entry-actions">
 							{guided ? (
-								<>
-									{!atGuideStop ? <button className="riverfront-projects" type="button" onClick={close}>Start ride <span aria-hidden="true">→</span></button> : null}
-									<button className="riverfront-simple" type="button" onClick={exploreFromRoute}>Explore</button>
-								</>
+								!atGuideStop ? <button className="riverfront-projects" type="button" onClick={close}>Start ride <span aria-hidden="true">→</span></button> : null
 							) : <button className="riverfront-projects" type="button" onClick={resume}>Resume ride <span aria-hidden="true">→</span></button>}
 							<button className="riverfront-simple" type="button" onClick={showSimple}>Simple view</button>
+							{!atGuideStop ? <button type="button" className="riverfront-skip" onClick={skip}>Skip to the live map</button> : null}
 						</div>
-						{guided ? <p id="atlas-riverfront-guide-help" className="riverfront-guide-help">
-							{guideStop?.id === "40070" ? "Transfer to the Red Line at Jackson." : "Scroll to ride, or select a station."}
-						</p> : null}
-						{!atGuideStop ? <button type="button" className="riverfront-skip" onClick={skip}>Skip to the live map</button> : null}
+						{selectedStation && stationDetails ? (
+							<div className="ride-overlay riverfront-project-card" role="status" aria-live="polite">{stationDetails(selectedStation.id)}</div>
+						) : null}
+						{landmarkSelected ? (
+							<>
+								<p className="willis-feature">{landmark.feature}</p>
+								{note ? <p className="willis-feature">{note}</p> : null}
+							</>
+						) : null}
 					</>
 				) : (
 					<>
@@ -286,18 +412,14 @@ export default function WillisRiverfront({
 				)}
 				{!entry ? <p className="willis-feature">{landmark.feature}</p> : null}
 				{note && !entry ? <p className="willis-feature">{note}</p> : null}
-				{children}
-				{atGuideStop && settings ? (
-					<details className="riverfront-guide-settings"><summary>Scene settings</summary>{settings}</details>
-				) : settings}
-				{!guided ? <TowerOrbitControls {...orbit} reset={resetView} pan={panControl} showLighting={visiblePlace === "willis" && !entry} /> : null}
-				{renderer === "ready" && !atGuideStop ? (
-					<label className="riverfront-rail-toggle">
-						<input type="checkbox" checked={showCta} onChange={(event) => setShowCta(event.currentTarget.checked)} />
-						<span>CTA subway</span><i className="red" aria-hidden="true" /><i className="blue" aria-hidden="true" />
-					</label>
+				{!entry ? (
+					<>
+						{settings}
+						{renderer === "ready" ? mapView : <TowerOrbitControls {...orbit} reset={resetView} />}
+						{renderer === "ready" ? ctaToggle : null}
+						<p className="riverfront-status">{renderer === "fallback" ? "Illustrated waterfront" : renderer === "loading" ? "Loading riverfront…" : `${simulated ? "Preview · " : ""}${weatherStatus}`}</p>
+					</>
 				) : null}
-				<p className="riverfront-status">{simulated && weather === "live" ? "Preview · " : ""}{weatherStatus}</p>
 			</div>
 		</section>
 	);

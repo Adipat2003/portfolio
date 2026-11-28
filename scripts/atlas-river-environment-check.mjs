@@ -1,5 +1,16 @@
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
 import { fetchRiverObservation, getRiverEnvironment, parseRiverObservation } from "../src/lib/atlas-river-environment.ts";
+
+// Resolve the same extensionless import that Next resolves in the browser bundle.
+const previewModule = new URL("../src/lib/atlas-river-preview.ts", import.meta.url).href;
+const previewImports = registerHooks({
+  resolve(specifier, context, next) {
+    return next(context.parentURL === previewModule && specifier === "./atlas-river-environment" ? `${specifier}.ts` : specifier, context);
+  },
+});
+const { riverPreview } = await import(previewModule);
+previewImports.deregister();
 
 // JPL Horizons observer ephemerides for 41.8848 N, 87.6325 W, 0.18 km.
 // Targets Sun (10) and Moon (301), airless elevation, quantities 4, 10, 13.
@@ -65,6 +76,7 @@ assert.deepEqual(getRiverEnvironment(now, observation).weather, {
 const stale = getRiverEnvironment(new Date("2026-11-26T02:00Z"), observation).weather;
 assert.equal(stale.status, "stale");
 assert.equal(stale.observedAt, observation.observedAt);
+assert.equal(stale.description, observation.description);
 assert.equal(stale.precipitation, null);
 assert.equal(stale.cloudCover, null);
 assert.equal(getRiverEnvironment(new Date("2026-11-25T23:00Z"), observation).weather.status, "unavailable");
@@ -76,7 +88,35 @@ assert.equal(parseRiverObservation({ properties: {
   textDescription: "Rain in Vicinity Ice Pellets",
   presentWeather: [{ weather: "rain", inVicinity: true }, { weather: "ice_pellets" }],
 } }).precipitation, "snow");
+assert.equal(parseRiverObservation({ properties: {
+  timestamp: observation.observedAt,
+  textDescription: "Flurries",
+} }).precipitation, "snow");
 assert.equal(await fetchRiverObservation(AbortSignal.abort()), null);
+
+const sceneTime = (date, hour) => riverPreview(new Date(date), null, hour, "live", "auto").sceneTime.toISOString();
+assert.equal(sceneTime("2026-11-26T00:30Z", 0), "2026-11-25T06:00:00.000Z", "use Chicago's local date");
+assert.equal(sceneTime("2026-03-08T15:00Z", 0), "2026-03-08T06:00:00.000Z", "pre-transition Chicago midnight");
+assert.equal(sceneTime("2026-03-08T15:00Z", 2), "2026-03-08T08:00:00.000Z", "spring skips to 03:00");
+assert.equal(sceneTime("2026-11-01T18:00Z", 1), "2026-11-01T06:00:00.000Z", "fall chooses the first occurrence");
+assert.equal(sceneTime("2026-11-01T18:00Z", 2), "2026-11-01T08:00:00.000Z", "fall uses standard time after the fold");
+assert.equal(sceneTime("2026-11-01T07:15Z", "live"), "2026-11-01T07:15:00.000Z", "live preserves the second repeated hour");
+const live = riverPreview(now, observation, "live", "live", "auto");
+assert.equal(live.sceneTime, now);
+assert.equal(live.simulated, false);
+const partlyCloudy = riverPreview(now, observation, 12, "partly-cloudy", "auto");
+assert.equal(partlyCloudy.simulated, true);
+assert.equal(partlyCloudy.env.daylight, 1);
+assert.equal(partlyCloudy.env.weather.cloudCover, 0.46);
+assert.deepEqual(partlyCloudy.liveWeather, live.liveWeather);
+const fog = riverPreview(new Date("2026-11-26T02:00Z"), observation, "night", "fog", "auto");
+assert.equal(fog.env.weather.precipitation, "none");
+assert.ok(fog.env.weather.visibilityKm < 1);
+assert.deepEqual(fog.liveWeather, stale, "preview keeps the timestamped stale observation available");
+const rain = riverPreview(now, null, "live", "rain", "auto").env.weather;
+const storm = riverPreview(now, null, "live", "storm", "auto").env.weather;
+assert.equal(storm.precipitation, "rain");
+assert.ok(storm.windSpeedKmh > rain.windSpeedKmh && storm.visibilityKm < rain.visibilityKm);
 console.log("atlas-river-environment-check: ephemerides, seasons, and observation fallback passed");
 
 const { readFileSync } = await import("node:fs");
@@ -116,8 +156,17 @@ assert.ok(riverEntryZoom(475) > .76 && riverEntryZoom(475) < 1);
 assert.equal(riverEntryZoom(950), 1);
 console.log("atlas-river-environment-check: camera pan and entry zoom passed");
 
-const jackson = riverCamera(defaultView, RIVER_WILLIS, 1.5, [0, 0], { point: [266, 735], progress: 4 });
+const blueJackson = { point: [266, 735], progress: 4 };
+const jackson = riverCamera(defaultView, RIVER_WILLIS, 1.5, [0, 0], blueJackson);
 assert.ok(jackson.eye[1] > 400, "the guided view stays above the Loop streets");
 near(jackson.project([266, 36, 735])[0], .5, 0.001, "camera centers on the mapped station");
 const state = riverCamera(defaultView, RIVER_WILLIS, 1.5, [0, 0], { point: [408, 738], progress: 5 });
 near(state.eye[0] - jackson.eye[0], 142, 0.001, "Jackson transfer spans Dearborn to State");
+
+const exploreGuide = { ...blueJackson, orbitOrigin: defaultView };
+const exploreAtJackson = riverCamera(defaultView, RIVER_WILLIS, 1.5, [0, 0], exploreGuide);
+assert.deepEqual(exploreAtJackson.eye, jackson.eye, "Explore starts at the guided camera");
+assert.deepEqual(exploreAtJackson.back, jackson.back, "Explore retains the guided camera angle");
+const dragged = moveRiverPan(defaultView, RIVER_WILLIS, [0, 0], 50, 0, exploreGuide);
+const exploreAfterDrag = riverCamera(defaultView, RIVER_WILLIS, 1.5, dragged, exploreGuide);
+near(Math.hypot(exploreAfterDrag.eye[0] - jackson.eye[0], exploreAfterDrag.eye[2] - jackson.eye[2]), 50, .001, "the first drag moves the guided camera");

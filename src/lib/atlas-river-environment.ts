@@ -158,7 +158,7 @@ function currentWeather(now: Date, observation?: RiverObservation | null): River
   const age = +now - Date.parse(observation.observedAt);
   if (!Number.isFinite(age) || age < -10 * 60_000) return noWeather;
   if (age > MAX_OBSERVATION_AGE) {
-    return { ...noWeather, status: "stale", observedAt: observation.observedAt };
+    return { ...noWeather, status: "stale", observedAt: observation.observedAt, description: observation.description };
   }
   return { ...observation, status: "current" };
 }
@@ -209,7 +209,7 @@ function measure(value: unknown, unit: string): number | null {
 const skyAmount: Record<string, number> = { CLR: 0, SKC: 0, FEW: 0.2, SCT: 0.45, BKN: 0.75, OVC: 1, VV: 1 };
 
 function reportedPrecipitation(weatherText: string): Precipitation {
-  const snow = /\b(?:snow|ice pellets|ice crystals|sleet|wintry)\b/i.test(weatherText);
+  const snow = /\b(?:snow|flurries|ice pellets|ice crystals|sleet|wintry)\b/i.test(weatherText);
   const rain = /\b(?:rain|drizzle)\b/i.test(weatherText);
   if (snow && rain) return "mixed";
   if (snow) return "snow";

@@ -196,11 +196,13 @@ export default function AtlasRide() {
 	const [entryVisited, setEntryVisited] = useState(entryOpen);
 	const [exploring, setExploring] = useState(false);
 	const exploringRef = useRef(false);
+	const resumeStop = useRef<number | null>(null);
 	const [guideProgress, setGuideProgress] = useState(0);
 	const [stageVisible, setStageVisible] = useState(true);
 	const guided = entryOpen && !exploring;
 	const setExplore = useCallback((on: boolean) => {
 		exploringRef.current = on;
+		if (!on) resumeStop.current = null;
 		setExploring(on);
 	}, []);
 	const [cityView, setCityView] = useState(WILLIS_ORBIT_DEFAULT);
@@ -241,8 +243,6 @@ export default function AtlasRide() {
 		interruptSnap.current?.();
 		projectFocus.current = null;
 		setLandmark(null);
-		const stage = stageRef.current;
-		if (stage) stage.style.setProperty("--entry-stage-offset", `${Math.max(0, stage.getBoundingClientRect().top)}px`);
 		entryRef.current = true;
 		setExplore(false);
 		setEntryVisited(true);
@@ -254,17 +254,27 @@ export default function AtlasRide() {
 		jumpToPhase(lastProject.current);
 	}
 
+	function resumeRide() {
+		const target = resumeStop.current ?? guideProgress;
+		if (target > 0) projectFocus.current = Math.round(target);
+		jumpToPhase(target);
+	}
+
 	function exploreCity() {
 		if (phase > 0 && phase <= guidedStops.length) lastProject.current = phase;
 		interruptSnap.current?.();
 		setExplore(true);
 	}
 
-	function selectGuidedStop(id: string) {
+	function selectGuidedStop(id: string | null) {
 		const index = guidedStops.findIndex((station) => station.id === id);
-		if (index < 0) return;
-		projectFocus.current = index + 1;
-		jumpToPhase(index + 1, true);
+		resumeStop.current = index < 0 ? null : index + 1;
+	}
+
+	function stationDetails(id: string) {
+		const station = guidedStops.find((item) => item.id === id);
+		const project = stops.find((item) => item.kind === "station" && item.slug === station?.slug);
+		return project ? <RideCard stop={project} landmark={null} guided /> : null;
 	}
 
 	useLayoutEffect(() => {
@@ -339,7 +349,6 @@ export default function AtlasRide() {
 			stage.style.setProperty("--bar-h", `${headerHeight}px`);
 			const bounds = ride.getBoundingClientRect();
 			const stageBounds = stage.getBoundingClientRect();
-			stage.style.setProperty("--entry-stage-offset", `${Math.max(0, stageBounds.top)}px`);
 			const css = getComputedStyle(svg!);
 			const chromeBottom = Math.max(headerHeight, strip.offsetTop + strip.offsetHeight);
 			stage.style.setProperty("--ride-chrome-bottom", `${chromeBottom}px`);
@@ -360,6 +369,7 @@ export default function AtlasRide() {
 		let raf: number | null = null;
 		let previousFrame: number | null = null;
 		let previousProgress = -1;
+		let previousStageOffset = -1;
 		let previousTransform = "";
 		let previousTrain = "";
 
@@ -377,7 +387,13 @@ export default function AtlasRide() {
 			const { rideTop, travel, chromeBottom, cardTop, cardWidth, stage: stageSize, map } = layout ??= measure();
 			if (!map.width || !stageSize.height) return;
 
-			const progress = Math.min(1, Math.max(0, (window.scrollY - rideTop) / travel));
+			const scrollY = window.scrollY;
+			const stageOffset = Math.max(0, rideTop - scrollY);
+			if (stageOffset !== previousStageOffset) {
+				stage.style.setProperty("--entry-stage-offset", `${stageOffset}px`);
+				previousStageOffset = stageOffset;
+			}
+			const progress = Math.min(1, Math.max(0, (scrollY - rideTop) / travel));
 			const position = ridePhaseAtProgress(progress, stops.length);
 			const next = Math.round(position);
 			if (entryRef.current && !exploringRef.current) {
@@ -492,9 +508,19 @@ export default function AtlasRide() {
 			if (gesture && !touching) snapTimer = window.setTimeout(snap, quietMs);
 		};
 		const onScroll = () => {
-			schedule();
 			const before = lastScrollY;
 			lastScrollY = window.scrollY;
+			if (before !== lastScrollY && exploringRef.current) {
+				const extent = layout ??= measure();
+				const stop = resumeStop.current;
+				setExplore(false);
+				if (stop !== null) {
+					const offset = ridePhaseOffset({ ...extent, target: stop, stopCount: stops.length });
+					jumpInstantly(offset + lastScrollY - before, window.scrollTo.bind(window));
+					lastScrollY = window.scrollY;
+				}
+			}
+			schedule();
 			if (before === lastScrollY || (!gesture && performance.now() - lastInput > quietMs)) return;
 			const extent = layout ??= measure();
 			const nearest = (y: number) => rideSnapPhase((y - extent.rideTop) / extent.travel, stops.length);
@@ -517,10 +543,6 @@ export default function AtlasRide() {
 		};
 		const navigationInput = () => {
 			lastInput = performance.now();
-			if (entryRef.current && exploringRef.current) {
-				setExplore(false);
-				schedule();
-			}
 			release();
 			waitToSnap();
 		};
@@ -559,7 +581,16 @@ export default function AtlasRide() {
 		};
 		const key = (event: KeyboardEvent) => {
 			if (event.key === "Escape") {
+				if (event.defaultPrevented) return;
 				cancelSnap();
+				if (exploringRef.current) {
+					const extent = layout ??= measure();
+					const stop = resumeStop.current;
+					setExplore(false);
+					if (stop !== null) jumpInstantly(ridePhaseOffset({ ...extent, target: stop, stopCount: stops.length }), window.scrollTo.bind(window));
+					schedule();
+					return;
+				}
 				release();
 				return;
 			}
@@ -610,38 +641,26 @@ export default function AtlasRide() {
 		};
 	}, [setExplore]);
 
-	/** After each phase renders, keep the active stop visible inside the
-	    strip's own scroll track; the page itself never moves here. The
-	    marquee caption follows the dots, so when it would clip past the
-	    track's right edge the scroll reveals it instead of the dot alone.
-	    Runs as an effect because the .hit class is committed by React
-	    after the frame loop reads the phase. */
+	/** Keep the active stop visible without moving the page. */
 	useEffect(() => {
-		const strip = stripRef.current;
-		if (!strip) return;
-		const hit = strip.querySelector<HTMLElement>(".trip-stop.hit");
-		const text = strip.querySelector<HTMLElement>(".strip-counter:not(:empty)") ?? strip.querySelector<HTMLElement>(".strip-text");
-		if (!hit) return;
-		const maxLeft = strip.scrollWidth - strip.clientWidth;
-		strip.scrollLeft = Math.max(0, Math.min(maxLeft, hit.offsetLeft - strip.clientWidth / 2 + hit.offsetWidth / 2));
-		if (text && text.offsetLeft + text.offsetWidth - strip.scrollLeft > strip.clientWidth) {
-			strip.scrollLeft = Math.min(maxLeft, text.offsetLeft + text.offsetWidth - strip.clientWidth);
-		}
+		const lane = stripRef.current?.querySelector<HTMLElement>(".trip-dots");
+		const hit = lane?.querySelector<HTMLElement>(".trip-stop.hit");
+		if (!lane || !hit) return;
+		const center = hit.getBoundingClientRect().left - lane.getBoundingClientRect().left + hit.offsetWidth / 2;
+		lane.scrollLeft += center - lane.clientWidth / 2;
 	}, [phase]);
 
-	function jumpToPhase(target: number, glide = false) {
-		const animate = glide && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+	function jumpToPhase(target: number) {
 		if (entryRef.current) {
 			interruptSnap.current?.();
 			setExplore(false);
-			if (!animate) setGuideProgress(target);
+			setGuideProgress(target);
 		} else selectLandmark(null);
 		const ride = rideRef.current;
 		if (!ride) return;
 		const rideTop = ride.getBoundingClientRect().top + window.scrollY;
 		const top = ridePhaseOffset({ rideTop, rideHeight: ride.offsetHeight, viewportHeight: stageRef.current?.clientHeight ?? window.innerHeight, target, stopCount: stops.length });
-		if (animate) window.scrollTo({ top, behavior: "smooth" });
-		else jumpInstantly(top, window.scrollTo.bind(window));
+		jumpInstantly(top, window.scrollTo.bind(window));
 	}
 
 	/** Clicking a station scrolls the ride to that phase. */
@@ -653,19 +672,19 @@ export default function AtlasRide() {
 	}
 
 	function skipRide() {
-		if (entryRef.current) interruptSnap.current?.();
-		else selectLandmark(null);
+		if (entryRef.current) {
+			interruptSnap.current?.();
+			setExplore(false);
+		} else selectLandmark(null);
 		const ride = rideRef.current;
 		if (!ride) return;
 		const rideTop = ride.getBoundingClientRect().top + window.scrollY;
 		jumpInstantly(rideSkipOffset({ rideTop, rideHeight: ride.offsetHeight }), window.scrollTo.bind(window));
 	}
 
-	const nextStop = stops[Math.min(stops.length, phase)];
 	const activeStationSlug = stop && stop.kind === "station" ? stop.slug : null;
 	const atTerminal = (!riverfrontOpen || guided) && ((stop !== null && stop.kind === "terminal") || phase > stops.length);
 	const guideStop = guided && phase > 0 ? guidedStops[phase - 1] : undefined;
-	const namedStop = guideStop?.name ?? stop?.label;
 	const projectStop = guideStop ? stops.find((item) => item.kind === "station" && item.slug === guideStop.slug) ?? null : stop;
 	const card = atTerminal ? (
 		<div className="chi-card terminal-card" key="terminal">
@@ -675,12 +694,6 @@ export default function AtlasRide() {
 		</div>
 	) : <RideCard stop={landmark ? null : projectStop} landmark={landmark} guided={guided} />;
 
-	const stripText =
-		stop === null
-			? `NEXT STOP · ${nextStop ? (guided ? guidedStops[phase]?.name ?? nextStop.label : nextStop.label).toUpperCase() : "END OF THE LINE"}`
-			: atTerminal
-				? "THE TERMINAL · ASK THE AGENT"
-				: `${stop.kind === "station" ? "NOW STOPPING" : "PASSING"} · ${namedStop?.toUpperCase()}`;
 	const counter =
 		phase >= 1 && phase <= stops.length && !(stop !== null && stop.kind === "terminal")
 			? `STOP ${phase} OF ${stops.length}`
@@ -717,6 +730,7 @@ export default function AtlasRide() {
 									key={s.kind === "station" ? s.slug : `${s.kind}-${i}`}
 									type="button"
 									aria-label={`Jump to ${guided && s.kind === "station" ? guidedStops[i].name : s.label}`}
+									aria-current={phase === i + 1 ? "step" : undefined}
 									className={`trip-stop${phase === i + 1 ? " hit" : i + 1 < phase ? " past" : ""}`}
 									style={{ ["--accent-dot" as string]: guided && s.kind === "station" ? guidedStops[i].color : stopAccent(s) }}
 									onClick={() => jumpToPhase(i + 1)}
@@ -726,8 +740,7 @@ export default function AtlasRide() {
 								</button>
 							))}
 						</span>
-						<b className="strip-text">{stripText}{counter ? ` · ${counter}` : ""}</b>
-						<b className="strip-counter" aria-hidden="true">{counter}</b>
+						<b className="strip-counter">{counter}</b>
 					</div>
 
 					<div className="ride-progress" aria-hidden="true" />
@@ -757,7 +770,7 @@ export default function AtlasRide() {
 					{entryVisited ? (
 						<WillisRiverfront key="city" orbit={cityOrbit} active={entryOpen && stageVisible} entry close={openProjects}
 							guided={guided} guideProgress={guideProgress} guideStop={guideStop}
-							explore={exploreCity} resume={openProjects} skip={skipRide} onStation={selectGuidedStop}
+							explore={exploreCity} resume={resumeRide} skip={skipRide} onStation={selectGuidedStop} stationDetails={stationDetails}
 							onFallback={dismissEntry}
 							showSimple={() => { simpleFocus.current = true; dismissEntry(); }}>
 							{guided && phase > 0 ? (

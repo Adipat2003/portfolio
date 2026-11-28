@@ -34,17 +34,31 @@ async function capture(page, name) {
 	writeFileSync(path.join(screenshotDir, `${name}.jpg`), Buffer.from(data, "base64"));
 	await session.detach();
 }
-async function towerGrip(model) {
-	return model.evaluate((element) => {
+async function towerGrip(model, surface = ".tower-orbit-drag") {
+	return model.evaluate((element, surface) => {
 		const rect = element.getBoundingClientRect();
 		for (const y of [.58, .70, .43]) {
 			for (const x of [.5, .47, .53, .43, .57]) {
 				const point = { x: rect.left + rect.width * x, y: rect.top + rect.height * y };
-				if (document.elementFromPoint(point.x, point.y)?.closest(".tower-orbit-drag")) return point;
+				if (document.elementFromPoint(point.x, point.y)?.closest(surface)) return point;
 			}
 		}
 		throw new Error("No visible tower surface to drag");
-	});
+	}, surface);
+}
+
+async function dragRiverfront(page, opening) {
+	const grip = await towerGrip(opening.locator(".riverfront-canvas"), ".riverfront-canvas");
+	await page.mouse.move(grip.x, grip.y);
+	await page.mouse.down();
+	await page.mouse.move(grip.x + 72, grip.y + 35, { steps: 6 });
+	await page.mouse.up();
+	await opening.getByRole("button", { name: "Resume ride" }).waitFor();
+}
+
+async function openConditions(opening) {
+	const summary = opening.locator('summary[aria-label="Conditions"]');
+	if (!await summary.evaluate((element) => element.parentElement.open)) await summary.click();
 }
 
 const viewports = [
@@ -141,7 +155,29 @@ async function checkMatrix(page, viewports, guided = false) {
 		}
 		const geometry = await readGeometry(page, guided);
 		assertGeometry(geometry, `${viewport.name} ${viewport.width}x${viewport.height}`);
+		if (viewport.width <= 860) {
+			assert.ok(await page.locator(".trip-strip").evaluate((strip) => {
+				const lane = strip.querySelector(".trip-dots").getBoundingClientRect();
+				const counter = strip.querySelector(".strip-counter");
+				const bounds = counter.getBoundingClientRect();
+				return lane.right <= bounds.left && bounds.right <= strip.getBoundingClientRect().right &&
+					counter.scrollWidth <= counter.clientWidth;
+			}), `${viewport.name}: the counter fits alongside the independently scrolling stops`);
+		}
 		if (guided) {
+			const controls = await page.locator(".riverfront-dock").evaluate((dock) => {
+				const { top, right, bottom, left } = dock.getBoundingClientRect();
+				const panel = dock.parentElement.querySelector(".willis-details").getBoundingClientRect();
+				const targets = Array.from(dock.querySelectorAll("summary, .riverfront-rail-toggle"));
+				return {
+					fits: top >= document.querySelector(".concept-bar").getBoundingClientRect().bottom &&
+						left >= 0 && right <= innerWidth && bottom <= innerHeight,
+					separate: left >= panel.right || right <= panel.left || top >= panel.bottom || bottom <= panel.top,
+					touchTargets: targets.every((target) => target.getBoundingClientRect().height >= 44),
+				};
+			});
+			assert.ok(controls.fits && controls.separate && controls.touchTargets,
+				`${viewport.name}: map controls fit, clear the details panel, and supply 44px targets: ${JSON.stringify(controls)}`);
 			await capture(page, `guided-${viewport.width}x${viewport.height}`);
 			matrix.push({ name: viewport.name, ...geometry });
 			continue;
@@ -159,17 +195,6 @@ async function checkMatrix(page, viewports, guided = false) {
 				await page.locator(".trip-stop.hit em").evaluate((element) => getComputedStyle(element).display),
 				"none",
 				`${viewport.name}: active stop label does not clip in the narrow trip strip`,
-			);
-			assert.ok(
-				await page.locator(".trip-strip .strip-counter").evaluate((element) => element.scrollWidth <= element.clientWidth),
-				`${viewport.name}: active stop counter is not clipped`,
-			);
-			assert.ok(
-				await page.locator(".trip-strip").evaluate((strip) => {
-					const counter = strip.querySelector(".strip-counter");
-					return counter && strip.getBoundingClientRect().right - counter.getBoundingClientRect().right >= 24;
-				}),
-				`${viewport.name}: the stop counter clears the faded progress-strip edge`,
 			);
 		}
 		await capture(page, `atlas-${viewport.width}x${viewport.height}`);
@@ -521,17 +546,16 @@ try {
 		await opening.locator(".riverfront-canvas[data-initial-zoom]").waitFor();
 		assert.equal(await openingCanvas.getAttribute("data-initial-zoom"), "0.7600", "the first rendered scene starts wide");
 		await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.renderZoom === "1.0000");
+		assert.equal(await opening.getByRole("button", { name: "Explore", exact: true }).count(), 0, "map gestures replace the Explore button");
+		await openConditions(opening);
 		await opening.getByLabel("Time").selectOption("daylight");
 		await capture(page, "atlas-opening-desktop");
 		assert.ok(await openingCanvas.evaluate((canvas) => canvas.width >= canvas.clientWidth), "desktop city renders at native width");
-		await opening.getByRole("button", { name: "Explore", exact: true }).click();
-		assert.equal(await opening.getByLabel("Drag").inputValue(), "pan");
-		const openingGrip = await towerGrip(openingCanvas);
 		const openingYaw = await openingCanvas.getAttribute("data-yaw");
-		await page.mouse.move(openingGrip.x, openingGrip.y);
-		await page.mouse.down();
-		await page.mouse.move(openingGrip.x + 72, openingGrip.y + 35, { steps: 6 });
-		await page.mouse.up();
+		await dragRiverfront(page, opening);
+		const mapView = opening.locator("summary").filter({ hasText: /^Map view$/ });
+		await mapView.click();
+		assert.equal(await opening.getByLabel("Drag").inputValue(), "pan");
 		await page.waitForFunction(() => {
 			const p = document.querySelector(".riverfront-canvas")?.dataset.pan?.split(",").map(Number);
 			return p && Math.abs(p[0]) > 20 && Math.abs(p[1]) > 20;
@@ -548,6 +572,7 @@ try {
 		await openingCanvas.press("ArrowRight");
 		assert.notEqual(await openingCanvas.getAttribute("data-yaw"), openingYaw, "orbit rotates around the panned view");
 		assert.equal(await openingCanvas.getAttribute("data-pan"), panned);
+		await openConditions(opening);
 		await opening.getByLabel("Weather").selectOption("snow");
 		await opening.getByLabel("Season").selectOption("winter");
 		await opening.getByLabel("Time").selectOption("night");
@@ -569,16 +594,33 @@ try {
 		const introTower = page.getByRole("button", { name: "Explore the riverfront in 3D" });
 		await introTower.click();
 		await openingCanvas.waitFor();
-		await opening.getByRole("button", { name: "Explore", exact: true }).click();
 		await page.waitForFunction((before) => document.querySelector(".riverfront-canvas")?.dataset.pan === before, panned);
 		assert.equal(await openingCanvas.getAttribute("data-initial-zoom"), "1.0000", "returning skips the opening zoom");
+		await openConditions(opening);
 		assert.equal(await opening.getByLabel("Weather").inputValue(), "snow");
 		assert.equal(await opening.getByLabel("Season").inputValue(), "winter");
 
+		await dragRiverfront(page, opening);
+		const previewHour = opening.getByRole("slider", { name: "Preview hour" });
+		const previewPan = await openingCanvas.getAttribute("data-pan");
+		await previewHour.press("Home");
+		await previewHour.press("End");
+		assert.equal(await previewHour.inputValue(), "23", "the slider previews an arbitrary Chicago hour");
+		assert.match(await previewHour.getAttribute("aria-valuetext"), /11:00\s*PM/);
+		assert.equal(await openingCanvas.getAttribute("data-pan"), previewPan, "previewing conditions keeps the camera position");
+		assert.ok(await opening.getByText(/Midway · Mostly Cloudy/).isVisible(), "preview keeps the current observation available");
+		await opening.getByRole("button", { name: "Back to now" }).click();
+		assert.equal(await opening.getByLabel("Time").inputValue(), "live", "reset restores live Chicago time");
+		assert.equal(await opening.getByLabel("Weather").inputValue(), "live", "reset restores observed weather");
+		assert.equal(await opening.getByLabel("Season").inputValue(), "auto", "reset restores the current season");
+		await mapView.click();
 		await opening.getByRole("button", { name: "Reset view" }).click();
 		await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.pan === "0,0");
+		await openConditions(opening);
 		await opening.getByLabel("Weather").selectOption("clear");
+		await opening.getByLabel("Season").selectOption("winter");
 		await opening.getByLabel("Time").selectOption("daylight");
+		await opening.locator('summary[aria-label="Conditions"]').click();
 		await opening.getByLabel("CTA subway").check();
 		const cta = opening.getByRole("group", { name: "CTA Red and Blue subway routes" });
 		await cta.waitFor();
@@ -587,19 +629,53 @@ try {
 		assert.equal(await cta.locator('[data-stop-index]').count(), 13, "all downtown Red and Blue stops are plotted");
 		await capture(page, "atlas-cta-subway");
 		await opening.getByRole("button", { name: "Resume ride" }).click();
+		await opening.getByRole("button", { name: "Start ride" }).click();
 		await opening.locator(".riverfront-project-card .station-card h3 a").waitFor();
 		const firstProject = opening.locator(".riverfront-project-card .station-card h3 a");
 		assert.equal(await firstProject.getAttribute("href"), "/portfolio/projects/offline-sync-engine/");
 		assert.equal(await opening.getAttribute("data-guide-stop"), "40380");
 		assert.ok(await firstProject.evaluate((link) => document.activeElement === link), "project view receives focus");
 		assert.equal(await cta.locator("[data-stop-index]").count(), 7, "the guide shows all seven project stations");
+		const rideTrain = opening.getByRole("img", { name: "Your train on the Atlas route" });
+		await rideTrain.waitFor();
+		assert.equal(await rideTrain.locator("[data-tour-car]").count(), 2, "the illustrated ride train has two cars");
 		const clarkLakeProgress = await openingCanvas.getAttribute("data-ride");
+		const stationOffset = () => cta.getByRole("button", { name: "Clark/Lake, CTA Blue Line", exact: true }).evaluate((station) => {
+			const dot = station.querySelector(".riverfront-cta-dot").getBoundingClientRect();
+			const train = station.ownerSVGElement.querySelector(".riverfront-ride-train > circle").getBoundingClientRect();
+			return Math.hypot(dot.x - train.x, dot.y - train.y);
+		});
+		assert.ok(await stationOffset() < 5, "the train starts at Clark/Lake");
 		await page.mouse.move(420, 440);
 		await page.mouse.wheel(0, 120);
 		await page.waitForFunction((progress) => Number(document.querySelector(".riverfront-canvas")?.dataset.ride) > Number(progress), clarkLakeProgress);
+		assert.ok(await stationOffset() > 20, "the train moves down the line away from Clark/Lake");
+		const savedProgress = await rideTrain.getAttribute("data-train-progress");
+		const savedY = await page.evaluate(() => scrollY);
+		await page.mouse.down();
+		await page.mouse.move(480, 470, { steps: 5 });
+		await page.mouse.up();
+		await opening.getByRole("button", { name: "Resume ride" }).waitFor();
+		await page.waitForFunction(() => {
+			const pan = (document.querySelector(".riverfront-canvas")?.dataset.pan ?? "").split(",").map(Number);
+			return Math.hypot(...pan) > 20;
+		});
+		assert.equal(await rideTrain.getAttribute("data-train-progress"), savedProgress, "the train holds its exact route position while exploring");
+		assert.equal(await page.evaluate(() => scrollY), savedY, "a drag moves the camera in the same gesture without scrolling");
+		await capture(page, "atlas-train-explore");
+		await opening.getByRole("button", { name: "Resume ride" }).click();
+		await page.waitForFunction((progress) => Math.abs(Number(document.querySelector(".riverfront-canvas")?.dataset.ride) - Number(progress)) < .002, savedProgress);
+		assert.ok(Math.abs(await page.evaluate(() => scrollY) - savedY) <= 1, "resume returns to the same position between stations");
+		await dragRiverfront(page, opening);
+		const wheelStart = await page.evaluate(() => scrollY);
+		await page.mouse.wheel(0, 120);
+		await page.waitForFunction((start) => scrollY > start && document.querySelector(".willis-riverfront")?.dataset.guided === "true", wheelStart);
 		await cta.getByRole("button", { name: "Washington, CTA Blue Line", exact: true }).locator(".riverfront-cta-dot").click();
+		await opening.getByRole("button", { name: "Resume ride" }).waitFor();
+		assert.equal(await opening.getAttribute("data-guided"), "false", "a station selection opens Explore");
+		await opening.getByRole("button", { name: "Resume ride" }).click();
 		await opening.locator('a[href="/portfolio/projects/cross-platform-rollout/"]').waitFor();
-		assert.equal(await opening.getAttribute("data-guide-stop"), "40370");
+		assert.equal(await opening.getAttribute("data-guide-stop"), "40370", "resuming continues at the selected station");
 		await page.getByRole("button", { name: "Jump to Jackson (Blue)", exact: true }).click();
 		await opening.locator('a[href="/portfolio/projects/ece391-os-kernel/"]').waitFor();
 		assert.equal(await opening.getAttribute("data-guide-stop"), "40070");
@@ -609,7 +685,7 @@ try {
 		await page.getByRole("button", { name: "Jump to Jackson (Red)", exact: true }).click();
 		await opening.locator('a[href="/portfolio/projects/supervised-automation/"]').waitFor();
 		assert.equal(await opening.getAttribute("data-guide-stop"), "40560");
-		await opening.getByRole("button", { name: "Explore", exact: true }).click();
+		await dragRiverfront(page, opening);
 		assert.ok(await opening.getByLabel("CTA subway").isChecked(), "Explore restores the user's CTA layer setting");
 		assert.equal(await opening.getByLabel("Season").inputValue(), "winter");
 		await opening.getByRole("button", { name: "Resume ride" }).click();
@@ -619,8 +695,19 @@ try {
 		await opening.getByRole("button", { name: "Skip to the live map" }).click();
 		await page.waitForFunction(() => window.scrollY > 1000);
 		assert.ok(await page.locator(".rail-network").evaluate((element) => { const top = element.getBoundingClientRect().top; return top <= 1 && top >= -10; }), "Skip the ride places the full-screen network in view before the closing footer");
+		await opening.waitFor({ state: "detached" });
 		await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-		await opening.getByRole("button", { name: "Start ride" }).waitFor();
+		await opening.getByRole("button", { name: "Start ride" }).waitFor().catch(async (error) => {
+			console.error("Atlas after returning from the live map", await page.evaluate(() => ({
+				y: scrollY,
+				title: document.querySelector(".willis-details h1, .willis-details h2")?.textContent,
+				mode: document.querySelector(".willis-riverfront")?.dataset.guided,
+				renderer: document.querySelector(".willis-riverfront")?.dataset.renderer,
+				buttons: [...document.querySelectorAll(".willis-details button")].map((button) => button.textContent),
+				stage: document.querySelector(".ride-stage")?.getBoundingClientRect().top,
+			})));
+			throw error;
+		});
 
 		const guidedMatrix = await checkMatrix(page, viewports, true);
 		await opening.getByRole("button", { name: "Simple view" }).click();
@@ -956,32 +1043,65 @@ try {
 		const touchSession = await touchContext.newCDPSession(touchPage);
 		const mobileOpening = touchPage.locator(".willis-riverfront[data-entry=true][data-renderer=ready]");
 		await mobileOpening.waitFor();
+		await openConditions(mobileOpening);
 		await mobileOpening.getByLabel("Time").selectOption("daylight");
+		await mobileOpening.locator('summary[aria-label="Conditions"]').tap();
 		const ctaControl = await mobileOpening.getByLabel("CTA subway").boundingBox();
 		assert.ok(ctaControl && ctaControl.y >= 0 && ctaControl.y + ctaControl.height <= 844, "CTA toggle fits on the opening phone view");
 		await capture(touchPage, "atlas-intro-phone");
-		await mobileOpening.getByRole("button", { name: "Explore", exact: true }).tap();
-		const openingPhoneGrip = await towerGrip(mobileOpening.locator(".riverfront-canvas"));
+		const mobileCanvas = mobileOpening.locator(".riverfront-canvas");
+		const { x: gripX, y: gripY } = await towerGrip(mobileCanvas, ".riverfront-canvas");
 		const openingScroll = await touchPage.evaluate(() => scrollY);
 		await touchSession.send("Input.dispatchTouchEvent", {
-			type: "touchStart", touchPoints: [{ id: 5, x: openingPhoneGrip.x, y: openingPhoneGrip.y }],
+			type: "touchStart", touchPoints: [{ id: 5, x: gripX, y: gripY }],
 		});
 		await touchSession.send("Input.dispatchTouchEvent", {
-			type: "touchMove", touchPoints: [{ id: 5, x: openingPhoneGrip.x - 65, y: openingPhoneGrip.y + 32 }],
+			type: "touchMove", touchPoints: [{ id: 5, x: gripX - 65, y: gripY }],
 		});
 		await touchSession.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-		await touchPage.waitForFunction(() => Math.abs(Number(document.querySelector(".riverfront-canvas")?.dataset.pan?.split(",")[0])) > 20);
-		assert.equal(await touchPage.evaluate(() => scrollY), openingScroll, "touch pan keeps the opening scene in place");
-		await mobileOpening.getByRole("button", { name: "Resume ride" }).tap();
+		assert.equal(await mobileOpening.getAttribute("data-guided"), "true", "a single finger does not enter Explore");
+		const twoFingerZoom = Number(await mobileCanvas.getAttribute("data-zoom"));
+		const fingers = (offset, opening) => [
+			{ id: 5, x: gripX - opening + offset, y: gripY },
+			{ id: 6, x: gripX + opening + offset, y: gripY },
+		];
+		await touchSession.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: fingers(0, 20) });
+		for (const step of [1, 2, 3]) {
+			await touchSession.send("Input.dispatchTouchEvent", {
+				type: "touchMove", touchPoints: fingers(-step * 14, 20 + step * 4),
+			});
+			await touchPage.waitForTimeout(32);
+		}
+		await touchSession.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+		await mobileOpening.getByRole("button", { name: "Resume ride" }).waitFor();
+		await touchPage.waitForFunction((beforeZoom) => {
+			const canvas = document.querySelector(".riverfront-canvas");
+			return Math.abs(Number(canvas?.dataset.pan?.split(",")[0])) > 20 && Number(canvas?.dataset.zoom) > beforeZoom;
+		}, twoFingerZoom);
+		assert.equal(await touchPage.evaluate(() => scrollY), openingScroll, "two-finger pan and pinch leave page scroll in place");
+		assert.equal(await mobileOpening.getAttribute("data-guided"), "false", "two fingers enter Explore on the phone");
+		await touchSession.send("Input.dispatchTouchEvent", {
+			type: "touchStart", touchPoints: [{ id: 5, x: gripX, y: gripY }],
+		});
+		for (const delta of [18, 37, 60]) {
+			await touchSession.send("Input.dispatchTouchEvent", {
+				type: "touchMove", touchPoints: [{ id: 5, x: gripX, y: gripY - delta }],
+			});
+			await touchPage.waitForTimeout(32);
+		}
+		await touchSession.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+		await touchPage.waitForFunction((start) => scrollY > start && document.querySelector(".willis-riverfront")?.dataset.guided === "true", openingScroll);
+		if (await mobileOpening.getByRole("button", { name: "Start ride" }).isVisible()) {
+			await mobileOpening.getByRole("button", { name: "Start ride" }).tap();
+		}
 		await touchPage.locator(".riverfront-project-card .station-card").waitFor();
-		const mobileCanvas = mobileOpening.locator(".riverfront-canvas");
 		for (let station = 0; station < 2; station++) {
 			const departedFrom = await mobileOpening.getAttribute("data-guide-stop");
 			for (let swipe = 0; swipe < 5 && await mobileOpening.getAttribute("data-guide-stop") === departedFrom; swipe++) {
 				const box = await mobileCanvas.boundingBox();
 				const x = Math.round(box.x + box.width * .85);
-				const y = Math.round(box.y + box.height * .9);
-				const length = Math.round(box.height * .8);
+				const y = Math.round(box.y + box.height * .48);
+				const length = Math.round(box.height * .27);
 				await touchSession.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 6, x, y }] });
 				for (const fraction of [.25, .5, .75, 1]) {
 					await touchSession.send("Input.dispatchTouchEvent", {
@@ -1041,7 +1161,7 @@ try {
 			throw error;
 		});
 
-		const strip = touchPage.locator(".trip-strip");
+		const strip = touchPage.locator(".trip-strip .trip-dots");
 		const stripMetrics = await strip.evaluate((element) => ({
 			left: element.scrollLeft,
 			scrollWidth: element.scrollWidth,
@@ -1050,8 +1170,8 @@ try {
 		}));
 		assert.ok(stripMetrics.scrollWidth > stripMetrics.clientWidth, "phone trip strip has horizontal overflow to pan");
 		const touchY = stripMetrics.rect.y + stripMetrics.rect.height / 2;
-		const touchStartX = stripMetrics.rect.x + (stripMetrics.left > 1 ? 70 : 220);
-		const touchEndX = touchStartX + (stripMetrics.left > 1 ? 150 : -150);
+		const touchStartX = stripMetrics.rect.x + stripMetrics.clientWidth * (stripMetrics.left > 1 ? .24 : .76);
+		const touchEndX = touchStartX + stripMetrics.clientWidth * (stripMetrics.left > 1 ? .5 : -.5);
 		await touchSession.send("Input.dispatchTouchEvent", {
 			type: "touchStart",
 			touchPoints: [{ id: 1, x: touchStartX, y: touchY, radiusX: 2, radiusY: 2, force: 1 }],
@@ -1064,8 +1184,24 @@ try {
 		await touchPage.waitForTimeout(200);
 		assert.notEqual(await strip.evaluate((element) => element.scrollLeft), stripMetrics.left, "phone trip strip responds to touch dragging");
 		await touchPage.getByRole("button", { name: "Jump to Offline sync engine" }).click();
+		await touchPage.waitForFunction(() =>
+			document.querySelector(".trip-stop.hit")?.getAttribute("aria-label") === "Jump to Offline sync engine",
+		);
 		const mobileTower = touchPage.getByRole("button", { name: /Willis Tower:/ });
-		await mobileTower.locator(".building-body").tap();
+		const towerSurface = '.atlas-building[aria-label^="Willis Tower:"] .building-body';
+		const hitPoint = await touchPage.waitForFunction((selector) => {
+			const body = document.querySelector(selector);
+			const rect = body?.getBoundingClientRect();
+			if (!rect) return null;
+			for (const fraction of [.65, .5, .8, .35]) {
+				const x = rect.left + rect.width / 2;
+				const y = rect.top + rect.height * fraction;
+				if (document.elementFromPoint(x, y) === body) return { x, y };
+			}
+			return null;
+		}, towerSurface);
+		const towerTap = await hitPoint.jsonValue();
+		await touchPage.touchscreen.tap(towerTap.x, towerTap.y);
 		const phoneTower = touchPage.locator(".tower-orbit-model");
 		await touchPage.locator(".willis-riverfront[data-renderer=ready]").waitFor();
 		await phoneTower.waitFor();
@@ -1103,11 +1239,11 @@ try {
 
 		await touchPage.getByRole("button", { name: "Jump to Android rollout" }).click();
 		await touchPage.waitForFunction(() => document.querySelector(".trip-stop.hit")?.getAttribute("aria-label") === "Jump to Android rollout");
-		const activeDot = await strip.evaluate((element) => ({
-			strip: element.getBoundingClientRect().left,
-			dot: element.querySelector(".trip-stop.hit").getBoundingClientRect().left,
-		}));
-		assert.ok(activeDot.dot >= activeDot.strip + 18, `phone active stop clears the faded edge: ${JSON.stringify(activeDot)}`);
+		assert.ok(await strip.evaluate((element) => {
+			const lane = element.getBoundingClientRect();
+			const active = element.querySelector(".trip-stop.hit").getBoundingClientRect();
+			return active.left >= lane.left - 1 && active.right <= lane.right + 1;
+		}), "phone active stop is completely inside the scrolling lane");
 		await touchPage.getByRole("button", { name: /Jump to The terminal/ }).click();
 		await touchPage.locator(".terminal-overlay").waitFor();
 		if (await touchPage.locator(".terminal-card .transit-board").count()) {

@@ -1,11 +1,10 @@
 import { getRiverEnvironment } from "./atlas-river-environment";
 import type { RiverObservation } from "./atlas-river-environment";
 
-export type RiverTime = "live" | "dawn" | "daylight" | "dusk" | "night";
-export type RiverWeatherMode = "live" | "clear" | "overcast" | "rain" | "snow";
+/** A named time or a wall-clock hour in Chicago. */
+export type RiverTime = "live" | "dawn" | "daylight" | "dusk" | "night" | number;
+export type RiverWeatherMode = "live" | "clear" | "partly-cloudy" | "overcast" | "fog" | "rain" | "snow" | "storm";
 export type RiverSeason = "auto" | "spring" | "summer" | "autumn" | "winter";
-
-type RiverEnvironment = ReturnType<typeof getRiverEnvironment>;
 
 const chicagoClock = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Chicago", hourCycle: "h23",
@@ -14,32 +13,50 @@ const chicagoClock = new Intl.DateTimeFormat("en-US", {
 });
 
 const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
 const seasonDates = { spring: [4, 29], summer: [7, 15], autumn: [10, 18], winter: [1, 20] } as const;
 const weatherPresets = {
   clear: { cloudCover: 0.08, visibilityKm: 24, windSpeedKmh: 8, precipitation: "none" },
+  "partly-cloudy": { cloudCover: 0.46, visibilityKm: 19, windSpeedKmh: 14, precipitation: "none" },
   overcast: { cloudCover: 0.98, visibilityKm: 12, windSpeedKmh: 12, precipitation: "none" },
+  fog: { cloudCover: 0.9, visibilityKm: 0.4, windSpeedKmh: 4, precipitation: "none" },
   rain: { cloudCover: 0.96, visibilityKm: 4, windSpeedKmh: 21, precipitation: "rain" },
   snow: { cloudCover: 0.96, visibilityKm: 3, windSpeedKmh: 18, precipitation: "snow" },
+  storm: { cloudCover: 1, visibilityKm: 0.9, windSpeedKmh: 48, precipitation: "rain" },
 } as const;
 
-function previewDate(now: Date, time: RiverTime, season: RiverSeason) {
-  const parts = chicagoClock.formatToParts(now);
+function chicagoStamp(instant: number | Date) {
+  const parts = chicagoClock.formatToParts(instant);
   const value = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((part) => part.type === type)?.value);
-  const [month, day] = season === "auto" ? [value("month"), value("day")] : seasonDates[season];
-  const afternoonUtc = Date.UTC(value("year"), month - 1, day, 18);
-  // The representative dates avoid DST transitions. Local noon also gives a
-  // reliable reference on transition days when the current season is selected.
-  const hourAtAfternoon = chicagoClock.formatToParts(afternoonUtc).find((part) => part.type === "hour");
-  const noon = afternoonUtc + (12 - Number(hourAtAfternoon?.value)) * HOUR;
-  if (time === "live") {
-    return new Date(noon + (value("hour") - 12) * HOUR + value("minute") * 60_000 + value("second") * 1000);
+  return Date.UTC(value("year"), value("month") - 1, value("day"), value("hour"), value("minute"), value("second"));
+}
+
+function chicagoInstant(wallTime: number) {
+  const midnight = Math.floor(wallTime / DAY) * DAY;
+  const before = midnight - chicagoStamp(midnight);
+  const after = midnight + 18 * HOUR - chicagoStamp(midnight + 18 * HOUR);
+  // Choose the first repeated hour in fall and advance through the missing hour in spring.
+  const first = wallTime + Math.min(before, after);
+  return new Date(before === after || chicagoStamp(first) === wallTime ? first : wallTime + Math.max(before, after));
+}
+
+function previewDate(now: Date, time: RiverTime, season: RiverSeason) {
+  const wallTime = chicagoStamp(now);
+  const localDate = new Date(wallTime);
+  const [month, day] = season === "auto" ? [localDate.getUTCMonth() + 1, localDate.getUTCDate()] : seasonDates[season];
+  const midnight = Date.UTC(localDate.getUTCFullYear(), month - 1, day);
+  if (typeof time === "number") {
+    const hour = Number.isFinite(time) ? Math.max(0, Math.min(23, Math.round(time))) : localDate.getUTCHours();
+    return chicagoInstant(midnight + hour * HOUR);
   }
-  if (time === "daylight") return new Date(noon);
-  if (time === "night") return new Date(noon + 11 * HOUR);
+  if (time === "live") return chicagoInstant(midnight + wallTime % DAY);
+  const noon = chicagoInstant(midnight + 12 * HOUR);
+  if (time === "daylight") return noon;
+  if (time === "night") return chicagoInstant(midnight + 23 * HOUR);
 
   const dawn = time === "dawn";
-  let early = dawn ? noon - 12 * HOUR : noon;
-  let late = dawn ? noon : noon + 12 * HOUR;
+  let early = +(dawn ? chicagoInstant(midnight) : noon);
+  let late = +(dawn ? noon : chicagoInstant(midnight + DAY));
   while (late - early > 1000) {
     const mid = (early + late) / 2;
     const belowTwilight = getRiverEnvironment(new Date(mid)).sun.elevation < -5;
@@ -55,9 +72,10 @@ export function riverPreview(
   time: RiverTime,
   weather: RiverWeatherMode,
   season: RiverSeason,
-): { env: RiverEnvironment; snow: number; simulated: boolean } {
+) {
   const live = getRiverEnvironment(now, observation);
-  const sky = time === "live" && season === "auto" ? live : getRiverEnvironment(previewDate(now, time, season));
+  const sceneTime = time === "live" && season === "auto" ? now : previewDate(now, time, season);
+  const sky = sceneTime === now ? live : getRiverEnvironment(sceneTime);
   const conditions = weather === "live" ? live.weather : {
     status: "unavailable" as const,
     observedAt: null,
@@ -68,6 +86,8 @@ export function riverPreview(
   };
   return {
     env: { ...sky, weather: conditions },
+    sceneTime,
+    liveWeather: live.weather,
     snow: weather === "snow" ? 0.85 : 0,
     simulated: time !== "live" || weather !== "live" || season !== "auto",
   };
