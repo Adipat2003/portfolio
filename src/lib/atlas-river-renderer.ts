@@ -75,9 +75,11 @@ uniform float uShift;
 const sky = `
 uniform vec3 uSun, uMoon;
 uniform vec2 uCloudDrift;
-uniform float uDay, uTwilight, uClouds, uMoonRadius, uSunRadius;
+uniform float uDay, uTwilight, uClouds, uStorm, uMoonRadius, uSunRadius;
 float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453);
+	vec3 f = fract(vec3(p.xyx)*.1031);
+	f += dot(f, f.yzx+33.33);
+	return fract((f.x+f.y)*f.z);
 }
 float noise(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
@@ -87,8 +89,8 @@ float noise(vec2 p) {
 vec3 atmosphere(vec3 ray) {
 	float h = clamp(ray.y,0.0,1.0);
 	float toSun = max(dot(ray,uSun),0.0);
-	vec3 zenith = mix(vec3(.044,.075,.15),vec3(.25,.51,.78),uDay);
-	vec3 horizon = mix(vec3(.13,.17,.27),vec3(.68,.81,.90),uDay);
+	vec3 zenith = mix(vec3(.024,.044,.093),vec3(.25,.52,.76),uDay)+uTwilight*vec3(.038,.064,.132);
+	vec3 horizon = mix(vec3(.101,.146,.22),vec3(.67,.82,.89),uDay)+uTwilight*vec3(.12,.12,.146);
 	vec3 color = mix(horizon,zenith,pow(h,.50));
 	color += uTwilight * pow(1.0-h,5.0) * mix(vec3(.11,.09,.11),vec3(.56,.30,.15),pow(toSun,3.0));
 	color += (.04 + .12*uTwilight) * pow(toSun,24.0) * (1.0-uClouds*.7);
@@ -101,13 +103,22 @@ vec3 atmosphere(vec3 ray) {
 		float light = smoothstep(-.025,.07,dot(lunarNormal,uSun));
 		color = mix(color,vec3(.83,.87,.91),light*(1.0-smoothstep(.91,1.04,lunar))*(1.0-uClouds*.94));
 	}
-	if (uClouds > .02 && h > .008) {
-		vec2 p = ray.xz/(.15+h)*vec2(2.9,4.0)+uCloudDrift;
-		float field = noise(p)*.63 + noise(p*2.11)*.26 + noise(p*4.24)*.11;
-		float opacity = smoothstep(.88-uClouds*.82,1.01-uClouds*.70,field);
-		vec3 cloud = mix(vec3(.12,.15,.21),vec3(.68,.73,.77),uDay);
-		cloud += uTwilight*pow(toSun,3.0)*vec3(.22,.11,.06);
-		color = mix(color,cloud,opacity*smoothstep(.008,.08,h));
+	if (uClouds > .12 && ray.y > -.13) {
+		vec2 p = ray.xz/(.21+h)*vec2(2.7,4.25)+uCloudDrift;
+		float large = noise(p);
+		float field = .65*large + .25*noise(p*2.07) + .1*noise(p*4.27);
+		float bank = smoothstep(.43,.89,uClouds);
+		float opacity = mix(smoothstep(.48,.71,field),.84+.16*field,bank);
+		float crest = smoothstep(.35,.79,field+.12*noise(p+vec2(.23,.16)));
+		vec3 shade = mix(vec3(.12,.17,.25),vec3(.58,.67,.75),uDay);
+		vec3 highlight = mix(vec3(.25,.29,.38),vec3(.94,.93,.89),uDay);
+		vec3 sheet = mix(vec3(.083,.105,.15),vec3(.48,.55,.63),uDay);
+		vec3 cloud = mix(mix(shade,highlight,crest),sheet+large*.13,bank);
+		cloud *= 1.0-uStorm*(.32+.25*(1.0-large));
+		cloud += uTwilight*pow(toSun,3.0)*vec3(.25,.092,.039)*(1.0-bank);
+		float horizonFade = smoothstep(.004,.075,h);
+		float overcastFade = smoothstep(-.13,.046,ray.y);
+		color = mix(color,cloud,opacity*mix(horizonFade,overcastFade,bank));
 	}
 	return color;
 }
@@ -134,8 +145,8 @@ void main() {
 	vec3 color = atmosphere(ray);
 	if (uReflection < .5 && ray.y < -.0001) {
 		float distanceToGround = (-6.0-uEye.y)/ray.y;
-		vec3 distantGround = vec3(.33,.35,.34)*(.43+.27*uDay+.17*uTwilight);
-		color = mix(distantGround,color,smoothstep(0.0,4800.0,distanceToGround));
+		vec3 distantGround = mix(vec3(.085,.120,.164),vec3(.53,.64,.68),uDay);
+		color = mix(distantGround,color,smoothstep(0.0,3600.0,distanceToGround));
 	}
 	gl_FragColor = vec4(color,1.0);
 }
@@ -220,110 +231,150 @@ float sunshine(vec3 position, vec3 normal, float direct) {
 	}
 	return direct*(.20+.20*shade);
 }
+float detailAt(vec2 grid, float range) {
+	float distanceFade = 1.0-smoothstep(380.0,1120.0,range);
+	${derivatives ? "return distanceFade*(1.0-smoothstep(.24,.69,max(fwidth(grid.x),fwidth(grid.y))));" : "return distanceFade;"}
+}
+float paneMask(vec2 grid, vec2 margin) {
+	vec2 f = fract(grid);
+	vec2 edge = min(f,1.0-f);
+	vec2 soft = ${derivatives ? "clamp(fwidth(grid)*.61,vec2(.016),vec2(.28))" : "vec2(.052)"};
+	vec2 pane = smoothstep(margin-soft,margin+soft,edge);
+	return pane.x*pane.y;
+}
+void facade(float mat, float seed, vec3 normal, vec3 eyeRay, float range, out vec3 surface, out vec3 emit) {
+	float along = mix(vPosition.x,vPosition.z,abs(normal.x));
+	float masonry = float(mat == 18.0 || (mat == 2.0 && seed < .32));
+	float stone = float(mat == 2.0 || mat == 16.0 || mat == 18.0 || mat == 20.0);
+	float columns = mix(2.70+seed*1.22,4.0+seed*1.45,stone);
+	float storeys = mix(3.42+seed*.86,3.93+seed*1.26,stone);
+	vec2 grid = vec2(along/columns,(vPosition.y+6.0)/storeys)+vec2(seed*13.0,0.0);
+	vec2 margin = mix(vec2(.085,.105),mix(vec2(.24,.20),vec2(.29,.24),masonry),stone);
+	vec3 frame = mix(vec3(.17,.24,.29),vec3(.34,.43,.48),seed);
+	vec3 glass = mix(vec3(.172,.295,.354),vec3(.35,.52,.59),seed);
+	if (stone > .5) {
+		frame = mix(vec3(.57,.49,.39),vec3(.80,.74,.63),seed);
+		if (masonry > .5) frame = mix(vec3(.42,.235,.167),vec3(.63,.38,.27),seed);
+		glass = vec3(.18,.253,.285);
+	}
+	if (mat == 3.0 || mat == 17.0) { frame = vec3(.14,.18,.207); glass = vec3(.19,.265,.31); }
+	if (mat == 19.0) { frame = vec3(.31,.43,.43); glass = vec3(.19,.44,.49); }
+	if (mat == 20.0) frame = mix(vec3(.17,.27,.24),vec3(.78,.74,.64),smoothstep(3.0,5.0,vPosition.y));
+	if (mat == 21.0) { frame = vec3(.65,.40,.34); glass = vec3(.26,.49,.62); }
+	if (mat == 14.0) {
+		grid = vec2((abs(normal.x) > .5 ? vPosition.z-622.81 : vPosition.x+316.73)/3.81,(vPosition.y+6.0)/4.019);
+		margin = vec2(.04,.085);
+		frame = vec3(.061,.078,.089);
+		glass = vec3(.125,.191,.235);
+	}
+	if (mat == 13.0) {
+		grid = vec2(along/3.8,(vPosition.y+6.0)/2.8);
+		margin = vec2(.071,.19);
+		frame = vec3(.18,.23,.24);
+		glass = vec3(.19,.29,.35);
+	}
+
+	float detail = detailAt(grid,range);
+	float average = mix(.77,.29,stone);
+	float glazing = mix(average,paneMask(grid,margin),detail);
+	float facing = max(0.0,-dot(eyeRay,normal));
+	float skyReflection = pow(1.0-facing,2.0);
+	vec3 reflected = mix(vec3(.055,.090,.157),vec3(.42,.63,.73),uDay)+vec3(.11,.17,.25)*uTwilight;
+	glass = mix(glass,reflected,skyReflection*(.25+.39*(1.0-stone)));
+	glass *= .88+.17*smoothstep(6.0,160.0,vPosition.y);
+	surface = mix(frame,glass,glazing);
+
+	if (stone > .5 && detail > .01) {
+		float course = fract(grid.y);
+		float belt = 1.0-smoothstep(.025,.10,min(course,1.0-course));
+		surface *= 1.0-belt*.13*detail;
+		if (masonry > .5 && range < 365.0) {
+			vec2 brick = vec2(along/1.18,vPosition.y/.46);
+			brick.x += mod(floor(brick.y),2.0)*.5;
+			float brickDetail = detailAt(brick,range)*(1.0-smoothstep(175.0,365.0,range));
+			surface += (1.0-glazing)*brickDetail*(.11*paneMask(brick,vec2(.06))-.07);
+		}
+	}
+	vec2 rooms = floor(grid);
+	vec2 office = floor((rooms+vec2(seed*4.0,0.0))/vec2(3.0+floor(seed*2.0),1.0));
+	float occupied = step(.69+stone*.10,hash(office+seed*17.0));
+	float shade = hash(office+seed*62.0);
+	vec3 lamp = mix(vec3(.99,.56,.26),vec3(.65,.78,.91),smoothstep(.44,.96,shade));
+	float glow = glazing*occupied*detail*.54;
+	emit = lamp*uNight*(glow+.033*(1.0-detail)*(1.0-stone));
+}
+
+float streetLamp(vec2 position, float bridge) {
+	vec2 spacing = mix(vec2(38.0,31.0),vec2(19.0,27.0),bridge);
+	vec2 cell = (fract((position+vec2(4.0,11.0))/spacing)-.5)*spacing;
+	float pool = 1.0-smoothstep(.6,mix(8.0,6.1,bridge),length(cell));
+	return pool*pool;
+}
+
 void main() {
 	float mat = floor(vStyle.x+.5), seed = vStyle.y;
+	if (mat == 22.0) {
+		gl_FragColor = vec4(mix(vec3(.245,.30,.34),vec3(.87,.90,.89),seed),1.0);
+		return;
+	}
 	vec3 eyeRay = normalize(vPosition-uEye);
 	float range = length(vPosition-uEye);
 	vec3 normal = normalize(vNormal);
-	float ambient = .36+.32*uDay+.19*uTwilight;
-	float lit = max(dot(normal,uSun),0.0)*uDay*(1.0-uClouds*.72);
+	vec3 ambient = mix(vec3(.34,.42,.58),vec3(.60,.72,.80),uDay) + uTwilight*vec3(.046,.065,.11);
+	ambient *= 1.0-uStorm*.31;
+	float lit = max(dot(normal,uSun),0.0)*uDay*(1.0-uClouds*.79);
 	vec3 surface = vec3(.35,.36,.36);
 	vec3 emit = vec3(0);
+	float fogRange = mix(220.0,4930.0,uVisibility);
+	float fog = 1.0-exp(-max(0.0,range-85.0)/fogRange);
+	vec3 air = mix(vec3(.12,.16,.236),mix(vec3(.61,.70,.75),vec3(.70,.81,.87),uVisibility),uDay);
+	air += uTwilight*vec3(.17,.16,.20);
+	air *= 1.0-uStorm*.33;
+	float haze = fog*mix(.87,.58,uVisibility);
 	if (mat == 4.0) {
 		if (uReflection > .5) discard;
 		vec2 p = vPosition.xz;
 		float wave = sin(dot(p,uWindDirection)*.29+uTime*(.75+uWind*.8))*.55
 			+ sin(p.y*.47-p.x*.12-uTime*.83)*.31;
 		float small = sin(p.x*.97+p.y*.46-uTime*1.32)*.14;
-		vec2 uv = gl_FragCoord.xy/uResolution+vec2((wave+small)*.008,wave*.004)*(1.0+uWind);
+		float drizzle = uWet*sin(dot(p,vec2(.89,.48))+uTime*2.5);
+		vec2 uv = gl_FragCoord.xy/uResolution+vec2((wave+small)*.011,wave*.003+drizzle*.002)*(1.0+uWind);
 		vec3 reflected = texture2D(uMirror,clamp(uv,0.002,.998)).rgb;
 		float grazing = pow(1.0-abs(eyeRay.y),2.0);
-		vec3 water = mix(vec3(.025,.064,.129),vec3(.075,.38,.53),uDay*(1.0-uClouds*.30));
-		water += vec3(.05,.10,.12)*(wave*.17+small*.09);
-		water = mix(water,reflected,.27+.56*grazing);
-		gl_FragColor = vec4(water,1.0);
+		vec3 water = mix(vec3(.026,.061,.096),vec3(.076,.31,.35),uDay*(1.0-uClouds*.34));
+		water += vec3(.09,.15,.17)*(wave*.16+small*.08);
+		float broken = .64+.36*smoothstep(-.42,.31,wave+small);
+		water = mix(water,reflected,clamp((.26+.59*grazing+.14*uWet)*broken,0.0,.92));
+		float sunTrail = pow(max(0.0,dot(reflect(eyeRay,vec3(wave*.045,1.0,small*.04)),uSun)),76.0);
+		water += vec3(.31,.23,.12)*sunTrail*uDay*(1.0-uClouds)*broken;
+		gl_FragColor = vec4(mix(water,air,haze),1.0);
 		return;
 	}
 	if (mat == 8.0 && uReflection > .5) discard;
-	if (mat == 0.0) surface = mix(vec3(.27,.29,.30),vec3(.54,.52,.48),seed);
-	if (mat == 7.0) surface = mix(vec3(.24,.24,.25),vec3(.47,.42,.36),seed);
-	if (mat == 9.0) surface = vec3(.48,.44,.38);
-	if (mat == 8.0) surface = mix(vec3(.33,.35,.34),vec3(.53,.51,.45),seed);
-	if (mat == 10.0) surface = vec3(.65,.61,.53)*(.91+.09*seed);
-	if (mat == 11.0) surface = vec3(.27,.25,.23);
-	if (mat == 12.0) surface = vec3(.32,.33,.32)*(.83+.25*seed);
+	if (mat == 0.0) {
+		surface = mix(vec3(.20,.222,.235),vec3(.42,.394,.35),seed);
+		if (range < 680.0) {
+			float detail = 1.0-smoothstep(230.0,680.0,range);
+			surface *= .94+detail*(.15*noise(vPosition.xz*.17)+.10*noise(vPosition.xz*.61));
+		}
+	}
+	if (mat == 7.0 || mat == 9.0) {
+		surface = mat == 7.0 ? vec3(.33,.31,.268) : vec3(.29,.29,.273);
+		float pool = streetLamp(vPosition.xz,float(mat == 7.0));
+		emit = vec3(1.0,.58,.23)*pool*uNight*(.33+uWet*.54);
+		if (uWet > .0) {
+			float gloss = pow(1.0-abs(eyeRay.y),3.0);
+			float streak = .4+.6*noise(vPosition.xz*vec2(.13,.61));
+			emit += vec3(.22,.28,.34)*uWet*streak*(.08+gloss*.43);
+		}
+	}
+	if (mat == 8.0) surface = mix(vec3(.30,.33,.35),vec3(.48,.48,.45),seed);
+	if (mat == 10.0) surface = vec3(.71,.65,.55)*(.91+.09*seed);
+	if (mat == 11.0) surface = vec3(.25,.245,.24);
+	if (mat == 12.0) surface = vec3(.35,.36,.34)*(.83+.25*seed);
 	if (mat == 15.0) surface = vec3(.066,.076,.080);
-	if (mat == 13.0) {
-		surface = mix(vec3(.12,.16,.18),vec3(.34,.38,.40),uDay*.55);
-		float cell = hash(vec2(floor(vPosition.y/2.8),floor((vPosition.x+vPosition.z)/4.0)));
-		emit = vec3(.68,.47,.27)*step(.72,cell)*uNight*.46;
-	}
-	if (mat == 14.0) {
-		float wallCoordinate = abs(normal.x) > .5 ? vPosition.z-622.81 : vPosition.x+316.73;
-		vec2 window = vec2(wallCoordinate / 3.81,(vPosition.y+6.0)/4.019);
-		vec2 pane = fract(window);
-		float cell = hash(floor(window)+vec2(vPosition.x+vPosition.z)*.0001);
-		vec2 edge = min(pane,1.0-pane);
-		vec2 softness = ${derivatives ? "clamp(fwidth(window)*.64,vec2(.014),vec2(.32))" : "vec2(.045)"};
-		vec2 glass = smoothstep(vec2(.035,.08)-softness,vec2(.035,.08)+softness,edge);
-		float glazing = glass.x*glass.y;
-		float grazing = pow(1.0-abs(dot(normal,eyeRay)),2.0);
-		vec3 paneColor = mix(vec3(.090,.117,.139),vec3(.238,.280,.292),uDay*.48+grazing*.31);
-		surface = mix(vec3(.054,.065,.070),paneColor,glazing)*(.96+.11*cell);
-		emit = vec3(.77,.49,.23)*glazing*step(.83,cell)*uNight*.66;
-	}
-	if (mat == 1.0 || mat == 2.0 || mat == 3.0) {
-		float along = mix(vPosition.x,vPosition.z,abs(normal.x));
-		vec2 window = vec2(along/(mat==2.0 ? 3.8 : 2.9),vPosition.y/3.88);
-		float detail = 1.0-smoothstep(390.0,1690.0,range);
-		vec2 pane = fract(window);
-		vec2 soft = ${derivatives ? "clamp(fwidth(window)*.72,vec2(.015),vec2(.38))" : "vec2(.05)"};
-		vec2 inset = min(pane,1.0-pane);
-		vec2 paneMask = smoothstep(vec2(.055,.084)-soft,vec2(.055,.084)+soft,inset);
-		float mullion = (1.0-paneMask.x*paneMask.y)*detail;
-		float column = hash(floor(window)+seed*53.19);
-		if (mat == 2.0) {
-			vec3 stone = mix(vec3(.48,.47,.44),vec3(.74,.67,.56),seed);
-			surface = mix(vec3(.31,.36,.37),stone,.78-mullion*.22);
-		} else if (mat == 3.0) {
-			surface = mix(vec3(.135,.157,.176),vec3(.28,.31,.32),.27+.36*max(normal.z,0.0));
-			float band = max(1.0-smoothstep(2.0,4.0,abs(vPosition.y-197.0)),1.0-smoothstep(2.0,4.0,abs(vPosition.y-349.0)));
-			surface *= 1.0-band*.36;
-		} else {
-			surface = mix(vec3(.28,.36,.42),vec3(.53,.61,.62),seed);
-			surface += vec3(.08,.12,.15)*max(normal.z,0.0);
-		}
-		surface *= 1.0-.22*mullion+.044*(column-.5)*detail;
-		emit = (vec3(.70,.44,.22)+vec3(.18,.23,.24)*step(.88,column))*uNight
-			*step(.77,column)*(1.0-mullion)*(.14+.58*detail);
-	}
-	if (mat >= 16.0 && mat <= 21.0) {
-		float along = mix(vPosition.x,vPosition.z,abs(normal.x));
-		vec2 window = vec2(along/3.6,(vPosition.y+6.0)/3.7);
-		vec2 pane = fract(window);
-		vec2 edge = min(pane,1.0-pane);
-		vec2 soft = ${derivatives ? "clamp(fwidth(window)*.62,vec2(.018),vec2(.28))" : "vec2(.06)"};
-		vec2 border = vec2(.12,.16);
-		if (mat == 16.0 || mat == 18.0 || mat == 20.0) border = vec2(.27,.23);
-		vec2 inset = smoothstep(border-soft,border+soft,edge);
-		float paneArea = inset.x*inset.y;
-		vec3 face = vec3(.70,.66,.58);
-		vec3 glass = vec3(.28,.36,.39);
-		if (mat == 17.0) { face = vec3(.14,.15,.15); glass = vec3(.18,.23,.24); }
-		if (mat == 18.0) { face = mix(vec3(.36,.23,.16),vec3(.60,.42,.34),seed); glass = vec3(.21,.23,.23); }
-		if (mat == 19.0) { face = vec3(.45,.54,.53); glass = vec3(.22,.47,.49); }
-		if (mat == 20.0) {
-			face = mix(vec3(.13,.21,.19),vec3(.78,.75,.70),smoothstep(3.0,4.1,vPosition.y));
-			glass = vec3(.26,.31,.33);
-		}
-		if (mat == 21.0) {
-			face = vec3(.67,.38,.33);
-			glass = vec3(.31,.55,.68);
-			paneArea = max(.62,paneArea);
-		}
-		surface = mix(face,glass*(.92+.10*max(normal.z,0.0)),paneArea);
-		float cell = hash(floor(window)+seed*59.0);
-		emit = vec3(.73,.46,.22)*uNight*paneArea*step(.83,cell)*.39;
+	if (mat == 1.0 || mat == 2.0 || mat == 3.0 || mat == 13.0 || mat == 14.0 || mat >= 16.0) {
+		facade(mat,seed,normal,eyeRay,range,surface,emit);
 	}
 
 	if (mat == 5.0) {
@@ -335,34 +386,41 @@ void main() {
 		surface = vec3(.62,.60,.53);
 		emit = mix(uMastLow,uMastHigh,smoothstep(449.0,524.0,vPosition.y))*uNight*.9;
 	}
-	float snow = uSnow*smoothstep(.38,.98,normal.y)*(mat == 6.0 ? 0.0 : .81);
-	surface = mix(surface*(1.0-uWet*.19),vec3(.83,.87,.89),snow);
-	float lowSun = (1.0-smoothstep(.12,.47,uSun.y))*(1.0-uClouds*.65);
-	vec3 sunTint = mix(vec3(1.0,.96,.90),vec3(1.0,.72,.44),lowSun);
-	vec3 color = surface * (ambient + sunTint*sunshine(vPosition,normal,lit)*.66) + emit;
-	float fog = 1.0-exp(-range/(4100.0*uVisibility));
-	vec3 air = mix(vec3(.13,.17,.27),vec3(.68,.81,.90),uDay) + uTwilight*vec3(.17,.075,.033);
-	gl_FragColor = vec4(mix(color,air,fog*.63),1.0);
+	float snow = uSnow*smoothstep(.40,.98,normal.y)*(mat == 6.0 ? 0.0 : .82);
+	if (snow > .001) {
+		float accumulation = mat == 0.0 || mat == 10.0 || mat == 12.0 ? .96 : .56;
+		float windScour = .76+.24*noise(vPosition.xz*.067);
+		snow *= accumulation*windScour;
+	}
+	float absorption = mix(.27,.44,smoothstep(.10,.9,normal.y));
+	surface = mix(surface*(1.0-uWet*absorption),vec3(.89,.915,.94),snow);
+	float lowSun = (1.0-smoothstep(.10,.57,uSun.y))*(1.0-uClouds*.61);
+	vec3 sunTint = mix(vec3(1.0,.91,.76),vec3(1.0,.67,.40),lowSun);
+	vec3 color = surface*(ambient+sunTint*sunshine(vPosition,normal,lit)*.82)+emit;
+
+	gl_FragColor = vec4(mix(color,air,haze),1.0);
 }
 `;
 
 const weatherFragment = `
-precision mediump float;
+precision highp float;
 varying vec2 vScreen;
 uniform vec2 uResolution;
-uniform float uPrecip, uTime, uWind, uNight;
+uniform float uPrecip, uTime, uWind, uNight, uStorm;
 float hash(vec2 p) { return fract(sin(dot(p,vec2(19.3,73.6)))*4791.613); }
 void main() {
 	vec2 pos = vScreen*vec2(uResolution.x/uResolution.y,1.0);
 	bool snow = uPrecip > 1.5;
-	pos.x += snow ? -uTime*(.022+.04*uWind) : (pos.y+uTime*.26)*(.18+uWind*.25);
-	pos.y += uTime*(snow ? .104 : 1.98);
-	vec2 grid = pos*vec2(snow ? 36.0 : 66.0,snow ? 36.0 : 16.0);
+	pos.x += snow ? -uTime*(.022+.04*uWind) : (pos.y+uTime*.30)*(.16+uWind*.31);
+	pos.y += uTime*(snow ? .104 : 1.86+uStorm*1.68);
+	vec2 grid = pos*vec2(snow ? 36.0 : mix(56.0,82.0,uStorm),snow ? 35.0 : 14.0);
 	float seed = hash(floor(grid));
 	vec2 local = fract(grid)-vec2(.2+.6*seed,.5);
-	float drop = snow ? 1.0-smoothstep(.025,.092,length(local)) :
-		(1.0-smoothstep(.018,.045,abs(local.x)))*(1.0-smoothstep(.02,.42,abs(local.y)));
-	gl_FragColor = vec4(vec3(.87,.92,.96),drop*step(snow ? .74 : .72,seed)*(snow ? .61 : .28)*(.78+.22*uNight));
+	float drop = snow ? 1.0-smoothstep(.022,.086,length(local)) :
+		(1.0-smoothstep(.015,.044,abs(local.x)))*(1.0-smoothstep(.018,.36+.13*uStorm,abs(local.y)));
+	float density = snow ? .73 : mix(.68,.36,uStorm);
+	float opacity = snow ? .58 : .30+.21*uStorm;
+	gl_FragColor = vec4(vec3(.81,.88,.94),drop*step(density,seed)*opacity*(.83+.17*uNight));
 }
 `;
 
@@ -408,6 +466,37 @@ const color = (hex: string | undefined, fallback: Vec): Vec => hex
 	? [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255) as unknown as Vec
 	: fallback;
 
+const gulls = [
+	[-478, 126, 342, 0], [-478, 116, 316, 1.1], [-473, 133, 297, 2.3],
+	[124, 84, -305, .7], [99, 91, -304, 1.8],
+] as const;
+
+function writeGulls(buffer: Float32Array, time: number) {
+	let offset = 0;
+	for (const [east, up, south, phase] of gulls) {
+		const alongRiver = east < 0;
+		const loop = time * .13 + phase;
+		const flap = Math.sin(time * 5.4 + phase) * 1.1;
+		const x = east + Math.sin(loop) * (alongRiver ? 17 : 45);
+		const z = south + Math.cos(loop) * (alongRiver ? 48 : 17);
+		const y = up + Math.sin(loop * 2) * 3;
+		const heading = Math.atan2(-Math.sin(loop) * (alongRiver ? 48 : 17), Math.cos(loop) * (alongRiver ? 17 : 45));
+		const cos = Math.cos(heading), sin = Math.sin(heading);
+		const vertex = (front: number, lift: number, side: number, feather: number) => {
+			buffer.set([x + front * cos - side * sin, y + lift, z + front * sin + side * cos, 0, 1, 0, 22, feather], offset);
+			offset += 8;
+		};
+		for (const sign of [-1, 1]) {
+			vertex(1.2, 0, 0, .73);
+			vertex(-.9, .25 + flap, sign * 2.95, .2);
+			vertex(-.35, flap * .67, sign * 1.45, .88);
+			vertex(1.2, 0, 0, .73);
+			vertex(-.35, flap * .67, sign * 1.45, .88);
+			vertex(-1.25, 0, 0, .61);
+		}
+	}
+}
+
 export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array, landmarks: Float32Array) {
 	const context = canvas.getContext("webgl", { alpha: false, antialias: true, powerPreference: "low-power" });
 	if (!context) return null;
@@ -421,6 +510,8 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	gl.bufferData(gl.ARRAY_BUFFER, mesh.byteLength + landmarks.byteLength, gl.STATIC_DRAW);
 	gl.bufferSubData(gl.ARRAY_BUFFER, 0, mesh);
 	gl.bufferSubData(gl.ARRAY_BUFFER, mesh.byteLength, landmarks);
+	const birds = gl.createBuffer();
+	const flock = new Float32Array(gulls.length * 12 * 8);
 	const screen = gl.createBuffer();
 	gl.bindBuffer(gl.ARRAY_BUFFER, screen);
 	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -467,10 +558,16 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, mirrorWidth, mirrorHeight);
 		}
 		const camera = riverCamera(view, target, width / height, pan, guide);
-		const cloud = env.weather.cloudCover ?? .24;
 		const wind = Math.min(1, (env.weather.windSpeedKmh ?? 10) / 48);
 		const precip = env.weather.precipitation === "snow" || env.weather.precipitation === "mixed" ? 2 : env.weather.precipitation === "rain" ? 1 : 0;
 		const weatherVisibility = env.weather.visibilityKm ?? 22;
+		const storm = precip === 1 ? Math.max(
+			env.weather.status === "current" && /thunderstorm/i.test(env.weather.description ?? "") ? .9 : 0,
+			Math.max(0, (wind - .38) / .62) * Math.max(0, 1 - weatherVisibility / 9),
+		) : 0;
+		const cloud = Math.max(env.weather.cloudCover ?? .24, storm * .97);
+		const wet = precip === 1 ? 1 : env.weather.precipitation === "mixed" ? .56 : 0;
+		const snowCover = Math.max(snow, precip === 2 ? (wet > 0 ? .28 : .59) : 0);
 		const windAngle = (env.weather.windFromDegrees ?? 218) * Math.PI / 180;
 		const windDirection = [-Math.sin(windAngle), Math.cos(windAngle)] as const;
 		const cloudOffset = time * wind * .025;
@@ -513,6 +610,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			pass.value("uDay", env.daylight);
 			pass.value("uTwilight", env.twilight);
 			pass.value("uClouds", cloud);
+			pass.value("uStorm", storm);
 			pass.pair("uCloudDrift", [-windDirection[0] * cloudOffset, -windDirection[1] * cloudOffset]);
 		}
 		function paintScene(isReflection: boolean) {
@@ -532,11 +630,11 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			setView(world);
 			world.value("uReflection", Number(isReflection));
 			world.value("uNight", Math.max(env.night, .64 * env.twilight));
-			world.value("uVisibility", Math.max(.06, Math.min(1, weatherVisibility / 16)));
+			world.value("uVisibility", Math.max(.01, Math.min(1, weatherVisibility / 19)));
 			world.value("uWind", wind);
 			world.value("uTime", time);
-			world.value("uWet", precip === 1 ? 1 : 0);
-			world.value("uSnow", snow);
+			world.value("uWet", wet);
+			world.value("uSnow", snowCover);
 			world.value("uLeaf", env.foliage.cover);
 			world.value("uAutumn", env.foliage.autumn);
 			world.pair("uResolution", [width, height]);
@@ -558,6 +656,15 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 				world.attribute("aStyle", 2, 32, 24),
 			];
 			gl.drawArrays(gl.TRIANGLES, 0, count);
+			if (!isReflection && env.daylight > .9 && cloud < .24 && !precip && weatherVisibility > 8) {
+				writeGulls(flock, time);
+				gl.bindBuffer(gl.ARRAY_BUFFER, birds);
+				gl.bufferData(gl.ARRAY_BUFFER, flock, gl.DYNAMIC_DRAW);
+				world.attribute("aPosition", 3, 32, 0);
+				world.attribute("aNormal", 3, 32, 12);
+				world.attribute("aStyle", 2, 32, 24);
+				gl.drawArrays(gl.TRIANGLES, 0, flock.length / 8);
+			}
 			inputs.forEach((index) => gl.disableVertexAttribArray(index));
 		}
 
@@ -572,6 +679,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			weatherPass.value("uPrecip", precip);
 			weatherPass.value("uTime", time);
 			weatherPass.value("uWind", wind);
+			weatherPass.value("uStorm", storm);
 			weatherPass.value("uNight", env.night);
 			gl.bindBuffer(gl.ARRAY_BUFFER, screen);
 			const index = weatherPass.attribute("aPosition", 2, 0, 0);
@@ -594,6 +702,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			gl.deleteTexture(shadowMap);
 			gl.deleteBuffer(geometry);
 			gl.deleteBuffer(screen);
+			gl.deleteBuffer(birds);
 			gl.deleteFramebuffer(fbo);
 			gl.deleteRenderbuffer(depth);
 			gl.deleteTexture(reflection);

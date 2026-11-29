@@ -18,6 +18,17 @@ export async function checkAtlasScenes(browser, baseUrl, capture, mockStreetTile
 		const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce" });
 		const errors = [];
 		page.on("pageerror", (error) => errors.push(error.message));
+		if (name === "waterfront") {
+			await page.addInitScript(() => {
+				const draw = WebGLRenderingContext.prototype.drawArrays;
+				WebGLRenderingContext.prototype.drawArrays = function (...args) {
+					if (this.canvas.matches(".riverfront-canvas")) {
+						this.canvas.atlasDraws = (this.canvas.atlasDraws ?? 0) + 1;
+					}
+					return draw.apply(this, args);
+				};
+			});
+		}
 		await page.clock.setFixedTime(new Date("2026-07-15T18:00:00Z"));
 		await mockStreetTiles(page);
 		await page.goto(new URL("#atlas", baseUrl).href, { waitUntil: "domcontentloaded" });
@@ -46,6 +57,23 @@ export async function checkAtlasScenes(browser, baseUrl, capture, mockStreetTile
 			"condition previews preserve the reference camera");
 			await capture(page, `${name}-${time}-${weather}`);
 		}
+		if (name === "waterfront") {
+			const draws = await canvas.evaluate((element) => element.atlasDraws);
+			assert.ok(draws > 0);
+			await page.waitForTimeout(350);
+			assert.equal(await canvas.evaluate((element) => element.atlasDraws), draws,
+				"reduced motion pauses ambient passes");
+			await page.emulateMedia({ reducedMotion: "no-preference" });
+			await page.waitForFunction((before) => document.querySelector(".riverfront-canvas").atlasDraws > before, draws);
+			await canvas.evaluate((element) => { window.atlasCanvas = element; });
+			await scene.getByRole("button", { name: "Skip to the live map" }).click();
+			await canvas.waitFor({ state: "detached" });
+			const afterScroll = await page.evaluate(() => window.atlasCanvas.atlasDraws);
+			await page.waitForTimeout(350);
+			assert.equal(await page.evaluate(() => window.atlasCanvas.atlasDraws), afterScroll,
+				"the offscreen riverfront stops drawing");
+		}
+
 		if (name === "washington") {
 			await settings.click();
 			await scene.getByRole("button", { name: "Back to now" }).click();
