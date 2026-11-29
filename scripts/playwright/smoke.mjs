@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { existsSync, realpathSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { checkAtlasScenes } from "./atlas-scenes.mjs";
 
 const playwrightBinDir = process.env.PATH
 	?.split(path.delimiter)
@@ -15,7 +16,7 @@ if (!playwrightBinDir) {
 
 const playwrightCli = realpathSync(path.join(playwrightBinDir, "playwright"));
 const requireFromPlaywright = createRequire(playwrightCli);
-const { chromium } = requireFromPlaywright("playwright");
+const { chromium, webkit } = requireFromPlaywright("playwright");
 const baseUrl = new URL(process.env.BASE_URL ?? "http://localhost:3000/portfolio/");
 const errors = [];
 // Exercise the local SVG fallback without contacting public map providers.
@@ -29,6 +30,10 @@ async function capture(page, name) {
 	await page.waitForFunction(() => document.querySelector(".rail-network")?.getAttribute("data-camera") !== "moving");
 	await page.evaluate(() => Promise.allSettled(Array.from(document.querySelectorAll(".rail-sheet,.rail-paths path,.rail-route-reveal")).flatMap((element) => element.getAnimations().map((animation) => animation.finished))));
 	mkdirSync(screenshotDir, { recursive: true });
+	if (page.context().browser().browserType().name() === "webkit") {
+		await page.screenshot({ path: path.join(screenshotDir, `${name}.jpg`), type: "jpeg", quality: 88 });
+		return;
+	}
 	const session = await page.context().newCDPSession(page);
 	const { data } = await session.send("Page.captureScreenshot", { format: "jpeg", quality: 88 });
 	writeFileSync(path.join(screenshotDir, `${name}.jpg`), Buffer.from(data, "base64"));
@@ -422,9 +427,14 @@ async function checkMapDeepLink(browser) {
 	await page.close();
 }
 
-const browser = await chromium.launch({ headless: true, args: ["--enable-unsafe-swiftshader"] });
+const sceneEngine = process.env.ATLAS_SCENES === "1" ? process.env.ATLAS_ENGINE : undefined;
+const browser = sceneEngine === "webkit" ? await webkit.launch() :
+	await chromium.launch(sceneEngine === "chrome" ? { channel: "chrome", headless: false } :
+		{ headless: true, args: ["--enable-unsafe-swiftshader"] });
 try {
-	if (process.env.NETWORK_ONLY === "1") {
+	if (process.env.ATLAS_SCENES === "1") {
+		await checkAtlasScenes(browser, baseUrl, capture, mockStreetTiles);
+	} else if (process.env.NETWORK_ONLY === "1") {
 		const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 		await mockStreetTiles(page);
 		await page.goto(new URL("#atlas", baseUrl).href, { waitUntil: "domcontentloaded" });
@@ -638,18 +648,45 @@ try {
 		assert.equal(await cta.locator("[data-stop-index]").count(), 7, "the guide shows all seven project stations");
 		const rideTrain = opening.getByRole("img", { name: "Your train on the Atlas route" });
 		await rideTrain.waitFor();
-		assert.equal(await rideTrain.locator("[data-tour-car]").count(), 2, "the illustrated ride train has two cars");
+		const cars = rideTrain.locator("[data-train-car]");
+		assert.equal(await cars.count(), 2, "the ride projects two cars");
+		await page.waitForFunction(() => [...document.querySelectorAll("[data-train-car]")].every((car) =>
+			car.querySelectorAll(".riverfront-railcar-shell").length >= 2));
 		const clarkLakeProgress = await openingCanvas.getAttribute("data-ride");
 		const stationOffset = () => cta.getByRole("button", { name: "Clark/Lake, CTA Blue Line", exact: true }).evaluate((station) => {
 			const dot = station.querySelector(".riverfront-cta-dot").getBoundingClientRect();
-			const train = station.ownerSVGElement.querySelector(".riverfront-ride-train > circle").getBoundingClientRect();
+			const train = station.ownerSVGElement.querySelector(".riverfront-ride-train [data-train-anchor] circle").getBoundingClientRect();
 			return Math.hypot(dot.x - train.x, dot.y - train.y);
 		});
 		assert.ok(await stationOffset() < 5, "the train starts at Clark/Lake");
 		await page.mouse.move(420, 440);
-		await page.mouse.wheel(0, 120);
-		await page.waitForFunction((progress) => Number(document.querySelector(".riverfront-canvas")?.dataset.ride) > Number(progress), clarkLakeProgress);
-		assert.ok(await stationOffset() > 20, "the train moves down the line away from Clark/Lake");
+		const phasePixels = await page.locator(".ride").evaluate((ride) =>
+			.84 * (ride.offsetHeight - ride.querySelector(".ride-stage").offsetHeight) /
+			ride.querySelectorAll(".trip-stop").length);
+		const startY = await page.evaluate(() => scrollY);
+		const coarseStep = Math.round(phasePixels * .36);
+		await page.mouse.wheel(0, coarseStep);
+		await page.waitForFunction(({ start, end }) => {
+			const rendered = Number(document.querySelector(".riverfront-canvas")?.dataset.ride);
+			return rendered > start && rendered < end - .005;
+		}, { start: Number(clarkLakeProgress), end: 1 + coarseStep / phasePixels });
+		await page.mouse.wheel(0, -180);
+		await page.waitForFunction((y) => Math.abs(scrollY - y) <= 1, startY + coarseStep - 180);
+		await page.mouse.wheel(0, 144);
+		const expectedProgress = 1 + (coarseStep - 36) / phasePixels;
+		await page.waitForFunction((progress) => {
+			const marker = document.querySelector(".riverfront-ride-train");
+			const camera = document.querySelector(".riverfront-canvas");
+			return Math.abs(Number(marker?.dataset.trainProgress) - progress) < .002 &&
+				marker.dataset.trainProgress === camera?.dataset.ride;
+		}, expectedProgress);
+		await page.waitForTimeout(350);
+		assert.ok(Math.abs(await page.evaluate(() => scrollY) - startY - coarseStep + 36) <= 1,
+			"coarse steps and reversals settle between stations without snapping the document");
+		assert.ok(await stationOffset() > 15, "the train moves down the line away from Clark/Lake");
+		const idleProgress = await openingCanvas.getAttribute("data-ride");
+		await page.waitForTimeout(150);
+		assert.equal(await openingCanvas.getAttribute("data-ride"), idleProgress, "ride progress stops changing at rest");
 		const savedProgress = await rideTrain.getAttribute("data-train-progress");
 		const savedY = await page.evaluate(() => scrollY);
 		await page.mouse.down();
@@ -681,6 +718,12 @@ try {
 		assert.equal(await opening.getAttribute("data-guide-stop"), "40070");
 		assert.ok(await opening.getByText("Transfer to the Red Line at Jackson.").isVisible());
 		await page.waitForFunction(() => document.querySelector(".cta-transfer-line")?.getAttribute("d")?.includes("L"));
+		await page.mouse.move(830, 520);
+		await page.mouse.wheel(0, Math.round(phasePixels * .45));
+		const walking = opening.getByRole("img", { name: "Your position in the Jackson transfer" });
+		await walking.waitFor();
+		assert.equal(await walking.locator("[data-train-car]").count(), 0);
+		assert.equal(await walking.locator("[data-train-anchor] path").count(), 1);
 		await capture(page, "guided-jackson-transfer");
 		await page.getByRole("button", { name: "Jump to Jackson (Red)", exact: true }).click();
 		await opening.locator('a[href="/portfolio/projects/supervised-automation/"]').waitFor();
@@ -756,8 +799,10 @@ try {
 		}
 		const approachDelta = Math.round(stopInterval * .76 - 120);
 		await page.mouse.wheel(0, approachDelta);
-		await page.waitForFunction((y) => Math.abs(scrollY - y) <= 2, firstStopY + stopInterval);
-		assert.equal(await page.locator(".trip-stop.hit").getAttribute("aria-label"), "Jump to Android rollout");
+		await page.waitForFunction(() => document.querySelector(".trip-stop.hit")?.getAttribute("aria-label") === "Jump to Android rollout");
+		await page.waitForTimeout(350);
+		assert.ok(Math.abs(await page.evaluate(() => scrollY) - firstStopY - 120 - approachDelta) <= 2,
+			"the simple view also settles at the wheel destination");
 
 		await page.getByRole("button", { name: /Jump to Offline sync engine/ }).click();
 		await page.waitForFunction(() =>

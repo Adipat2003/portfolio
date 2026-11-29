@@ -10,7 +10,7 @@ import { guidedStops } from "@/lib/atlas-guided-route";
 import { useWillisLighting } from "@/components/chicago/WillisLighting";
 import AskBox from "@/components/AskBox";
 import { clampedCamera } from "@/content/cta-geometry";
-import { jumpInstantly, motionEase, ridePhaseAtProgress, ridePhaseOffset, rideSkipOffset, rideSnapPhase } from "@/content/ride-navigation";
+import { jumpInstantly, motionEase, ridePhaseAtProgress, ridePhaseOffset, rideSkipOffset, rideSnapPhase, springRide } from "@/content/ride-navigation";
 import CtaLive from "@/components/atlas/CtaLive";
 import { atlas, landmarkNote, LINE_COLORS, stations, site } from "@/content/load";
 import { moveOrbit, WILLIS_ORBIT_DEFAULT, WILLIS_TOWER } from "@/content/willis-tower";
@@ -188,6 +188,7 @@ export default function AtlasRide() {
 	const phaseRef = useRef(0);
 	const wakeScene = useRef<(() => void) | null>(null);
 	const interruptSnap = useRef<(() => void) | null>(null);
+	const directJump = useRef(false);
 
 	const [phase, setPhase] = useState(0);
 	const [entryOpen, setEntryOpen] = useState(() =>
@@ -369,6 +370,7 @@ export default function AtlasRide() {
 		let raf: number | null = null;
 		let previousFrame: number | null = null;
 		let previousProgress = -1;
+		let spring: ReturnType<typeof springRide> | undefined;
 		let previousStageOffset = -1;
 		let previousTransform = "";
 		let previousTrain = "";
@@ -393,11 +395,23 @@ export default function AtlasRide() {
 				stage.style.setProperty("--entry-stage-offset", `${stageOffset}px`);
 				previousStageOffset = stageOffset;
 			}
-			const progress = Math.min(1, Math.max(0, (scrollY - rideTop) / travel));
-			const position = ridePhaseAtProgress(progress, stops.length);
+			const targetProgress = Math.min(1, Math.max(0, (scrollY - rideTop) / travel));
+			const exploringCity = entryRef.current && exploringRef.current;
+			const instant = directJump.current || reduce.matches;
+			directJump.current = false;
+			if (!spring || instant) {
+				spring = { progress: targetProgress, velocity: 0 };
+			} else if (exploringCity) {
+				spring.velocity = 0;
+			} else {
+				spring = springRide(spring, targetProgress, elapsed);
+			}
+			const progress = spring.progress;
+			const riding = !exploringCity && progress !== targetProgress;
+			const position = Number(ridePhaseAtProgress(progress, stops.length).toFixed(4));
 			const next = Math.round(position);
 			if (entryRef.current && !exploringRef.current) {
-				setGuideProgress(Number(position.toFixed(4)));
+				setGuideProgress(position);
 				if (next > 0 && next <= guidedStops.length) lastProject.current = next;
 			}
 			if (next !== phaseRef.current) {
@@ -441,7 +455,8 @@ export default function AtlasRide() {
 				Math.abs(targetAnchor - anchorY) * stageSize.height,
 				Math.abs(train.x - pos.x), Math.abs(train.y - pos.y),
 			);
-			const settling = !reduce.matches && remaining > .2;
+			const followingScroll = progress !== previousProgress && previousProgress >= 0 && !landmarkFocus;
+			const settling = !instant && !followingScroll && remaining > .2;
 			const ease = settling ? motionEase(elapsed, false, 110) : 1;
 			cam.x = lerp(cam.x, target.x, ease);
 			cam.y = lerp(cam.y, target.y, ease);
@@ -474,8 +489,8 @@ export default function AtlasRide() {
 			}
 
 			// Leave no frame loop running while the scene is idle.
-			previousFrame = settling ? now : null;
-			if (settling) schedule();
+			previousFrame = settling || riding ? now : null;
+			if (settling || riding) schedule();
 		};
 
 		const quietMs = 200;
@@ -541,15 +556,14 @@ export default function AtlasRide() {
 			setLandmark(null);
 			schedule();
 		};
-		const navigationInput = () => {
-			lastInput = performance.now();
-			release();
-			waitToSnap();
-		};
 		const wheel = (event: WheelEvent) => {
 			if (event.target instanceof Element && event.target.closest(".willis-details")) return;
 			if (!event.defaultPrevented && !event.ctrlKey && !event.shiftKey &&
-				Math.abs(event.deltaY) > Math.abs(event.deltaX)) navigationInput();
+				Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+				directJump.current = false;
+				cancelSnap();
+				release();
+			}
 		};
 		const finishTouch = () => {
 			touching = false;
@@ -577,7 +591,12 @@ export default function AtlasRide() {
 		const touchMove = (event: TouchEvent) => {
 			const target = event.target;
 			if (target instanceof Element && (strip.contains(target) || target.closest(".willis-details"))) return;
-			if (event.touches.length === 1) navigationInput();
+			if (event.touches.length === 1) {
+				directJump.current = false;
+				lastInput = performance.now();
+				release();
+				waitToSnap();
+			}
 		};
 		const key = (event: KeyboardEvent) => {
 			if (event.key === "Escape") {
@@ -587,7 +606,11 @@ export default function AtlasRide() {
 					const extent = layout ??= measure();
 					const stop = resumeStop.current;
 					setExplore(false);
-					if (stop !== null) jumpInstantly(ridePhaseOffset({ ...extent, target: stop, stopCount: stops.length }), window.scrollTo.bind(window));
+					const offset = stop === null
+						? extent.rideTop + (spring?.progress ?? 0) * extent.travel
+						: ridePhaseOffset({ ...extent, target: stop, stopCount: stops.length });
+					directJump.current = true;
+					jumpInstantly(offset, window.scrollTo.bind(window));
 					schedule();
 					return;
 				}
@@ -598,10 +621,11 @@ export default function AtlasRide() {
 				event.target.closest("input,textarea,select,[contenteditable]");
 			const activating = event.key === " " && event.target instanceof Element && event.target.closest("button,[role=button]");
 			if (!event.defaultPrevented && !editing && !activating &&
-				["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) navigationInput();
-		};
-		const scrollbar = (event: PointerEvent) => {
-			if (event.clientX >= document.documentElement.clientWidth) navigationInput();
+				["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) {
+				cancelSnap();
+				directJump.current = true;
+				release();
+			}
 		};
 
 		const listeners = new AbortController();
@@ -613,7 +637,6 @@ export default function AtlasRide() {
 		window.addEventListener("touchend", touchEndEvent, passive);
 		window.addEventListener("touchcancel", touchEndEvent, passive);
 		document.addEventListener("scrollend", scrollEnd, passive);
-		window.addEventListener("pointerdown", scrollbar, passive);
 		window.addEventListener("keydown", key, { signal: listeners.signal });
 		interruptSnap.current = cancelSnap;
 
@@ -654,13 +677,14 @@ export default function AtlasRide() {
 		if (entryRef.current) {
 			interruptSnap.current?.();
 			setExplore(false);
-			setGuideProgress(target);
 		} else selectLandmark(null);
 		const ride = rideRef.current;
 		if (!ride) return;
 		const rideTop = ride.getBoundingClientRect().top + window.scrollY;
 		const top = ridePhaseOffset({ rideTop, rideHeight: ride.offsetHeight, viewportHeight: stageRef.current?.clientHeight ?? window.innerHeight, target, stopCount: stops.length });
+		directJump.current = true;
 		jumpInstantly(top, window.scrollTo.bind(window));
+		wakeScene.current?.();
 	}
 
 	/** Clicking a station scrolls the ride to that phase. */
@@ -679,6 +703,7 @@ export default function AtlasRide() {
 		const ride = rideRef.current;
 		if (!ride) return;
 		const rideTop = ride.getBoundingClientRect().top + window.scrollY;
+		directJump.current = true;
 		jumpInstantly(rideSkipOffset({ rideTop, rideHeight: ride.offsetHeight }), window.scrollTo.bind(window));
 	}
 

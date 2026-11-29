@@ -8,6 +8,27 @@ export function motionEase(elapsed: number, reducedMotion: boolean, responseMs =
   return reducedMotion ? 1 : 1 - Math.exp(-Math.min(100, Math.max(0, elapsed)) / responseMs);
 }
 
+/** Advance a critically damped spring without crossing the scroll target. */
+export function springRide(
+  { progress, velocity }: { progress: number; velocity: number },
+  target: number,
+  elapsed: number,
+) {
+  const seconds = Math.min(100, Math.max(0, elapsed)) / 1000;
+  const frequency = 22;
+  const gap = progress - target;
+  const swing = velocity + frequency * gap;
+  const decay = Math.exp(-frequency * seconds);
+  const remaining = (gap + swing * seconds) * decay;
+  if (Math.abs(remaining) < .000005 || remaining * gap <= 0) {
+    return { progress: target, velocity: 0 };
+  }
+  return {
+    progress: target + remaining,
+    velocity: (velocity - frequency * swing * seconds) * decay,
+  };
+}
+
 export function ridePhaseAtProgress(progress: number, stopCount: number): number {
   if (progress <= TERMINAL_START) return (progress / TERMINAL_START) * stopCount;
   if (progress <= TERMINAL_END) return stopCount;
