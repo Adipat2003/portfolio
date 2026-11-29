@@ -9,7 +9,7 @@ const views = [
 const conditions = [
 	["daylight", "clear"], ["dusk", "clear"], ["night", "clear"],
 	["daylight", "partly-cloudy"], ["daylight", "overcast"], ["daylight", "fog"],
-	["daylight", "rain"], ["daylight", "snow"], ["daylight", "storm"],
+	["daylight", "rain"], ["dusk", "rain"], ["night", "rain"], ["daylight", "snow"], ["daylight", "storm"],
 ];
 
 export async function checkAtlasScenes(browser, baseUrl, capture, mockStreetTiles) {
@@ -56,6 +56,13 @@ export async function checkAtlasScenes(browser, baseUrl, capture, mockStreetTile
 				[element.dataset.landmarkFrame, element.dataset.pan, element.dataset.ride]), pose,
 			"condition previews preserve the reference camera");
 			await capture(page, `${name}-${time}-${weather}`);
+			if (name === "washington" && time === "daylight" && weather === "rain") {
+				const subway = scene.getByRole("checkbox", { name: "CTA subway" });
+				await subway.uncheck();
+				await scene.locator(".cta-route-line").first().waitFor({ state: "detached" });
+				await capture(page, "washington-rain-streets");
+				await subway.check();
+			}
 		}
 		if (name === "waterfront") {
 			const draws = await canvas.evaluate((element) => element.atlasDraws);
@@ -79,7 +86,6 @@ export async function checkAtlasScenes(browser, baseUrl, capture, mockStreetTile
 			await scene.getByRole("button", { name: "Back to now" }).click();
 			assert.equal(await scene.getByLabel("Weather", { exact: true }).inputValue(), "live");
 			await scene.getByLabel("Time", { exact: true }).selectOption("daylight");
-			await scene.getByLabel("Weather", { exact: true }).selectOption("clear");
 			await settings.click();
 			const gpu = await canvas.evaluate((element) => {
 				const gl = element.getContext("webgl");
@@ -87,33 +93,38 @@ export async function checkAtlasScenes(browser, baseUrl, capture, mockStreetTile
 				return gl.getParameter(debug ? debug.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
 			});
 			await page.emulateMedia({ reducedMotion: "no-preference" });
-			for (let pass = 0; pass < 3; pass++) {
-				await page.getByRole("button", { name: "Jump to Washington", exact: true }).click();
-				await page.mouse.move(width * .7, height * .45);
-				await page.evaluate(() => {
-					window.atlasFrameTimes = new Promise((resolve) => {
-						const samples = [];
-						let start, previous;
-						function frame(now) {
-							start ??= now;
-							if (previous !== undefined) samples.push(now - previous);
-							previous = now;
-							if (now - start < 1100) requestAnimationFrame(frame);
-							else resolve(samples);
-						}
-						requestAnimationFrame(frame);
+			for (const weather of ["clear", "rain"]) {
+				await settings.click();
+				await scene.getByLabel("Weather", { exact: true }).selectOption(weather);
+				await settings.click();
+				for (let pass = 0; pass < 3; pass++) {
+					await page.getByRole("button", { name: "Jump to Washington", exact: true }).click();
+					await page.mouse.move(width * .7, height * .45);
+					await page.evaluate(() => {
+						window.atlasFrameTimes = new Promise((resolve) => {
+							const samples = [];
+							let start, previous;
+							function frame(now) {
+								start ??= now;
+								if (previous !== undefined) samples.push(now - previous);
+								previous = now;
+								if (now - start < 1100) requestAnimationFrame(frame);
+								else resolve(samples);
+							}
+							requestAnimationFrame(frame);
+						});
 					});
-				});
-				for (const step of [360, -180, 280, -140]) {
-					if (browser.browserType().name() === "webkit") {
-						await page.evaluate((delta) => window.scrollBy({ top: delta, behavior: "instant" }), step);
-					} else await page.mouse.wheel(0, step);
-					await page.waitForTimeout(125);
+					for (const step of [360, -180, 280, -140]) {
+						if (browser.browserType().name() === "webkit") {
+							await page.evaluate((delta) => window.scrollBy({ top: delta, behavior: "instant" }), step);
+						} else await page.mouse.wheel(0, step);
+						await page.waitForTimeout(125);
+					}
+					const samples = await page.evaluate(() => window.atlasFrameTimes);
+					samples.sort((a, b) => a - b);
+					const percentile = (fraction) => Number(samples[Math.floor((samples.length - 1) * fraction)].toFixed(2));
+					frameTimes.push({ gpu, weather, sampleCount: samples.length, p50: percentile(.5), p95: percentile(.95) });
 				}
-				const samples = await page.evaluate(() => window.atlasFrameTimes);
-				samples.sort((a, b) => a - b);
-				const percentile = (fraction) => Number(samples[Math.floor((samples.length - 1) * fraction)].toFixed(2));
-				frameTimes.push({ gpu, sampleCount: samples.length, p50: percentile(.5), p95: percentile(.95) });
 			}
 		}
 		assert.deepEqual(errors, [], "no uncaught preview errors");

@@ -127,18 +127,33 @@ const triangleBytes = 3 * 8 * Float32Array.BYTES_PER_ELEMENT;
 const mesh = gunzipSync(rawMesh);
 assert.ok(mesh.length > 0 && mesh.length % triangleBytes === 0);
 const materialCounts = new Map();
+const sampleSites = [
+  { name: "West Adams Street", point: [-322, 605], materials: new Set() },
+  { name: "Dearborn Street near Washington", point: [260, 199], materials: new Set() },
+];
 for (let offset = 0; offset < mesh.length; offset += 32) {
   const vertex = Array.from({ length: 8 }, (_, i) => mesh.readFloatLE(offset + i * 4));
   assert.ok(vertex.every(Number.isFinite));
   near(Math.hypot(...vertex.slice(3, 6)), 1, 0.001, "mesh normal");
-  const [, height, , nx, ny, nz, material, seed] = vertex;
-  assert.ok(Number.isInteger(material) && ((material >= 0 && material <= 9) || (material >= 16 && material <= 21)) && seed >= 0 && seed <= 1);
+  const [x, height, z, nx, ny, nz, material, seed] = vertex;
+  const supported = material >= 0 && material <= 9 || material >= 16 && material <= 21 || material >= 23 && material <= 26;
+  assert.ok(Number.isInteger(material) && supported && seed >= 0 && seed <= 1);
   materialCounts.set(material, (materialCounts.get(material) ?? 0) + 1);
   if (material === 4) assert.ok(height === -5 && nx === 0 && ny === 1 && nz === 0, "level water");
   if (material === 8) assert.equal(height, -6, "land stays below the water");
+  if (material === 23) assert.equal(height, -5.5625, "street surfaces clear the land and stay below the river");
+  if (material >= 23 && material <= 25) {
+    for (const { point, materials } of sampleSites) {
+      if (Math.hypot(x - point[0], z - point[1]) < 42) materials.add(material);
+    }
+  }
 }
 for (const material of [0, 1, 2, 3, 4, 5, 7, 8, 9, 16, 17, 18, 19, 20, 21]) assert.ok(materialCounts.get(material) > 0);
-console.log("atlas-river-environment-check: river mesh size, normals, and water level passed");
+for (const material of [23, 24, 25, 26]) assert.ok(materialCounts.get(material) >= 500, `material ${material} has continuous scene coverage`);
+for (const { name, materials } of sampleSites) {
+  assert.deepEqual([...materials].sort(), [23, 24, 25], `${name} has street, sidewalk, and painted markings`);
+}
+console.log("atlas-river-environment-check: river mesh, water level, streets, sidewalks, crossings, and roof edges passed");
 
 const { moveRiverPan, riverCamera, riverEntryZoom, RIVER_WILLIS } = await import("../src/lib/atlas-river-renderer.ts");
 const defaultView = { yaw: -28, pitch: 13, zoom: 1 };
