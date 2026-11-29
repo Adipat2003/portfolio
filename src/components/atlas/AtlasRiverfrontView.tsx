@@ -197,6 +197,9 @@ export default function AtlasRiverfrontView(props: Props) {
 			const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 			let frame = 0;
 			let previous = 0;
+			let inView = true;
+			let ambientTime = 0;
+			let ambientFrame: number | undefined;
 			const started = performance.now();
 			const paint = (time: number) => {
 				const { orbit, env, place, snow, pan, guided, guideProgress = 0, exploreGuide } = current.current;
@@ -223,8 +226,11 @@ export default function AtlasRiverfrontView(props: Props) {
 				} else flight.current = null;
 				displayed.current = { view, pan: cameraPan, guide: cameraGuide, place };
 				const scheduledColors = orbit.lighting?.palette ?? [];
+				const animating = inView && !document.hidden && !reduced.matches;
+				if (animating && ambientFrame !== undefined) ambientTime += Math.min(140, time - ambientFrame) / 1000;
+				ambientFrame = animating ? time : undefined;
 				const camera = renderer.draw(view, place === "willis" ? RIVER_WILLIS : RIVER_MARINA,
-					env, scheduledColors, reduced.matches ? 0 : time / 1000, snow, cameraPan, cameraGuide);
+					env, scheduledColors, reduced.matches ? 0 : ambientTime, snow, cameraPan, cameraGuide);
 				const [x] = place === "willis" ? RIVER_WILLIS : RIVER_MARINA;
 				const focus = place === "willis" ? [x - 22.86, 521, RIVER_WILLIS[2]] as const : [x, 173, RIVER_MARINA[2]] as const;
 				const foot = place === "willis" ? [x, -6, RIVER_WILLIS[2]] as const : [x, -6, RIVER_MARINA[2]] as const;
@@ -250,17 +256,30 @@ export default function AtlasRiverfrontView(props: Props) {
 			};
 			// Cap atmospheric animation while retaining immediate direct manipulation.
 			const timer = window.setInterval(() => {
-				if (reduced.matches || document.hidden || performance.now() - previous < 80) return;
+				if (reduced.matches || document.hidden || !inView || performance.now() - previous < 80) return;
 				schedule();
 			}, 100);
 			const resize = new ResizeObserver(schedule);
 			resize.observe(element);
+			const visibility = new IntersectionObserver(([entry]) => {
+				inView = entry.isIntersecting;
+				if (inView) schedule();
+				else ambientFrame = undefined;
+			});
+			visibility.observe(element);
+			const onVisibility = () => {
+				if (document.hidden) ambientFrame = undefined;
+				else if (inView) schedule();
+			};
+			document.addEventListener("visibilitychange", onVisibility);
 			redraw.current = schedule;
 			reduced.addEventListener("change", schedule);
 			cleanup = () => {
 				window.clearInterval(timer);
 				cancelAnimationFrame(frame);
 				resize.disconnect();
+				visibility.disconnect();
+				document.removeEventListener("visibilitychange", onVisibility);
 				reduced.removeEventListener("change", schedule);
 				renderer.dispose();
 				redraw.current = null;
