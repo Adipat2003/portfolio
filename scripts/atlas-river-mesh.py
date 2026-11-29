@@ -21,7 +21,9 @@ BOUNDS = (-1380, 1460, -1470, 1580)  # West, east, north, south in local metres.
 GROUND = -6
 WATER = -5
 TRIANGLE_BUDGET = 38_000
-STREET_TRIANGLE_BUDGET = 3_000
+STREET_TRIANGLE_BUDGET = 8_000
+STREET_CLASSES = {"primary", "secondary", "tertiary", "residential", "unclassified", "trunk", "living_street", "pedestrian"}
+ASPHALT, SIDEWALK, MARKING, ROOF_EDGE = range(23, 27)
 EXCLUDED_BUILDINGS = {
     # Willis Tower and Marina City use their authored geometry.
     137162289, 137162290, 137162293, 137162295, 137162296, 137162297,
@@ -119,7 +121,9 @@ def encode_triangle(result, face, material, seed, up=False):
         direction = tuple(-component for component in direction)
         face = (face[0], face[2], face[1])
     for vertex in face:
-        result.extend(VERTEX.pack(*vertex, *direction, material, seed))
+        # Sub-decimetre positions keep the static grid compressible.
+        point = (round(component * 16) / 16 for component in vertex)
+        result.extend(VERTEX.pack(*point, *direction, material, seed))
 
 
 def clip(points):
@@ -184,6 +188,138 @@ def render_water(result, faces):
         encode_triangle(result, (a, outer_b, outer_a), PAVING, 0, up=True)
 
 
+def street_sections(points, indices):
+    # The source road strip starts with one quad, then adds a pair at each bend.
+    if len(points) < 4 or len(points) % 2 or len(indices) != (len(points) - 2) * 3:
+        return []
+    expected = [(0,), (1,), (2,), (0,), (2,), (3,)]
+    sections = [(0, 3), (1, 2)]
+    for left in range(4, len(points), 2):
+        a, b = sections[-1]
+        expected.extend((index,) for index in (a, left, left + 1, a, left + 1, b))
+        sections.append((left, left + 1))
+    if expected != indices:
+        return []
+    return simplify_sections([((points[a][0], points[a][2]), (points[b][0], points[b][2])) for a, b in sections])
+
+
+def simplify_sections(sections):
+    if len(sections) <= 2:
+        return sections
+
+    def deviation(point, start, end):
+        dx, dz = end[0] - start[0], end[1] - start[1]
+        length = dx * dx + dz * dz
+        t = min(1, max(0, ((point[0] - start[0]) * dx + (point[1] - start[1]) * dz) / length)) if length else 0
+        return math.hypot(point[0] - start[0] - dx * t, point[1] - start[1] - dz * t)
+
+    distances = [max(deviation(side, a, b) for side, a, b in zip(section, sections[0], sections[-1]))
+                 for section in sections[1:-1]]
+    maximum = max(distances)
+    if maximum <= 0.6:
+        return [sections[0], sections[-1]]
+    index = distances.index(maximum) + 1
+    return simplify_sections(sections[:index + 1])[:-1] + simplify_sections(sections[index:])
+
+
+def render_street(metadata, binary, primitives, tags, feature_id, level, bridge):
+    base, sidewalks, markings = bytearray(), bytearray(), bytearray()
+    seed = ((feature_id or 0) % 7919) / 7919
+    highway = tags.get("highway")
+    narrow = highway in {"service", "pedestrian", "living_street"}
+    road_style = .72 + seed * .28 if tags.get("surface") == "concrete" else seed * .70
+    lanes = str(tags.get("lanes", ""))
+    lanes = min(5, int(lanes)) if lanes.isdecimal() else 0
+    sidewalk = tags.get("sidewalk:both", tags.get("sidewalk"))
+    sidewalk_sides = (sidewalk not in {"no", "right"} and tags.get("sidewalk:left") != "no",
+                      sidewalk not in {"no", "left"} and tags.get("sidewalk:right") != "no")
+
+    def quad(buffer, a, b, c, d, y, material, shade):
+        a, b, c, d = ((x, y, z) for x, z in (a, b, c, d))
+        for face in ((a, b, c), (a, c, d)):
+            for clipped in clip(face):
+                encode_triangle(buffer, clipped, material, shade, up=True)
+
+    def mix(a, b, t):
+        return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+    for primitive in primitives:
+        name = metadata["materials"][primitive["material"]]["name"]
+        if name not in {"OSM_Road", "OSM_Path"}:
+            continue
+        points = accessor(metadata, binary, primitive["attributes"]["POSITION"])
+        indices = accessor(metadata, binary, primitive["indices"])
+        sections = street_sections(points, indices)
+        road = BRIDGE if bridge else ASPHALT if name == "OSM_Road" else SIDEWALK
+        if not sections:
+            for triplet in zip(indices[0::3], indices[1::3], indices[2::3]):
+                face = tuple((points[i][0], level, points[i][2]) for i, in triplet)
+                for clipped in clip(face):
+                    encode_triangle(base, clipped, road, road_style, up=True)
+            continue
+
+        along = 0.0
+        for (a, b), (d, c) in zip(sections, sections[1:]):
+            quad(base, a, b, c, d, level, road, road_style)
+            width = min(math.dist(a, b), math.dist(d, c))
+            if width < 1:
+                continue
+            if road in (ASPHALT, BRIDGE) and not narrow:
+                y = level + .12 if bridge else level - .16
+                outer = min(3.1, max(1.7, width * .28)) / width
+                if sidewalk_sides[0]:
+                    quad(sidewalks, mix(a, b, -outer), a, d, mix(d, c, -outer), y, SIDEWALK, seed)
+                if sidewalk_sides[1]:
+                    quad(sidewalks, b, mix(a, b, 1 + outer), mix(d, c, 1 + outer), c, y, SIDEWALK, seed)
+            length = (math.dist(a, d) + math.dist(b, c)) * .5
+            if lanes > 1 and width > 5 and length > .01:
+                # Sparse divider dashes stay aligned with the source's lane count.
+                end = along + length
+                for dash in range(math.floor(along / 15), math.ceil(end / 15)):
+                    lower, upper = max(along, dash * 15), min(end, dash * 15 + 3.2)
+                    if lower >= upper:
+                        continue
+                    start_t, end_t = (lower - along) / length, (upper - along) / length
+                    left_start, right_start = mix(a, d, start_t), mix(b, c, start_t)
+                    left_end, right_end = mix(a, d, end_t), mix(b, c, end_t)
+                    for lane in range(1, lanes):
+                        center = lane / lanes
+                        half = .22 / width
+                        quad(markings, mix(left_start, right_start, center - half), mix(left_start, right_start, center + half),
+                             mix(left_end, right_end, center + half), mix(left_end, right_end, center - half), level + .10, MARKING, seed)
+            along += length
+    return base, sidewalks, markings
+
+
+def render_crossing(metadata, binary, primitives):
+    result = bytearray()
+    for primitive in primitives:
+        for face in triangles(metadata, binary, primitive):
+            for clipped in clip(tuple((x, GROUND + .63, z) for x, _, z in face)):
+                encode_triangle(result, clipped, MARKING, 1.0, up=True)
+    return result
+
+
+def add_roof_edges(result, edges, seed):
+    for (a, b), inward in edges.items():
+        if inward is None:
+            continue
+        x, _, z = inward
+        if math.dist(a, b) < 0.65 or abs(a[1] - b[1]) > .45:
+            continue
+        # Outline existing exposed roof edges and setbacks with a low parapet.
+        dx, dz = b[0] - a[0], b[2] - a[2]
+        span = math.hypot(dx, dz)
+        side = 1 if dx * (z - a[2]) - dz * (x - a[0]) > 0 else -1
+        depth = .52 * side / span
+        top_a, top_b = (a[0], a[1] + .43, a[2]), (b[0], b[1] + .43, b[2])
+        inner_a, inner_b = [(x - dz * depth, y, z + dx * depth) for x, y, z in (top_a, top_b)]
+        encode_triangle(result, (a, b, top_b), ROOF_EDGE, seed)
+        encode_triangle(result, (a, top_b, top_a), ROOF_EDGE, seed)
+        encode_triangle(result, (top_a, top_b, inner_b), ROOF_EDGE, seed, up=True)
+        encode_triangle(result, (top_a, inner_b, inner_a), ROOF_EDGE, seed, up=True)
+
+
 def building_material(tags, osm_id):
     if osm_id in FACADE_MATERIALS:
         return FACADE_MATERIALS[osm_id]
@@ -238,7 +374,7 @@ def compact_building(result, points, base, height, material, seed):
         encode_triangle(result, (upper[0], upper[i], upper[i + 1]), ROOF, seed, up=True)
 
 
-def building(mesh, metadata, binary, extras, low, high, compact):
+def building(mesh, metadata, binary, extras, low, high, compact, detailed_roof):
     osm_id = extras["osm_id"]
     tags = extras.get("tags", {})
     material = building_material(tags, osm_id)
@@ -259,12 +395,20 @@ def building(mesh, metadata, binary, extras, low, high, compact):
                 compact_building(result, points, GROUND + offset, part_height, material, seed)
                 if result:
                     return result
+    edges = {}
     for primitive in mesh:
         name = metadata["materials"][primitive["material"]]["name"]
         is_roof = "Roof" in name
         for face in triangles(metadata, binary, primitive):
             face = tuple((x, GROUND + offset + (y - base) * scale, z) for x, y, z in face)
             encode_triangle(result, face, ROOF if is_roof else material, seed, up=is_roof)
+            direction = normal(*face) if detailed_roof and is_roof else None
+            if direction and abs(direction[1]) >= .97:
+                a, b, c = (tuple(round(value, 3) for value in point) for point in face)
+                for p, q, inside in ((a, b, c), (b, c, a), (c, a, b)):
+                    edge = tuple(sorted((p, q)))
+                    edges[edge] = None if edge in edges else inside
+    add_roof_edges(result, edges, seed)
     return result
 
 
@@ -281,6 +425,7 @@ def render_tree(result, x, z, height, width, seed):
 def export(source, target):
     context, building_batches, street_batches, water_faces = bytearray(), [], [], []
     counts = Counter()
+    street_base, street_edges, lane_lines, crossings = bytearray(), [], [], []
     west, east, north, south = BOUNDS
     draw_plane(context, (west, north), (east, south), GROUND, LAND)
     with zipfile.ZipFile(source) as archive:
@@ -301,10 +446,14 @@ def export(source, target):
                 tags = extras.get("tags", {})
                 is_water = kind == "water" and tags.get("waterway") in {"river", "canal"}
                 is_bridge = kind == "road" and osm_id in CLEARANCE_FEET
-                is_street = (kind == "road" and tags.get("highway") in {"primary", "secondary"}
-                             and not tags.get("bridge") and not tags.get("tunnel"))
+                highway = tags.get("highway")
+                named_alley = highway == "service" and tags.get("service") == "alley" and bool(tags.get("name"))
+                is_street = (kind == "road" and (highway in STREET_CLASSES or named_alley)
+                             and tags.get("bridge") in (None, "no") and tags.get("tunnel") in (None, "no")
+                             and tags.get("layer") in (None, "0"))
+                is_crossing = kind == "crossing" and tags.get("crossing:markings") != "no"
                 is_tree = kind == "tree" and osm_id is not None and osm_id % 23 == 0
-                if kind != "building" and not (is_water or is_bridge or is_street or is_tree):
+                if kind != "building" and not (is_water or is_bridge or is_street or is_tree or is_crossing):
                     continue
                 mesh = metadata["meshes"][node["mesh"]]["primitives"]
                 low, high = position_bounds(metadata, mesh)
@@ -324,50 +473,60 @@ def export(source, target):
                     importance = math.sqrt(area) * (math.sqrt(height) + 1) / (1 + local_distance / 450)
                     is_landmark = osm_id in FACADE_MATERIALS
                     compact = not is_landmark and local_distance > 240 and height < 85
-                    batch = building(mesh, metadata, binary, extras, low, high, compact)
+                    near_loop = math.hypot(x - 300, z - 235) < 225 and area > 1650
+                    detailed_roof = not compact and (near_loop or (local_distance < 260 and area > 1250))
+                    batch = building(mesh, metadata, binary, extras, low, high, compact, detailed_roof)
                     building_batches.append((math.inf if is_landmark else importance, osm_id, batch))
                 elif is_water:
                     for primitive in mesh:
                         water_faces.extend(triangles(metadata, binary, primitive))
                     counts["water shapes"] += 1
                 elif is_bridge or is_street:
-                    # Shortcut: clearance controls a simplified level deck. Full
-                    # approach grades and profiles need surveyed elevation data.
-                    level = WATER + CLEARANCE_FEET[osm_id] * 0.3048 + 0.8 if is_bridge else GROUND + 0.025
-                    road_batch = bytearray()
-                    for primitive in mesh:
-                        material = metadata["materials"][primitive["material"]]["name"]
-                        if material != "OSM_Road":
-                            continue
-                        for face in triangles(metadata, binary, primitive):
-                            flat_face = [(px, level, pz) for px, _, pz in face]
-                            for clipped in clip(flat_face):
-                                encode_triangle(road_batch, clipped, BRIDGE if is_bridge else PAVING, 0, up=True)
+                    # Lift the level street skin enough to clear depth quantization above the ground.
+                    level = WATER + CLEARANCE_FEET[osm_id] * 0.3048 + 0.8 if is_bridge else GROUND + .44
+                    base, sidewalk, marks = render_street(metadata, binary, mesh, tags, osm_id, level, is_bridge)
+                    distance = min(math.hypot(x + 400, z - 520), math.hypot(x - 190, z - 415), math.hypot(x - 200, z + 300))
                     if is_bridge:
-                        context.extend(road_batch)
+                        context.extend(base)
+                        context.extend(sidewalk)
+                        context.extend(marks)
                         counts["bridges"] += 1
-                    else:
-                        street_distance = min(math.hypot(x + 400, z - 520), math.hypot(x - 200, z + 300))
-                        street_batches.append((street_distance, osm_id, road_batch))
+                    elif base:
+                        street_batches.append((distance, osm_id, base))
+                        street_edges.append((distance, osm_id, sidewalk))
+                        lane_lines.append((distance, osm_id, marks))
+                elif is_crossing:
+                    distance = min(math.hypot(x + 380, z - 525), math.hypot(x - 240, z - 460), math.hypot(x - 200, z + 300))
+                    if distance < 650:
+                        crossings.append((distance, osm_id, render_crossing(metadata, binary, mesh)))
                 else:
                     height = min(12, max(3, high[1] - low[1]))
                     crown = min(3, max(0.9, (high[0] - low[0]) * 0.42))
                     render_tree(context, x, z, height, crown, (osm_id % 7919) / 7919)
                     counts["trees"] += 1
     render_water(context, water_faces)
-    road_size = 0
     for _, _, batch in sorted(street_batches, key=lambda item: item[:2]):
-        if road_size + len(batch) > STREET_TRIANGLE_BUDGET * TRIANGLE_SIZE:
-            continue
-        context.extend(batch)
-        road_size += len(batch)
-        counts["road segments"] += 1
+        if len(street_base) + len(batch) <= STREET_TRIANGLE_BUDGET * TRIANGLE_SIZE:
+            street_base.extend(batch)
+            counts["road segments"] += 1
+    context.extend(street_base)
+    road_details = bytearray()
+    detail_layers = ((crossings, 1_200, "crossings"), (street_edges, 2_000, "sidewalks"), (lane_lines, 2_000, "lane lines"))
+    for batches, budget, label in detail_layers:
+        limit = len(road_details) + budget * TRIANGLE_SIZE
+        for _, _, batch in sorted(batches, key=lambda item: item[:2]):
+            if batch and len(road_details) + len(batch) <= limit:
+                road_details.extend(batch)
+                counts[label] += 1
+    # Keep the building budget independent from the new street surface budget.
+    building_limit = (TRIANGLE_BUDGET + 5_000) * TRIANGLE_SIZE
     for _, _, batch in sorted(building_batches, key=lambda item: (-item[0], item[1])):
-        if not batch or len(context) + len(batch) > TRIANGLE_BUDGET * TRIANGLE_SIZE:
+        if not batch or len(context) + len(batch) > building_limit:
             continue
         context.extend(batch)
         counts["buildings"] += 1
-    if not all(counts[key] for key in ("water shapes", "bridges", "buildings")):
+    context.extend(road_details)
+    if not all(counts[key] for key in ("water shapes", "bridges", "buildings", "road segments", "crossings", "sidewalks", "lane lines")):
         raise ValueError(f"Incomplete Chicago geometry: {counts}")
     target.parent.mkdir(parents=True, exist_ok=True)
     with target.open("wb") as file, gzip.GzipFile(filename="", mode="wb", fileobj=file, mtime=0) as compressed:

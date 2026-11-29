@@ -179,7 +179,8 @@ precision highp float;
 varying float vMaterial, vDepth;
 uniform float uLeaf;
 void main() {
-	if (vMaterial == 4.0 || vMaterial == 8.0 || vMaterial == 9.0 || (vMaterial == 5.0 && uLeaf < .2)) discard;
+	if (vMaterial == 4.0 || vMaterial == 8.0 || vMaterial == 9.0 ||
+		(vMaterial >= 23.0 && vMaterial <= 25.0) || (vMaterial == 5.0 && uLeaf < .2)) discard;
 	vec3 encoded = fract(vDepth*vec3(1.0,255.0,65025.0));
 	encoded -= vec3(encoded.yz/255.0,0.0);
 	gl_FragColor = vec4(encoded,1.0);
@@ -321,7 +322,7 @@ void main() {
 	float range = length(vPosition-uEye);
 	vec3 normal = normalize(vNormal);
 	vec3 ambient = mix(vec3(.34,.42,.58),vec3(.60,.72,.80),uDay) + uTwilight*vec3(.046,.065,.11);
-	ambient *= 1.0-uStorm*.31;
+	ambient *= 1.0-uStorm*.22;
 	float lit = max(dot(normal,uSun),0.0)*uDay*(1.0-uClouds*.79);
 	vec3 surface = vec3(.35,.36,.36);
 	vec3 emit = vec3(0);
@@ -337,12 +338,22 @@ void main() {
 		float wave = sin(dot(p,uWindDirection)*.29+uTime*(.75+uWind*.8))*.55
 			+ sin(p.y*.47-p.x*.12-uTime*.83)*.31;
 		float small = sin(p.x*.97+p.y*.46-uTime*1.32)*.14;
-		float drizzle = uWet*sin(dot(p,vec2(.89,.48))+uTime*2.5);
-		vec2 uv = gl_FragCoord.xy/uResolution+vec2((wave+small)*.011,wave*.003+drizzle*.002)*(1.0+uWind);
+		float ripples = 0.0;
+		if (uWet > .0 && range < 590.0) {
+			vec2 cell = p*.94;
+			vec2 id = floor(cell);
+			vec2 origin = vec2(hash(id+.72),hash(id+2.12))*.5+.25;
+			float age = fract(uTime*(.68+uStorm*.50)+hash(id));
+			float ring = length(fract(cell)-origin)-age*.48;
+			ripples = (1.0-smoothstep(.018,.092,abs(ring)))*(1.0-age)*
+				(1.0-smoothstep(237.0,590.0,range))*uWet*step(.46,hash(id+8.25));
+		}
+		vec2 uv = gl_FragCoord.xy/uResolution+
+			vec2((wave+small)*.008,wave*.003+sign(wave)*ripples*.0017)*(1.0+uWind);
 		vec3 reflected = texture2D(uMirror,clamp(uv,0.002,.998)).rgb;
 		float grazing = pow(1.0-abs(eyeRay.y),2.0);
 		vec3 water = mix(vec3(.026,.061,.096),vec3(.076,.31,.35),uDay*(1.0-uClouds*.34));
-		water += vec3(.09,.15,.17)*(wave*.16+small*.08);
+		water += vec3(.09,.15,.17)*(wave*.16+small*.08+ripples*.17);
 		float broken = .64+.36*smoothstep(-.42,.31,wave+small);
 		water = mix(water,reflected,clamp((.26+.59*grazing+.14*uWet)*broken,0.0,.92));
 		float sunTrail = pow(max(0.0,dot(reflect(eyeRay,vec3(wave*.045,1.0,small*.04)),uSun)),76.0);
@@ -351,29 +362,55 @@ void main() {
 		return;
 	}
 	if (mat == 8.0 && uReflection > .5) discard;
+	float street = float(mat == 7.0 || mat == 9.0 || mat == 23.0 || mat == 24.0);
+	float roof = float(mat == 0.0 || mat == 26.0);
 	if (mat == 0.0) {
-		surface = mix(vec3(.20,.222,.235),vec3(.42,.394,.35),seed);
-		if (range < 680.0) {
-			float detail = 1.0-smoothstep(230.0,680.0,range);
-			surface *= .94+detail*(.15*noise(vPosition.xz*.17)+.10*noise(vPosition.xz*.61));
+		vec3 gravel = mix(vec3(.32,.344,.363),vec3(.53,.495,.426),smoothstep(.09,.81,seed));
+		vec3 membrane = mix(vec3(.33,.389,.42),vec3(.52,.54,.51),seed);
+		surface = mix(gravel,membrane,step(.64,seed));
+		if (range < 770.0) {
+			float detail = 1.0-smoothstep(270.0,770.0,range);
+			vec2 roofPosition = vPosition.xz;
+			float patch = noise(roofPosition*.12+seed*21.0);
+			float grit = noise(roofPosition*.57);
+			vec2 sheet = fract(roofPosition/vec2(6.4,9.1)+seed);
+			float seam = 1.0-smoothstep(.017,.065,min(sheet.x,sheet.y));
+			surface *= .89+detail*(.27*patch+.085*grit-.105*seam*step(.63,seed));
 		}
 	}
-	if (mat == 7.0 || mat == 9.0) {
-		surface = mat == 7.0 ? vec3(.33,.31,.268) : vec3(.29,.29,.273);
+	if (mat == 26.0) surface = mix(vec3(.48,.48,.456),vec3(.67,.633,.558),seed)*mix(.78,1.0,normal.y);
+	if (mat == 8.0) surface = vec3(.44,.423,.381);
+	if (mat == 25.0) surface = mix(vec3(.64,.627,.54),vec3(.83,.807,.718),smoothstep(.42,1.0,seed));
+	if (street > .5) {
+		if (mat == 7.0) surface = vec3(.28,.29,.29);
+		if (mat == 9.0) surface = vec3(.49,.458,.402);
+		if (mat == 23.0) surface = mix(vec3(.195,.216,.232),vec3(.355,.36,.347),smoothstep(.18,1.0,seed));
+		if (mat == 24.0) {
+			float slab = fract((vPosition.x+vPosition.z)*.54);
+			float joint = 1.0-smoothstep(.02,.09,min(slab,1.0-slab));
+			float detail = 1.0-smoothstep(180.0,580.0,range);
+			surface = mix(vec3(.53,.5,.444),vec3(.66,.617,.527),seed)*(1.0-joint*.13*detail);
+		}
 		float pool = streetLamp(vPosition.xz,float(mat == 7.0));
-		emit = vec3(1.0,.58,.23)*pool*uNight*(.33+uWet*.54);
+		emit = vec3(1.0,.60,.27)*pool*uNight*(.39+uWet*.56);
 		if (uWet > .0) {
-			float gloss = pow(1.0-abs(eyeRay.y),3.0);
-			float streak = .4+.6*noise(vPosition.xz*vec2(.13,.61));
-			emit += vec3(.22,.28,.34)*uWet*streak*(.08+gloss*.43);
+			vec2 asphalt = vPosition.xz;
+			float patch = noise(asphalt*vec2(.14,.27));
+			float puddle = smoothstep(.46,.79,patch);
+			float gloss = pow(1.0-abs(eyeRay.y),2.25);
+			vec3 sheen = mix(vec3(.12,.144,.189),vec3(.31,.40,.46),uDay);
+			emit += sheen*uWet*puddle*(.16+.53*gloss);
 		}
 	}
-	if (mat == 8.0) surface = mix(vec3(.30,.33,.35),vec3(.48,.48,.45),seed);
+	if (roof > .5 && uWet > .0) {
+		float damp = noise(vPosition.xz*.19);
+		emit += vec3(.12,.154,.174)*uWet*smoothstep(.48,.79,damp)*(.11+.20*uDay);
+	}
 	if (mat == 10.0) surface = vec3(.71,.65,.55)*(.91+.09*seed);
 	if (mat == 11.0) surface = vec3(.25,.245,.24);
 	if (mat == 12.0) surface = vec3(.35,.36,.34)*(.83+.25*seed);
 	if (mat == 15.0) surface = vec3(.066,.076,.080);
-	if (mat == 1.0 || mat == 2.0 || mat == 3.0 || mat == 13.0 || mat == 14.0 || mat >= 16.0) {
+	if (mat == 1.0 || mat == 2.0 || mat == 3.0 || mat == 13.0 || mat == 14.0 || (mat >= 16.0 && mat <= 21.0)) {
 		facade(mat,seed,normal,eyeRay,range,surface,emit);
 	}
 
@@ -388,11 +425,13 @@ void main() {
 	}
 	float snow = uSnow*smoothstep(.40,.98,normal.y)*(mat == 6.0 ? 0.0 : .82);
 	if (snow > .001) {
-		float accumulation = mat == 0.0 || mat == 10.0 || mat == 12.0 ? .96 : .56;
+		float accumulation = roof > .5 || mat == 10.0 || mat == 12.0 ? .96 : mat == 23.0 ? .30 : .56;
 		float windScour = .76+.24*noise(vPosition.xz*.067);
 		snow *= accumulation*windScour;
 	}
-	float absorption = mix(.27,.44,smoothstep(.10,.9,normal.y));
+	float absorption = mix(.22,.32,smoothstep(.10,.9,normal.y));
+	if (mat == 23.0 || mat == 7.0) absorption = .40;
+	if (roof > .5 || mat == 24.0 || mat == 25.0) absorption = .19;
 	surface = mix(surface*(1.0-uWet*absorption),vec3(.89,.915,.94),snow);
 	float lowSun = (1.0-smoothstep(.10,.57,uSun.y))*(1.0-uClouds*.61);
 	vec3 sunTint = mix(vec3(1.0,.91,.76),vec3(1.0,.67,.40),lowSun);
@@ -406,21 +445,65 @@ const weatherFragment = `
 precision highp float;
 varying vec2 vScreen;
 uniform vec2 uResolution;
-uniform float uPrecip, uTime, uWind, uNight, uStorm;
-float hash(vec2 p) { return fract(sin(dot(p,vec2(19.3,73.6)))*4791.613); }
+uniform float uPrecip, uTime, uWindAcross, uNight, uStorm;
+
+float particleHash(vec2 p) {
+	vec3 h = fract(vec3(p.xyx)*.1031);
+	h += dot(h,h.yzx+31.32);
+	return fract((h.x+h.y)*h.z);
+}
+
+vec3 particle(vec2 point, vec2 spacing, float phase) {
+	vec2 p = point/spacing;
+	// Offset the columns before the per-drop jitter so no horizontal bands repeat.
+	float column = floor(p.x);
+	p.y += particleHash(vec2(column,phase))*.94;
+	vec2 cell = floor(p)+phase;
+	float seed = particleHash(cell);
+	vec2 offset = vec2(particleHash(cell+1.57),particleHash(cell+6.21));
+	return vec3((fract(p)-(.16+offset*.68))*spacing,seed);
+}
+
+float rainLayer(vec2 p, vec2 spacing, float phase, float depth) {
+	float lean = .12+uWindAcross*(.20+uStorm*.29);
+	p.x += (p.y+uTime*.28)*lean;
+	p.y += uTime*depth*(1.12+uStorm*.51);
+	vec3 drop = particle(p,spacing,phase);
+	float scale = mix(.58,1.24,drop.z);
+	float width = depth*.00125*scale;
+	float tail = depth*(.020+.012*uStorm)*scale;
+	float streak = (1.0-smoothstep(width*.28,width,abs(drop.x))) *
+		smoothstep(-tail,-tail*.10,drop.y)*(1.0-smoothstep(-tail*.08,tail*.18,drop.y));
+	return streak*step(mix(.49,.22,uStorm),drop.z)*scale;
+}
+
+float snowLayer(vec2 p, vec2 spacing, float phase, float depth) {
+	p.x += uTime*uWindAcross*.10+sin(p.y*7.0+uTime*.73+phase)*.018*depth;
+	p.y += uTime*(.064+.087*depth);
+	vec3 flake = particle(p,spacing,phase);
+	float radius = .0049*depth*mix(.64,1.41,flake.z);
+	float spread = 1.0-smoothstep(radius*.20,radius,length(flake.xy*vec2(1.0,.83)));
+	return spread*step(.58,flake.z)*mix(.52,1.0,flake.z);
+}
+
 void main() {
 	vec2 pos = vScreen*vec2(uResolution.x/uResolution.y,1.0);
-	bool snow = uPrecip > 1.5;
-	pos.x += snow ? -uTime*(.022+.04*uWind) : (pos.y+uTime*.30)*(.16+uWind*.31);
-	pos.y += uTime*(snow ? .104 : 1.86+uStorm*1.68);
-	vec2 grid = pos*vec2(snow ? 36.0 : mix(56.0,82.0,uStorm),snow ? 35.0 : 14.0);
-	float seed = hash(floor(grid));
-	vec2 local = fract(grid)-vec2(.2+.6*seed,.5);
-	float drop = snow ? 1.0-smoothstep(.022,.086,length(local)) :
-		(1.0-smoothstep(.015,.044,abs(local.x)))*(1.0-smoothstep(.018,.36+.13*uStorm,abs(local.y)));
-	float density = snow ? .73 : mix(.68,.36,uStorm);
-	float opacity = snow ? .58 : .30+.21*uStorm;
-	gl_FragColor = vec4(vec3(.81,.88,.94),drop*step(density,seed)*opacity*(.83+.17*uNight));
+	float rain = 0.0;
+	float snow = 0.0;
+	if (uPrecip != 2.0) {
+		rain = .25*rainLayer(pos,vec2(.037,.14),19.0,.54)
+			+.36*rainLayer(pos,vec2(.064,.24),7.0,1.0)
+			+.44*rainLayer(pos,vec2(.128,.40),33.0,1.55);
+		rain *= .84+.23*uStorm;
+	}
+	if (uPrecip > 1.5) {
+		snow = .36*snowLayer(pos,vec2(.041,.056),18.0,.65)
+			+.55*snowLayer(pos,vec2(.076,.095),2.0,1.12)
+			+.59*snowLayer(pos,vec2(.145,.193),43.0,1.76);
+	}
+	if (uPrecip == 3.0) { rain *= .64; snow *= .71; }
+	vec3 tint = mix(vec3(.67,.80,.89),vec3(.97,.98,1.0),snow/max(.001,rain+snow));
+	gl_FragColor = vec4(tint,min(.70,rain+snow)*(.85+.15*uNight));
 }
 `;
 
@@ -559,7 +642,8 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 		}
 		const camera = riverCamera(view, target, width / height, pan, guide);
 		const wind = Math.min(1, (env.weather.windSpeedKmh ?? 10) / 48);
-		const precip = env.weather.precipitation === "snow" || env.weather.precipitation === "mixed" ? 2 : env.weather.precipitation === "rain" ? 1 : 0;
+		const precip = env.weather.precipitation === "mixed" ? 3 :
+			env.weather.precipitation === "snow" ? 2 : env.weather.precipitation === "rain" ? 1 : 0;
 		const weatherVisibility = env.weather.visibilityKm ?? 22;
 		const storm = precip === 1 ? Math.max(
 			env.weather.status === "current" && /thunderstorm/i.test(env.weather.description ?? "") ? .9 : 0,
@@ -567,7 +651,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 		) : 0;
 		const cloud = Math.max(env.weather.cloudCover ?? .24, storm * .97);
 		const wet = precip === 1 ? 1 : env.weather.precipitation === "mixed" ? .56 : 0;
-		const snowCover = Math.max(snow, precip === 2 ? (wet > 0 ? .28 : .59) : 0);
+		const snowCover = Math.max(snow, precip === 3 ? .28 : precip === 2 ? .59 : 0);
 		const windAngle = (env.weather.windFromDegrees ?? 218) * Math.PI / 180;
 		const windDirection = [-Math.sin(windAngle), Math.cos(windAngle)] as const;
 		const cloudOffset = time * wind * .025;
@@ -678,7 +762,8 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			weatherPass.pair("uResolution", [width, height]);
 			weatherPass.value("uPrecip", precip);
 			weatherPass.value("uTime", time);
-			weatherPass.value("uWind", wind);
+			const crosswind = windDirection[0]*camera.right[0]+windDirection[1]*camera.right[2];
+			weatherPass.value("uWindAcross", crosswind*(.32+.68*wind));
 			weatherPass.value("uStorm", storm);
 			weatherPass.value("uNight", env.night);
 			gl.bindBuffer(gl.ARRAY_BUFFER, screen);
