@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import { addWillisTower, WILLIS_ORBIT_DEFAULT } from "@/content/willis-tower";
 import { addMarinaCity } from "@/lib/atlas-marina-city";
 import { mountRiverRenderer, riverCamera, riverEntryZoom, RIVER_MARINA, RIVER_WILLIS } from "@/lib/atlas-river-renderer";
 import type { getRiverEnvironment } from "@/lib/atlas-river-environment";
-import TrainSprite from "./TrainSprite";
+import { projectRailcar } from "@/lib/atlas-railcar";
 import { orbitKeys } from "./WillisTowerOrbit";
 import { guidedPosition, guidedTrain, guidedTransfer } from "@/lib/atlas-guided-route";
 import { riverCtaRoutes, riverCtaStations } from "@/lib/atlas-river-cta";
@@ -69,6 +69,10 @@ export default function AtlasRiverfrontView(props: Props) {
 	const flight = useRef<{ from: CameraPose; start: number } | null>(null);
 	const pointer = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null);
 	const { view, adjust } = props.orbit;
+	const progress = props.guideProgress ?? 0;
+	const train = useMemo(() => guidedTrain(progress), [progress]);
+	const shownTrain = props.entry && (props.showCta || progress > .25);
+	const displayedTrain = useRef(train);
 
 	function updateCta(camera: ReturnType<typeof riverCamera>, element: HTMLCanvasElement, frameKey: string) {
 		const overlay = ctaLayer.current;
@@ -90,20 +94,29 @@ export default function AtlasRiverfrontView(props: Props) {
 
 		const marker = trainMarker.current;
 		if (marker) {
-			const { point, start, end } = guidedTrain(current.current.guideProgress ?? 0);
+			const { env } = current.current;
+			const { point, cars, color } = displayedTrain.current;
 			const [x, y] = screen(...point);
-			const [a, b] = screen(...start);
-			const [c, d] = screen(...end);
-			const angle = Math.atan2(d - b, c - a) * 180 / Math.PI;
 			const visible = camera.depthOf([point[0], ground, point[1]]) > near &&
-				x >= -16 && x <= width + 16 && y >= 4 && y <= height + 16;
+				x >= -40 && x <= width + 40 && y >= -24 && y <= height + 24;
 			marker.style.display = visible ? "" : "none";
 			if (visible) {
-				marker.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
-				const reverse = Math.abs(angle) > 90;
-				const tilt = reverse ? angle - Math.sign(angle) * 180 : angle;
-				marker.querySelector("[data-train-car]")?.setAttribute("transform",
-					`translate(0 -16) rotate(${tilt.toFixed(1)}) scale(${reverse ? -1.15 : 1.15} 1.15)`);
+				marker.querySelector("[data-train-anchor]")?.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
+				const groups = Array.from(marker.querySelectorAll("[data-train-car]"));
+				const ordered = [...cars].sort((a, b) =>
+					camera.depthOf([b.point[0], 2, b.point[1]]) - camera.depthOf([a.point[0], 2, a.point[1]]));
+				for (const [index, car] of ordered.entries()) {
+					const group = groups[index];
+					if (!group) continue;
+					const polygons = projectRailcar(car, camera, width, height, env.sun.direction, env.daylight, color);
+					for (const [face, { points, fill, shell }] of polygons.entries()) {
+						const polygon = group.children[face] ?? group.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "polygon"));
+						polygon.setAttribute("points", points);
+						polygon.setAttribute("fill", fill);
+						polygon.classList.toggle("riverfront-railcar-shell", shell);
+					}
+					while (group.children.length > polygons.length) group.lastElementChild?.remove();
+				}
 			}
 		}
 		if (!current.current.showCta) return;
@@ -161,8 +174,9 @@ export default function AtlasRiverfrontView(props: Props) {
 			flight.current = null;
 		}
 		current.current = props;
+		displayedTrain.current = train;
 		redraw.current?.();
-	}, [props]);
+	}, [props, train]);
 
 	useEffect(() => {
 		const element = canvas.current;
@@ -222,12 +236,13 @@ export default function AtlasRiverfrontView(props: Props) {
 				element.dataset.snow = String(snow);
 				element.dataset.foliage = env.foliage.cover.toFixed(3);
 				element.dataset.ride = guided ? (guideProgress ?? 0).toFixed(4) : "explore";
-				updateCta(camera, element, `${place}:${view.yaw}:${view.pitch}:${view.zoom}:${cameraPan}:${guideProgress}:${cameraGuide?.progress}:${cameraGuide?.point}`);
+				updateCta(camera, element, `${place}:${view.yaw}:${view.pitch}:${view.zoom}:${cameraPan}:${guideProgress}:${cameraGuide?.progress}:${cameraGuide?.point}:${env.sun.direction}:${env.daylight}`);
 				element.dataset.frame = `${orbit.view.yaw}:${orbit.view.pitch}:${orbit.view.zoom}:${place}:${env.sun.elevation.toFixed(2)}`;
 			};
 			const schedule = () => {
-				cancelAnimationFrame(frame);
+				if (frame) return;
 				frame = requestAnimationFrame((time) => {
+					frame = 0;
 					previous = time;
 					paint(time);
 					if (!entryFinished.current || flight.current) schedule();
@@ -402,9 +417,6 @@ export default function AtlasRiverfrontView(props: Props) {
 		if (pointer.current?.id === event.pointerId) pointer.current = null;
 	}
 
-	const progress = props.guideProgress ?? 0;
-	const train = props.entry && (props.showCta || progress > .25) ? guidedTrain(progress) : null;
-
 	return (
 		<div className="riverfront-interaction" ref={interaction} data-guided={Boolean(props.guided)} data-entry={props.entry}
 			onPointerDown={start} onPointerMove={drag} onPointerUp={finish}
@@ -426,7 +438,7 @@ export default function AtlasRiverfrontView(props: Props) {
 					} else orbitKeys(event, adjust, props.movePan);
 				}}
 			/>
-			{props.showCta || train ? (
+			{props.showCta || shownTrain ? (
 				<svg className="riverfront-cta" ref={ctaLayer} role="group" aria-label={props.showCta ? "CTA Red and Blue subway routes" : "Atlas ride position"}>
 					{props.showCta ? riverCtaRoutes.map((route) => (
 						<g key={route.id} aria-hidden="true">
@@ -464,14 +476,16 @@ export default function AtlasRiverfrontView(props: Props) {
 							</g>
 						);
 					}) : null}
-					{train ? (
+					{shownTrain ? (
 						<g ref={trainMarker} className="riverfront-ride-train" role="img"
 							aria-label={train.transfer ? "Your position in the Jackson transfer" : "Your train on the Atlas route"}
 							data-train-progress={progress.toFixed(4)}
 							data-transfer-marker={train.transfer}>
-							{!train.transfer ? <line x1="0" y1="-13" x2="0" y2="0" /> : null}
-							<circle r={train.transfer ? 5 : 3.5} />
-							{!train.transfer ? <g data-train-car=""><TrainSprite tint={train.color} tour /></g> : null}
+							<g data-train-anchor="">
+								<circle r={train.transfer ? 8 : 2.5} />
+								{train.transfer ? <path d="M0 -4.4h.1M-3 0l2-2 2 .6 1.2 1.5H4M1-1.4L0 1l2 3M0 1l-2 3" /> : null}
+							</g>
+							{!train.transfer ? <><g data-train-car="0" /><g data-train-car="1" /></> : null}
 						</g>
 					) : null}
 				</svg>

@@ -6,7 +6,7 @@ const source = readFileSync(new URL("../src/content/ride-navigation.ts", import.
 const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
 const mod = { exports: {} };
 new Function("exports", "module", js)(mod.exports, mod);
-const { ridePhaseOffset, ridePhaseAtProgress, rideSnapPhase, rideSkipOffset, jumpInstantly, motionEase } = mod.exports;
+const { ridePhaseOffset, ridePhaseAtProgress, rideSnapPhase, rideSkipOffset, jumpInstantly, motionEase, springRide } = mod.exports;
 
 const remaining60 = Math.pow(1 - motionEase(1000 / 60, false), 60);
 const remaining15 = Math.pow(1 - motionEase(1000 / 15, false), 15);
@@ -15,6 +15,24 @@ assert.equal(motionEase(100, true), 1);
 assert.equal(motionEase(0, false), 0);
 assert.equal(motionEase(-5, false), 0);
 assert.equal(motionEase(5000, false), motionEase(100, false), "returning from a suspended tab must not snap the ride camera in one frame");
+
+const initial = { progress: .2, velocity: 0 };
+const coarse = springRide(initial, .7, 1000 / 60);
+assert.ok(coarse.progress > initial.progress && coarse.progress < .7, "the first frame moves partway toward a coarse wheel target");
+const advance = (state, target, frames, elapsed) => {
+  for (let frame = 0; frame < frames; frame++) state = springRide(state, target, elapsed);
+  return state;
+};
+assert.ok(Math.abs(advance(initial, .7, 10, 10).progress - advance(initial, .7, 5, 20).progress) < 1e-12);
+let moving = advance(initial, .7, 6, 1000 / 60);
+for (const target of [.16, .76, .34]) {
+  const from = moving.progress;
+  for (let frame = 0; frame < 3; frame++) {
+    moving = springRide(moving, target, 1000 / 60);
+    assert.ok((moving.progress - target) * (from - target) >= 0, "reversal cannot overshoot");
+  }
+}
+assert.deepEqual(advance(moving, .34, 60, 1000 / 60), { progress: .34, velocity: 0 }, "rest is exact, including between stations");
 
 const total = 12 * 844 - 844;
 const stops = 8;

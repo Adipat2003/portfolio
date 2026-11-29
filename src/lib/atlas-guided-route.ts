@@ -26,6 +26,13 @@ function interpolate(a: Point, b: Point, fraction: number): Point {
 	return [a[0] + (b[0] - a[0]) * fraction, a[1] + (b[1] - a[1]) * fraction];
 }
 
+function projectOnto(point: Point, start: Point, end: Point, length: number) {
+	const along = ((point[0] - start[0]) * (end[0] - start[0]) + (point[1] - start[1]) * (end[1] - start[1])) / (length * length);
+	const fraction = Math.min(1, Math.max(0, along));
+	const projected = interpolate(start, end, fraction);
+	return { point: projected, fraction, gap: distance(point, projected) };
+}
+
 function traceBetween(from: Point, to: Point, line: Route): Point[] {
 	const route = riverCtaRoutes.find(({ id }) => id === line);
 	if (!route?.segments.length) throw new Error(`Missing guided ${line} line geometry`);
@@ -36,11 +43,8 @@ function traceBetween(from: Point, to: Point, line: Route): Point[] {
 	});
 	function project(point: Point) {
 		return segments.reduce((closest, { start, end, distance: length }, index) => {
-			const along = ((point[0] - start[0]) * (end[0] - start[0]) + (point[1] - start[1]) * (end[1] - start[1])) / (length * length);
-			const fraction = Math.min(1, Math.max(0, along));
-			const projected = interpolate(start, end, fraction);
-			const offset = distance(point, projected);
-			return offset < closest.offset ? { point: projected, order: index + fraction, offset } : closest;
+			const found = projectOnto(point, start, end, length);
+			return found.gap < closest.offset ? { point: found.point, order: index + found.fraction, offset: found.gap } : closest;
 		}, { point, order: 0, offset: Infinity });
 	}
 
@@ -86,6 +90,30 @@ export function guidedPosition(position: number): { point: Point } {
 	return { point: segment ? interpolate(segment.start, segment.end, (meter - segment.offset) / segment.length) : guidedStops[index + 1].point };
 }
 
+const tracks = riverCtaRoutes.map(({ id, segments }) => {
+	let total = 0;
+	const spans = segments.map(([ax, az, bx, bz]) => {
+		const start: Point = [ax, az], end: Point = [bx, bz];
+		const length = distance(start, end);
+		const offset = total;
+		total += length;
+		return { start, end, length, offset };
+	});
+	const meterAt = (point: Point) => spans.reduce((closest, { start, end, length, offset }) => {
+		const { fraction, gap } = projectOnto(point, start, end, length);
+		return gap < closest.gap ? { meter: offset + fraction * length, gap } : closest;
+	}, { meter: 0, gap: Infinity }).meter;
+	const pointAt = (meter: number): Point => {
+		const span = spans.find(({ offset, length }) => meter <= offset + length) ?? spans[spans.length - 1];
+		return interpolate(span.start, span.end, Math.min(1, Math.max(0, (meter - span.offset) / span.length)));
+	};
+	const stops = guidedStops.filter(({ route }) => route === id);
+	const direction = Math.sign(meterAt(stops[stops.length - 1].point) - meterAt(stops[0].point));
+	return { id, meterAt, pointAt, direction };
+});
+
+export const RAIL_CAR_LENGTH = 26;
+
 export function guidedTrain(position: number) {
 	const clamped = clampPosition(position);
 	const station = Math.round(clamped);
@@ -94,10 +122,17 @@ export function guidedTrain(position: number) {
 	const blue = progress <= 4;
 	const transfer = progress > 4 && progress < 5;
 	const { point } = guidedPosition(progress);
-	return {
-		point, transfer,
-		color: guidedStops[blue ? 0 : 4].color,
-		start: guidedPosition(Math.max(blue ? 1 : 5, progress - .08)).point,
-		end: guidedPosition(Math.min(blue ? 4 : guidedStops.length, progress + .08)).point,
-	};
+	const { route, color } = guidedStops[blue ? 0 : 4];
+	const track = tracks.find(({ id }) => id === route)!;
+	const meter = track.meterAt(point);
+	const cars = transfer ? [] : [0, RAIL_CAR_LENGTH + 2].map((offset) => {
+		const center = meter - offset * track.direction;
+		const front = track.pointAt(center + RAIL_CAR_LENGTH * .35 * track.direction);
+		const rear = track.pointAt(center - RAIL_CAR_LENGTH * .35 * track.direction);
+		return {
+			point: track.pointAt(center),
+			heading: Math.atan2(front[1] - rear[1], front[0] - rear[0]),
+		};
+	});
+	return { point, transfer, color, cars };
 }

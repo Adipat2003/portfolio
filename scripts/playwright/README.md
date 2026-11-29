@@ -45,7 +45,7 @@ that Next.js uses in development, so the single-poll assertion is meaningful.
 The script checks keyboard focus visibility, the no-JavaScript Dispatch view,
 reduced-motion behavior, Atlas deep-link and facade state, all nine ride-stage
 geometries from `AGENTS.md` at mid-ride in both 3D and Simple view, native wheel steps and idle camera work,
-station settling and small wheel-step departures, station and stop jumps, keyboard landmark
+touch station settling and wheel steps that stop between stations, station and stop jumps, keyboard landmark
 selection/release, the terminal's sourced answer, Skip the ride, Dispatch
 search and tag filters, project details and return navigation, phone ride swipes and trip-strip
 touch scrolling, horizontal overflow, and uncaught browser errors. It prints
@@ -105,3 +105,16 @@ real tiles with headless pan/zoom runs. The OSM tile policy prohibits those scan
 Review actual street coverage through a native browser during normal viewing.
 `#map` is the direct map entry. Public food source labels, clusters, selection,
 layer toggles and tile-failure fallback are checked alongside the CTA flows.
+
+
+Use the fixed Atlas compositions for visual comparisons and frame sampling:
+
+```sh
+ATLAS_SCENES=1 ATLAS_ENGINE=chrome SCREENSHOT_DIR=.preview-browser/reference npm exec --yes --package=playwright@1.64.1 -- node scripts/playwright/smoke.mjs
+```
+
+Use `ATLAS_ENGINE=webkit` after installing WebKit with the same pinned Playwright
+CLI, or omit the engine for headless Chromium. The scene pass keeps the camera
+fixed through each weather and time comparison. It reports animation-frame
+intervals for three runs of the same ride input. These intervals measure
+presentation cadence, including browser and device load.

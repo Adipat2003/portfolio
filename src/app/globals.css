@@ -936,8 +936,9 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
 .riverfront-interaction[data-entry="true"],.riverfront-interaction[data-entry="true"] .riverfront-canvas{touch-action:pan-y}
 .riverfront-interaction:active{cursor:grabbing}
 .riverfront-ride-train{pointer-events:none}
-.riverfront-ride-train > circle{fill:#ffd890;stroke:#101620;stroke-width:2}
-.riverfront-ride-train > line{stroke:#ffd890;stroke-width:2}
+.riverfront-ride-train [data-train-anchor] circle{fill:#ffd890;stroke:#101620;stroke-width:1.6}
+.riverfront-ride-train [data-train-anchor] path{fill:none;stroke:#17212c;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.riverfront-railcar-shell{stroke:#17212c;stroke-width:.65;stroke-linejoin:round}
 
 /* Overlay only the controls and reading panel on the riverfront camera. */
 .willis-riverfront[data-entry="true"]{
