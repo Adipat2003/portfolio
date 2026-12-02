@@ -1,0 +1,4 @@
+[
+  {"id":"west-loop","source":"chicago-r07-c06.zip","origin":[41.8882786,-87.6607868],"bounds":[-3870,-1380,-1470,1580]},
+  {"id":"near-south-side","source":"chicago-r06-c07.zip","origin":[41.8534603,-87.6142313],"bounds":[-410,1460,1580,5300]}
+]
