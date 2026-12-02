@@ -151,6 +151,7 @@ function buildCorpus({ site, projects }: CorpusInput): Corpus[] {
       [site.about ?? site.intro, 2],
       ["live located based city", 3],
       ["about biography background summary who", 2],
+      ["backstory", 4],
     ]),
   });
 
@@ -207,14 +208,14 @@ function buildCorpus({ site, projects }: CorpusInput): Corpus[] {
     ]),
   });
 
-  // A curated example is indexed by its question only, at title weight. Its
+  // A curated example is indexed by its question only, slightly above a title. Its
   // answer is curated prose that largely repeats the records it summarises, so
   // indexing the answer text drags both the example and the underlying record
   // into one result and the reader sees the same thing twice.
   for (const example of site.ask_examples) {
     corpus.push({
       entry: { kind: "example", example, score: 0 },
-      terms: index([[example.question, 4]]),
+      terms: index([[example.question, 5]]),
     });
   }
 
@@ -238,16 +239,22 @@ function buildCorpus({ site, projects }: CorpusInput): Corpus[] {
       ...project.approach,
       ...project.figures.map((f) => `${f.value} ${f.label}`),
     ].join(" ");
+    const terms = index([
+      [project.title, 4],
+      [project.tags.join(" "), 3],
+      [project.course ?? "", 2],
+      [project.role ?? "", 2],
+      [haystack, 2],
+      [project.slug.replace(/-/g, " "), 1],
+      [project.legacy_slug ?? "", 4],
+    ]);
+    for (const place of tokenize(site.location)) {
+      // A shared place name alone cannot answer a question about the city.
+      if (terms.has(place)) terms.set(place, 2);
+    }
     corpus.push({
       entry: { kind: "project", project, score: 0 },
-      terms: index([
-        [project.title, 4],
-        [project.tags.join(" "), 3],
-        [project.course ?? "", 2],
-        [project.role ?? "", 2],
-        [haystack, 2],
-        [project.slug.replace(/-/g, " "), 1],
-      ]),
+      terms,
     });
   }
 

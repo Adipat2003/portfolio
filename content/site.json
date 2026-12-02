@@ -62,14 +62,14 @@
       "source": "UIUC unofficial transcript, FA21 through FA24"
     }
   ],
-  "about": "I’m a software engineer based in Chicago, working across mobile apps, backend services, and infrastructure for freight operations.",
+  "about": "In college, I built Pac-Man on an FPGA. To move Pac-Man one tile, a keypress had to travel from a USB keyboard through C firmware to the movement logic I wrote in SystemVerilog. These days I work on software for freight operations in Chicago, and outside work I’m building the backend for Glanss with a team developing its own hardware.",
   "contact": {
     "github": "https://github.com/Adipat2003"
   },
   "featured_projects": [
-    "offline-sync-engine",
-    "inspection-platform-api",
-    "supervised-automation"
+    "glanss",
+    "ece385-fpga-pacman",
+    "ece391-os-kernel"
   ],
   "experience": [
     {
@@ -78,9 +78,16 @@
       "period": "Jul 2025 to present",
       "source": "Engineering contribution portfolio and full-stack resume",
       "highlights": [
-        "Built Angular components and Python utilities to trace Kafka events across rail-terminal services. Tested OAuth-protected API workflows with Karate and JUnit.",
-        "Shipped React Native and Expo inspection apps and Java Spring Boot services. Built offline synchronization and integrated field reports with IBM MQ.",
-        "Deployed services to AWS EKS with Terraform, RDS PostgreSQL, and S3. Instrumented services with OpenTelemetry, Prometheus, and Grafana."
+        "Offline rail-yard inspections. Built React Native and Expo apps that save inspections and photos on-device, recover interrupted uploads, and reconcile edits when connectivity returns.",
+        "API and reporting integration. Built Spring Boot services with role- and facility-scoped access, and connected inspection reports to downstream systems through IBM MQ.",
+        "Terminal and platform operations. Built Angular components and Python tooling to trace Kafka events across rail-terminal services. Deployed services to AWS EKS with Terraform and instrumented them with OpenTelemetry, Prometheus, and Grafana.",
+        "Human-reviewed automation. Built an agent run layer and an operator console for a competition workflow. Operators reviewed each plan before scripts executed write actions, and run journals recorded what happened."
+      ],
+      "case_studies": [
+        "offline-sync-engine",
+        "inspection-platform-api",
+        "legacy-report-pipeline",
+        "supervised-automation"
       ]
     },
     {
@@ -179,5 +186,15 @@
       "Edmund J. James Scholar"
     ],
     "source": "Academic history and full-stack resume"
-  }
+  },
+  "resumes": [
+    {
+      "label": "Full-stack résumé (PDF)",
+      "file": "aditya-patel-full-stack.pdf"
+    },
+    {
+      "label": "Embedded systems résumé (PDF)",
+      "file": "aditya-patel-embedded-systems.pdf"
+    }
+  ]
 }

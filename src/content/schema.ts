@@ -14,6 +14,7 @@ export const figureSchema = z.object({
 
 export const projectSchema = z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/, "slug must be lowercase with hyphens"),
+  legacy_slug: z.string().regex(/^[a-z0-9-]+$/).optional(),
   title: z.string(),
   summary: z.string(),
   problem: z.string().nullable(),
@@ -27,6 +28,7 @@ export const projectSchema = z.object({
     errorMap: () => ({ message: "record must be marked public_safe: true" }),
   }),
   course: z.string().optional(),
+  github: z.string().url().optional(),
   status: z.literal("pending-content").optional(),
 });
 
@@ -43,6 +45,7 @@ export const siteSchema = z.object({
     role: z.string(),
     period: z.string(),
     highlights: z.array(z.string()).nonempty(),
+    case_studies: z.array(z.string()).optional(),
     source: z.string(),
   })).nonempty(),
   skills: z.array(z.object({
@@ -58,6 +61,10 @@ export const siteSchema = z.object({
     source: z.string(),
   }),
   contact: z.object({ github: z.string().url() }).partial().optional(),
+  resumes: z.array(z.object({
+    label: z.string(),
+    file: z.string().regex(/^[a-z0-9-]+\.pdf$/),
+  })),
   facades: z.object({
     dispatch: z.object({ name: z.string(), description: z.string() }),
     atlas: z.object({ name: z.string(), description: z.string() }),

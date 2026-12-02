@@ -522,12 +522,16 @@ try {
 		await noJsPage.goto(baseUrl.href, { waitUntil: "domcontentloaded" });
 		assert.match(await noJsPage.locator("h1").innerText(), /I build systems that keep working/);
 		assert.ok(await noJsPage.locator(".project-card").count(), "static project content renders without JavaScript");
-		// MetaGlasses has a project record and no Atlas station.
-		const dispatchOnlyLink = noJsPage.locator(".project-card a[href='/portfolio/projects/metaglasses/']");
+		const dispatchOnlyLink = noJsPage.locator(".project-card a[href='/portfolio/projects/glanss/']");
 		assert.ok(await dispatchOnlyLink.isVisible(), "a project without an Atlas station renders in the index");
+		assert.ok(await noJsPage.getByText(/In college, I built Pac-Man on an FPGA/).isVisible(), "backstory renders without JavaScript");
 		const dispatchOnlyDetail = await noJsContext.newPage();
 		await dispatchOnlyDetail.goto(await dispatchOnlyLink.evaluate((link) => link.href));
-		await dispatchOnlyDetail.getByRole("heading", { name: /MetaGlasses/ }).waitFor();
+		await dispatchOnlyDetail.getByRole("heading", { name: "Glanss" }).waitFor();
+		assert.ok(await dispatchOnlyDetail.getByText(/moving the backend to Rust/).isVisible(), "project detail includes the Rust decision");
+		await dispatchOnlyDetail.goto(new URL("projects/metaglasses/", baseUrl).href);
+		await dispatchOnlyDetail.waitForURL("**/projects/glanss/");
+		await dispatchOnlyDetail.getByRole("heading", { name: "Glanss" }).waitFor();
 		await dispatchOnlyDetail.close();
 
 		assert.equal(await noJsPage.locator(".dispatch-featured a").count(), 3, "featured project links render without JavaScript");
@@ -872,11 +876,11 @@ try {
 
 		await page.getByRole("button", { name: /Jump to Offline sync engine/ }).click();
 		await page.waitForFunction(() =>
-			document.querySelector(".ride-overlay .station-card h3")?.textContent?.includes("Inspection reporting that survives dead zones"),
+			document.querySelector(".ride-overlay .station-card h3")?.textContent?.includes("Offline sync for rail-yard inspections"),
 		);
 		await page.getByRole("button", { name: /Offline sync engine station/ }).click();
 		await page.waitForFunction(() => document.querySelector(".ride-overlay .station-card h3") !== null);
-		assert.match(await page.locator(".ride-overlay .station-card h3").innerText(), /Inspection reporting that survives dead zones/);
+		assert.match(await page.locator(".ride-overlay .station-card h3").innerText(), /Offline sync for rail-yard inspections/);
 		assert.ok(await page.locator(".station-evidence").getByText("541", { exact: true }).count());
 		assert.ok(await page.locator(".station-evidence").getByText("commits on the mobile monorepo").count());
 		assert.ok(await page.locator(".station-evidence").getByText("self-reported").count());
@@ -1086,9 +1090,20 @@ try {
 				.filter((id) => ["f1-featured", "f1-experience", "f1-work", "f1-skills", "f1-education"].includes(id)),
 		);
 		assert.deepEqual(profileSections, ["f1-featured", "f1-experience", "f1-work", "f1-skills", "f1-education"]);
-		assert.equal(await page.locator(".dispatch-featured article a").count(), 3);
+		assert.deepEqual(
+			await page.locator(".dispatch-featured article a").evaluateAll((links) => links.map((link) => link.pathname)),
+			["/portfolio/projects/glanss/", "/portfolio/projects/ece385-fpga-pacman/", "/portfolio/projects/ece391-os-kernel/"],
+		);
+		for (const stem of ["full-stack", "embedded-systems"]) {
+			const pdfUrl = new URL(`resumes/aditya-patel-${stem}.pdf`, baseUrl);
+			await page.locator(`a[download][href="${pdfUrl.pathname}"]`).waitFor();
+			const pdf = await page.request.get(pdfUrl.href);
+			assert.ok(pdf.ok());
+			assert.equal((await pdf.body()).subarray(0, 5).toString(), "%PDF-");
+		}
 		assert.equal(await page.locator(".dispatch-experience article").count(), 3);
 		await page.getByRole("heading", { name: "University of Illinois Urbana-Champaign" }).waitFor();
+		const projectCount = await page.locator(".project-card").count();
 		const projectSearch = page.getByRole("searchbox", { name: "Find a project" });
 		await projectSearch.fill("75-path");
 		const apiCard = page.locator(".project-card").filter({ hasText: "Access control for a 75-path inspection API" });
@@ -1097,7 +1112,7 @@ try {
 		assert.ok(await apiCard.getByText("self-reported").count());
 		await projectSearch.fill("");
 		await page.getByRole("group", { name: "Filter by tag" }).getByRole("button", { name: "offline-first" }).click();
-		assert.match(await page.getByRole("status").first().innerText(), /1 of 14 projects/i);
+		assert.match(await page.getByRole("status").first().innerText(), new RegExp(`^1 of ${projectCount} projects$`, "i"));
 		await projectSearch.fill("offline");
 		assert.match(await page.getByRole("status").first().innerText(), /[1-9]\d* of \d+ projects/i);
 		await page.getByRole("button", { name: "Clear filters" }).click();
@@ -1105,9 +1120,9 @@ try {
 		await page.waitForFunction(() => document.querySelector(".answer")?.textContent?.includes("Single-writer fact logs"));
 		await Promise.all([
 			page.waitForURL(/\/projects\/offline-sync-engine\/?$/),
-			page.locator(".dispatch-featured").getByRole("link", { name: "Inspection reporting that survives dead zones" }).click(),
+			page.locator(".dispatch-experience").getByRole("link", { name: "Offline sync for rail-yard inspections" }).click(),
 		]);
-		assert.equal(await page.locator("h1").innerText(), "Inspection reporting that survives dead zones");
+		assert.equal(await page.locator("h1").innerText(), "Offline sync for rail-yard inspections");
 		await capture(page,"project-detail-desktop");
 		await page.setViewportSize({width:390,height:844});
 		assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),"project details fit phone width");
