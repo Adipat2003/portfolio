@@ -294,6 +294,17 @@ async function main() {
 			`sources=${(askResult.sources ?? []).join("|")}`,
 		);
 
+		const experienceQuestion = "What did you build at John Deere?";
+		const mcpExperience = await post("/mcp", rpc("tools/call", { name: "ask", arguments: { question: experienceQuestion } }));
+		const mcpExperienceResult = JSON.parse(mcpExperience.json.result.content[0].text);
+		const guideExperience = await post("/ask-model", { question: experienceQuestion });
+		ok("MCP and guide return the same sourced experience",
+			mcpExperienceResult.grounded && guideExperience.json.grounded &&
+			mcpExperienceResult.answer.includes("about 8.7%") &&
+			guideExperience.json.answer.includes("about 8.7%") &&
+			mcpExperienceResult.sources.includes("Full-stack resume") &&
+			guideExperience.json.sources.includes("Full-stack resume"));
+
 		const decline = await post("/mcp", rpc("tools/call", { name: "ask", arguments: { question: "zzz qqq vvv" } }));
 		const declineResult = JSON.parse(decline.json.result.content[0].text);
 		ok("ask declines unsupported questions", declineResult.grounded === false);

@@ -173,7 +173,7 @@
     <section aria-labelledby="d-role"><h2 id="d-role">What was owned</h2><p>Built the integrated submission endpoint, image ingest, queue submission, report editing, and the de-duplication gate.</p></section>
     <h3>Approach</h3><ol class="steps"><li>Split OAuth audiences so machine and human callers cannot share a token path</li><li>Report edit and de-duplication so resubmissions are not counted twice</li><li>Direct coordination with the pipeline owner so the integration fit the existing setup</li></ol>
     <section aria-labelledby="d-outcome"><h2 id="d-outcome">Outcome</h2><p>One service carries both flows, and the downstream system receives clean, deduplicated reports.</p></section>
-    <section aria-labelledby="d-figures"><h2 id="d-figures">Figures</h2><ul class="figs"><li><b>~4,500</b> reporting hours saved <i>(measured, source: SEAL / SIR results section)</i></li><li><b>297</b> reports processed in a single month <i>(measured, source: SEAL / SIR results section)</i></li></ul></section>
+    <section aria-labelledby="d-figures"><h2 id="d-figures">Figures</h2><ul class="figs"><li><b>~4,500</b> reporting hours saved <i>(measured, source: Inspection reporting results)</i></li><li><b>297</b> reports processed in a single month <i>(measured, source: Inspection reporting results)</i></li></ul></section>
     <section aria-labelledby="d-tags"><h2 id="d-tags">Tags</h2><ul class="tags"><li>integration</li><li>messaging</li><li>backend</li></ul></section>
   </main>
 <script>

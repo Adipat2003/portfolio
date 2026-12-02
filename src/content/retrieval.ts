@@ -136,7 +136,7 @@ function buildCorpus({ site, projects }: CorpusInput): Corpus[] {
       kind: "fact",
       title: "Who Aditya is",
       body: site.about ?? site.intro,
-      source: "Site content, about section",
+      source: "Portfolio introduction",
       score: 0,
     },
     terms: index([
@@ -154,18 +154,56 @@ function buildCorpus({ site, projects }: CorpusInput): Corpus[] {
     ]),
   });
 
+  const education = site.education;
+  const educationBody = [
+    `${education.degree}, ${education.school} (${education.graduation}). ${education.minor}.`,
+    education.honors.join(", ") + ".",
+  ].join(" ");
   corpus.push({
     entry: {
       kind: "fact",
       title: "Education",
-      body: site.academics_line ?? site.intro,
-      source: "UIUC unofficial transcript, FA21 through FA24",
+      body: educationBody,
+      source: education.source,
       score: 0,
     },
     terms: index([
-      ["education school university degree gpa coursework study degree", 4],
-      [site.academics_line ?? "", 3],
-      ["uiuc illinois urbana champaign engineering dean list scholar minor", 3],
+      ["education school university degree coursework study", 4],
+      [educationBody, 3],
+      ["uiuc", 3],
+    ]),
+  });
+
+  for (const job of site.experience) {
+    corpus.push({
+      entry: {
+        kind: "fact",
+        title: job.employer,
+        body: `${job.role}, ${job.period}. ${job.highlights.join(" ")}`,
+        source: job.source,
+        score: 0,
+      },
+      terms: index([
+        [job.employer, 4],
+        [job.role, 2],
+        [job.highlights.join(" "), 2],
+        ["employment experience career", 2],
+      ]),
+    });
+  }
+
+  const skills = site.skills.map(({ label, tools }) => `${label}: ${tools.join(", ")}`);
+  corpus.push({
+    entry: {
+      kind: "fact",
+      title: "Skills",
+      body: skills.join(". ") + ".",
+      source: "Full-stack resume and engineering contribution portfolio",
+      score: 0,
+    },
+    terms: index([
+      ["skills technologies tech stack", 4],
+      [skills.join(" "), 2],
     ]),
   });
 

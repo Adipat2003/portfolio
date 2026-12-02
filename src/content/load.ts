@@ -56,6 +56,16 @@ export const atlas: Atlas = loadAtlas();
 
 export const publishedProjects = projects.filter((p) => p.status !== "pending-content");
 
+if (new Set(site.featured_projects).size !== site.featured_projects.length) {
+  throw new Error("site.json must feature distinct projects");
+}
+
+export const featuredProjects = site.featured_projects.map((slug) => {
+  const project = publishedProjects.find((item) => item.slug === slug);
+  if (!project) throw new Error(`site.json features an unpublished project: ${slug}`);
+  return project;
+});
+
 /**
  * The seasonal theme engine, built over content/seasons.json at build time. A
  * schema failure here fails the build, the same as every other record.

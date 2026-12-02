@@ -383,10 +383,42 @@ def render_hero(site: dict) -> str:
       <span class="kicker">{e(site['owner'])} &middot; {e(site['role'])}, {e(site['location'])}</span>
       <h1>{e(site['tagline'])}</h1>
       <p class="lede">{e(site['intro'])}</p>
-      <p class="hero-meta">{''.join(f'<span><b>{e(i["value"])}</b> {e(i["label"].split(",")[0])}</span>' for i in site['impact'][:3])}</p>
-      {f'<p class="lede" style="margin-top:18px">{e(site["academics_line"])}</p>' if site.get("academics_line") else ''}
+      <p class="hero-meta"><a href="#f1-featured">Browse selected work</a> <a href="{e(site['contact']['github'])}">GitHub profile</a></p>
     </div>
   </header>"""
+
+
+def render_dispatch_profile(site: dict, part: str, projects: dict) -> str:
+    if part == "featured":
+        by_slug = {project["slug"]: project for project in projects["projects"]}
+        entries = "".join(
+            f'<article class="card"><h3><a href="projects/{e(slug)}/">{e(by_slug[slug]["title"])}</a></h3><p>{e(by_slug[slug]["summary"])}</p></article>'
+            for slug in site["featured_projects"]
+        )
+        return f'<section class="wrap" aria-labelledby="f1-featured"><h2 id="f1-featured">Selected work</h2><div class="grid-3">{entries}</div></section>'
+    if part == "experience":
+        entries = "".join(
+            f'<article class="card"><h3>{e(job["employer"])}</h3><p>{e(job["role"])} · {e(job["period"])}</p><ul>{html_list(job["highlights"])}</ul></article>'
+            for job in site["experience"]
+        )
+        return f'<section class="wrap" aria-labelledby="f1-experience"><h2 id="f1-experience">Experience</h2><div class="grid-3">{entries}</div></section>'
+    education = site["education"]
+    skills = "".join(
+        f'<dt>{e(skill["label"])}</dt><dd>{e(", ".join(skill["tools"]))}</dd>'
+        for skill in site["skills"]
+    )
+    return f"""<section class="wrap" aria-labelledby="f1-skills">
+      <h2 id="f1-skills">Skills</h2><dl>{skills}</dl>
+    </section>
+    <section class="wrap" aria-labelledby="f1-education">
+      <h2 id="f1-education">Education</h2><h3>{e(education['school'])}</h3>
+      <p>{e(education['degree'])}, {e(education['minor'])} · {e(education['graduation'])}</p>
+      <ul>{html_list(education['honors'])}</ul>
+    </section>"""
+
+
+def html_list(items: list[str]) -> str:
+    return "".join(f"<li>{e(item)}</li>" for item in items)
 
 
 def render_impact(site: dict) -> str:
@@ -424,7 +456,8 @@ def render_ask(site: dict, facade_id: str) -> str:
         f'<button type="button" class="chip" data-answer="{e(a["answer"])}" data-source="{e(a["source"])}">{e(a["question"])}</button>'
         for a in site["ask_examples"]
     )
-    return f"""  <section aria-labelledby="{facade_id}-ask"{" style=\"background:var(--paper-2)\"" if facade_id == "f1" else ""}>
+    style = ' style="background:var(--paper-2)"' if facade_id == "f1" else ""
+    return f'''  <section aria-labelledby="{facade_id}-ask"{style}>
     <div class="wrap">
       <div class="sec-head">
         <div>
@@ -441,7 +474,7 @@ def render_ask(site: dict, facade_id: str) -> str:
         </div>
       </div>
     </div>
-  </section>"""
+  </section>'''
 
 
 def chicago_spot_rows(chicago: dict) -> list[str]:
@@ -631,13 +664,13 @@ def render_index(data: dict, season: str | None = None) -> str:
 <main>
 <div class="toggle-view" id="view-dispatch" data-active="true" aria-label="{e(site['facades']['dispatch']['name'])}">
 {render_hero(site)}
-{render_impact(site)}
+{render_dispatch_profile(site, "featured", projects)}
+{render_dispatch_profile(site, "experience", projects)}
   <section aria-labelledby="f1-work">
     <div class="wrap">
       <div class="sec-head">
         <div>
-          <span class="kicker">Selected work</span>
-          <h2 id="f1-work">Projects and what changed</h2>
+          <h2 id="f1-work">Project index</h2>
         </div>
         <span class="concept-title" id="project-count"></span>
       </div>
@@ -651,20 +684,8 @@ def render_index(data: dict, season: str | None = None) -> str:
       </div>
     </div>
   </section>
-  <section aria-labelledby="f1-about">
-    <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <span class="kicker">About</span>
-          <h2 id="f1-about">The short version</h2>
-        </div>
-      </div>
-      <div class="card">
-        <p>{e(site['about'])}</p>
-        <p class="role"><b>GitHub:</b> <a href="{e(site['contact']['github'])}">{e(site['contact']['github'].replace('https://', ''))}</a></p>
-      </div>
-    </div>
-  </section>
+{render_dispatch_profile(site, "education", projects)}
+{render_impact(site)}
 {render_chicago_spots(chicago, "f1")}
 {render_public_places(data["public_places"])}
 {render_chicago_events(chicago)}
@@ -783,6 +804,12 @@ def render_api(data: dict, digest: str) -> str:
             "role": site["role"],
             "location": site["location"],
             "tagline": site["tagline"],
+            "intro": site["intro"],
+            "contact": site["contact"],
+            "featured_projects": site["featured_projects"],
+            "experience": site["experience"],
+            "skills": site["skills"],
+            "education": site["education"],
             "content_sha256": digest,
             "facades": list(site["facades"].keys()),
             "impact": site["impact"],
@@ -809,12 +836,13 @@ def render_llms(data: dict, digest: str) -> str:
         "",
         "## Content",
         "",
+        "- Professional experience, skills, education, and selected projects.",
         "- Engineering projects with roles, approaches, outcomes, and figures with their hedging (measured, projected, self-reported) and sources.",
         "- Two facades over one content model: The Dispatch (classic scroll, default) and The Atlas (explorable Chicago world, enhancement only).",
         "",
         "## For agents",
         "",
-        "- `api/portfolio.json` serves the same project records this page renders. Use it instead of scraping.",
+        "- `api/portfolio.json` serves the same profile and project records this page renders. Use it instead of scraping.",
         "- A read-only MCP endpoint is planned but not deployed yet; treat `api/portfolio.json` as the machine-readable source until then.",
         "",
         "## Figures policy",
@@ -828,7 +856,7 @@ def render_llms(data: dict, digest: str) -> str:
 
 
 def render_robots() -> str:
-    return "User-agent: *\nAllow: /\n"
+    return "User-agent: *\nAllow: /\nDisallow: /portfolio/lab-010358c8b204/\n"
 
 
 # ---------------------------------------------------------------------- main

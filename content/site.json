@@ -3,7 +3,7 @@
   "role": "Software engineer",
   "location": "Chicago",
   "tagline": "I build systems that keep working when the network does not.",
-  "intro": "Field inspection apps, offline-first sync engines, access control, and supervised automation. Engineering work on freight inspection tooling, plus personal projects.",
+  "intro": "I build mobile apps that work offline, backend services for freight operations, and automation that keeps operators in control.",
   "facades": {
     "dispatch": {
       "name": "The Dispatch",
@@ -19,25 +19,25 @@
       "value": "~4,500",
       "label": "reporting hours saved",
       "kind": "measured",
-      "source": "SEAL / SIR results section"
+      "source": "Inspection reporting results"
     },
     {
       "value": "297",
       "label": "reports processed in a single month",
       "kind": "measured",
-      "source": "SEAL / SIR results section"
+      "source": "Inspection reporting results"
     },
     {
       "value": "$4-10M",
       "label": "projected annual savings, an estimate rather than a realized figure",
       "kind": "projected",
-      "source": "BAM program projection"
+      "source": "Inspection program projection"
     },
     {
       "value": "75",
       "label": "API paths on the inspection platform",
       "kind": "self-reported",
-      "source": "BAM OpenAPI contract"
+      "source": "Inspection platform OpenAPI contract"
     }
   ],
   "ask_examples": [
@@ -49,22 +49,135 @@
     {
       "question": "What was the measurable impact?",
       "answer": "About 4,500 reporting hours saved and 297 reports processed in a single month on the inspection reporting project.",
-      "source": "SEAL / SIR results section"
+      "source": "Inspection reporting results"
     },
     {
       "question": "What did you build at the hackathon?",
-      "answer": "Top contributor, 68 of 97 team commits, on a guarded agent runner where an agent plans each step, deterministic scripts do the screen work, and the operator approves every write. Test suite reached 940-plus passing tests.",
-      "source": "Trackathon contribution log"
+      "answer": "Self-reported top contributor, with 68 of 97 team commits, on an automation runner where an agent plans each step, scripts carry it out, and the operator approves every write. The team reported 940-plus passing tests.",
+      "source": "Automation competition contribution log"
     },
     {
       "question": "What did you study in school?",
-      "answer": "BS in Computer Engineering at the University of Illinois Urbana-Champaign, GPA 3.88, with a Business minor. Coursework spanned operating systems, databases, digital systems on FPGA, deep learning for computer vision, and algorithms.",
+      "answer": "BS in Computer Engineering at the University of Illinois Urbana-Champaign, with a Business minor. Coursework spanned operating systems, databases, digital systems on FPGA, deep learning for computer vision, and algorithms.",
       "source": "UIUC unofficial transcript, FA21 through FA24"
     }
   ],
-  "academics_line": "BS Computer Engineering, University of Illinois Urbana-Champaign, GPA 3.88. Dean's List; Edmund J James Scholar.",
-  "about": "Software engineer in Chicago, building field-inspection and offline-first tooling for a Class I freight railroad, plus personal projects in machine learning and games. University of Illinois Urbana-Champaign Computer Engineering graduate, Dean's List, with a Business minor. Outside work: Chicago food, transit, and the city itself.",
+  "about": "I’m a software engineer based in Chicago, working across mobile apps, backend services, and infrastructure for freight operations.",
   "contact": {
     "github": "https://github.com/Adipat2003"
+  },
+  "featured_projects": [
+    "offline-sync-engine",
+    "inspection-platform-api",
+    "supervised-automation"
+  ],
+  "experience": [
+    {
+      "employer": "BNSF Railway",
+      "role": "Software Engineer",
+      "period": "Jul 2025 to present",
+      "source": "Engineering contribution portfolio and full-stack resume",
+      "highlights": [
+        "Built Angular components and Python utilities to trace Kafka events across rail-terminal services. Tested OAuth-protected API workflows with Karate and JUnit.",
+        "Shipped React Native and Expo inspection apps and Java Spring Boot services. Built offline synchronization and integrated field reports with IBM MQ.",
+        "Deployed services to AWS EKS with Terraform, RDS PostgreSQL, and S3. Instrumented services with OpenTelemetry, Prometheus, and Grafana."
+      ]
+    },
+    {
+      "employer": "John Deere",
+      "role": "Data Science Intern",
+      "period": "Nov 2023 to May 2025",
+      "source": "Full-stack resume",
+      "highlights": [
+        "Used AutoML and MLflow in Azure Databricks to reduce foundry scrap by about 8.7% versus Q2 2023.",
+        "Eliminated 200 daily foundry-database fetches with connection pooling and Alteryx pipelines."
+      ]
+    },
+    {
+      "employer": "Esync Technologies",
+      "role": "Software Engineering Intern",
+      "period": "Aug 2023 to Nov 2023",
+      "source": "Full-stack resume",
+      "highlights": [
+        "Built Flutter features with Firebase authentication and storage, including localization across 20+ regions.",
+        "Profiled the app with Flutter DevTools and cut memory usage by 25+ MB per page."
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "label": "Languages",
+      "tools": [
+        "TypeScript",
+        "Java",
+        "Python",
+        "JavaScript",
+        "C",
+        "C++"
+      ]
+    },
+    {
+      "label": "Web and mobile",
+      "tools": [
+        "React",
+        "React Native",
+        "Expo",
+        "Angular",
+        "Flutter"
+      ]
+    },
+    {
+      "label": "Backend and data",
+      "tools": [
+        "Spring Boot",
+        "OpenAPI",
+        "PostgreSQL",
+        "Kafka",
+        "IBM MQ"
+      ]
+    },
+    {
+      "label": "Cloud and observability",
+      "tools": [
+        "AWS EKS",
+        "RDS",
+        "S3",
+        "Terraform",
+        "OpenTelemetry",
+        "Prometheus",
+        "Grafana"
+      ]
+    },
+    {
+      "label": "Security and testing",
+      "tools": [
+        "OAuth 2.0",
+        "OIDC",
+        "PKCE",
+        "Karate",
+        "JUnit",
+        "Playwright"
+      ]
+    },
+    {
+      "label": "AI and automation",
+      "tools": [
+        "LLMs",
+        "MCP",
+        "Agent orchestration",
+        "Workflow approvals"
+      ]
+    }
+  ],
+  "education": {
+    "school": "University of Illinois Urbana-Champaign",
+    "degree": "BS in Computer Engineering",
+    "minor": "Business minor",
+    "graduation": "May 2025",
+    "honors": [
+      "Dean’s List",
+      "Edmund J. James Scholar"
+    ],
+    "source": "Academic history and full-stack resume"
   }
 }

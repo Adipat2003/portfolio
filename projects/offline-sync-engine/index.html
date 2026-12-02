@@ -172,8 +172,8 @@
     <section aria-labelledby="d-problem"><h2 id="d-problem">The problem</h2><p>The previous app lost edits and photos when a ramp lost connectivity, and stranded uploads retried forever after a failed acknowledgement.</p></section>
     <section aria-labelledby="d-role"><h2 id="d-role">What was owned</h2><p>Owned the offline flow end to end: state model, sync engine, photo pipeline, and the recovery paths.</p></section>
     <h3>Approach</h3><ol class="steps"><li>Single-writer fact logs so one ramp&#x27;s writes cannot interleave and lose another ramp&#x27;s</li><li>Per-ramp store keys, which killed cross-ramp data loss</li><li>Recovery from lost-acknowledgement conflicts, stale-version mismatches, and retry loops</li><li>Resumable partial photo sync with per-slot persistence to stop duplicate uploads</li></ol>
-    <section aria-labelledby="d-outcome"><h2 id="d-outcome">Outcome</h2><p>Edits and photos stop getting lost. Reports completed offline arrive once, without duplicates or stranded retries.</p></section>
-    <section aria-labelledby="d-figures"><h2 id="d-figures">Figures</h2><ul class="figs"><li><b>546</b> commits on the mobile monorepo <i>(self-reported, source: commit and PR breakdown)</i></li></ul></section>
+    <section aria-labelledby="d-outcome"><h2 id="d-outcome">Outcome</h2><p>The sync engine prevents cross-ramp data loss and recovers interrupted uploads and retries.</p></section>
+    <section aria-labelledby="d-figures"><h2 id="d-figures">Figures</h2><ul class="figs"><li><b>541</b> commits on the mobile monorepo <i>(self-reported, source: Engineering contribution portfolio, contribution breakdown)</i></li></ul></section>
     <section aria-labelledby="d-tags"><h2 id="d-tags">Tags</h2><ul class="tags"><li>mobile</li><li>offline-first</li><li>sync</li><li>react-native</li></ul></section>
   </main>
 <script>

@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Aditya Patel: Engineering Portfolio</title>
-<meta name="description" content="I build systems that keep working when the network does not. Field inspection apps, offline-first sync engines, access control, and supervised automation. Engineering work on freight inspection tooling, plus personal projects."/>
+<meta name="description" content="I build systems that keep working when the network does not. I build mobile apps that work offline, backend services for freight operations, and automation that keeps operators in control."/>
 <link rel="alternate" type="application/json" href="api/portfolio.json"/>
 <style>
   :root{
@@ -164,20 +164,17 @@
     <div class="wrap">
       <span class="kicker">Aditya Patel &middot; Software engineer, Chicago</span>
       <h1>I build systems that keep working when the network does not.</h1>
-      <p class="lede">Field inspection apps, offline-first sync engines, access control, and supervised automation. Engineering work on freight inspection tooling, plus personal projects.</p>
-      <p class="hero-meta"><span><b>~4,500</b> reporting hours saved</span><span><b>297</b> reports processed in a single month</span><span><b>$4-10M</b> projected annual savings</span></p>
-      <p class="lede" style="margin-top:18px">BS Computer Engineering, University of Illinois Urbana-Champaign, GPA 3.88. Dean&#x27;s List; Edmund J James Scholar.</p>
+      <p class="lede">I build mobile apps that work offline, backend services for freight operations, and automation that keeps operators in control.</p>
+      <p class="hero-meta"><a href="#f1-featured">Browse selected work</a> <a href="https://github.com/Adipat2003">GitHub profile</a></p>
     </div>
   </header>
-  <div class="impact-strip" aria-label="Headline impact figures">
-<div><div class="num">~4,500</div><div class="lab">reporting hours saved</div><span class="kind">measured</span></div><div><div class="num">297</div><div class="lab">reports processed in a single month</div><span class="kind">measured</span></div><div><div class="num">$4-10M</div><div class="lab">projected annual savings, an estimate rather than a realized figure</div><span class="kind">projected</span></div><div><div class="num">75</div><div class="lab">API paths on the inspection platform</div><span class="kind">self-reported</span></div>
-  </div>
+<section class="wrap" aria-labelledby="f1-featured"><h2 id="f1-featured">Selected work</h2><div class="grid-3"><article class="card"><h3><a href="projects/offline-sync-engine/">Inspection reporting that survives dead zones</a></h3><p>Field officers complete rail-yard inspections with no signal, and the reports and photos still land. A single-writer sync framework replaced an edit model that lost work.</p></article><article class="card"><h3><a href="projects/inspection-platform-api/">Access control for a 75-path inspection API</a></h3><p>Role and facility permissions resolved on every request and enforced by one shared gate at every write path, so users only see and edit what their role and ramps allow.</p></article><article class="card"><h3><a href="projects/supervised-automation/">Supervised automation that a human still approves</a></h3><p>A competition runner where an AI agent plans each step, deterministic scripts do all the screen work, and the operator approves every write before it happens.</p></article></div></section>
+<section class="wrap" aria-labelledby="f1-experience"><h2 id="f1-experience">Experience</h2><div class="grid-3"><article class="card"><h3>BNSF Railway</h3><p>Software Engineer · Jul 2025 to present</p><ul><li>Built Angular components and Python utilities to trace Kafka events across rail-terminal services. Tested OAuth-protected API workflows with Karate and JUnit.</li><li>Shipped React Native and Expo inspection apps and Java Spring Boot services. Built offline synchronization and integrated field reports with IBM MQ.</li><li>Deployed services to AWS EKS with Terraform, RDS PostgreSQL, and S3. Instrumented services with OpenTelemetry, Prometheus, and Grafana.</li></ul></article><article class="card"><h3>John Deere</h3><p>Data Science Intern · Nov 2023 to May 2025</p><ul><li>Used AutoML and MLflow in Azure Databricks to reduce foundry scrap by about 8.7% versus Q2 2023.</li><li>Eliminated 200 daily foundry-database fetches with connection pooling and Alteryx pipelines.</li></ul></article><article class="card"><h3>Esync Technologies</h3><p>Software Engineering Intern · Aug 2023 to Nov 2023</p><ul><li>Built Flutter features with Firebase authentication and storage, including localization across 20+ regions.</li><li>Profiled the app with Flutter DevTools and cut memory usage by 25+ MB per page.</li></ul></article></div></section>
   <section aria-labelledby="f1-work">
     <div class="wrap">
       <div class="sec-head">
         <div>
-          <span class="kicker">Selected work</span>
-          <h2 id="f1-work">Projects and what changed</h2>
+          <h2 id="f1-work">Project index</h2>
         </div>
         <span class="concept-title" id="project-count"></span>
       </div>
@@ -191,11 +188,11 @@
         <span class="kicker">red line</span>
         <h3><a href="projects/offline-sync-engine/">Inspection reporting that survives dead zones</a></h3>
         <p>Field officers complete rail-yard inspections with no signal, and the reports and photos still land. A single-writer sync framework replaced an edit model that lost work.</p>
-        <p class="role"><b>Role:</b> Owned the offline flow end to end: state model, sync engine, photo pipeline, and the recovery paths.</p><ul class="figs"><li><b>546</b> commits on the mobile monorepo <i>(self-reported)</i></li></ul>
+        <p class="role"><b>Role:</b> Owned the offline flow end to end: state model, sync engine, photo pipeline, and the recovery paths.</p><ul class="figs"><li><b>541</b> commits on the mobile monorepo <i>(self-reported)</i></li></ul>
         <ul class="tags"><li>mobile</li><li>offline-first</li><li>sync</li><li>react-native</li></ul>
       </article>      <article class="card">
         <span class="kicker">red line</span>
-        <h3><a href="projects/inspection-platform-api/">Access control for a 75-endpoint inspection API</a></h3>
+        <h3><a href="projects/inspection-platform-api/">Access control for a 75-path inspection API</a></h3>
         <p>Role and facility permissions resolved on every request and enforced by one shared gate at every write path, so users only see and edit what their role and ramps allow.</p>
         <p class="role"><b>Role:</b> Designed and built the role and facility access model, the shared request gate, the refusal error surface, and the access-assignment audit trail.</p><ul class="figs"><li><b>75</b> API paths on the platform <i>(self-reported)</i></li><li><b>214</b> commits on the backend service <i>(self-reported)</i></li></ul>
         <ul class="tags"><li>platform</li><li>api</li><li>security</li><li>spring-boot</li></ul>
@@ -215,13 +212,13 @@
         <span class="kicker">blue line</span>
         <h3><a href="projects/supervised-automation/">Supervised automation that a human still approves</a></h3>
         <p>A competition runner where an AI agent plans each step, deterministic scripts do all the screen work, and the operator approves every write before it happens.</p>
-        <p class="role"><b>Role:</b> Top contributor, 68 of 97 team commits: built the agent run layer, the live operator console, the run journals, and the documentation.</p><ul class="figs"><li><b>68 / 97</b> team commits <i>(self-reported)</i></li><li><b>940+</b> passing tests <i>(self-reported)</i></li></ul>
+        <p class="role"><b>Role:</b> Built the agent run layer, the operator console, the run journals, and the documentation.</p><ul class="figs"><li><b>68 / 97</b> team commits <i>(self-reported)</i></li><li><b>940+</b> passing tests <i>(self-reported)</i></li></ul>
         <ul class="tags"><li>automation</li><li>agents</li><li>mcp</li><li>testing</li></ul>
       </article>      <article class="card">
         <span class="kicker">blue line</span>
         <h3><a href="projects/ai-assisted-engineering/">Helping a team adopt AI-assisted engineering</a></h3>
         <p>Authored the shared rules, commands, and review practices that define how AI coding tools are used across the codebase, and turned review findings into permanent team rules.</p>
-        <p class="role"><b>Role:</b> Authored the repository-level standards, a skill plugin with 21 agents and skills, and the confirmation gate used before review findings are posted or fixed.</p><ul class="figs"><li><b>500+</b> AI coding sessions <i>(self-reported)</i></li><li><b>172</b> teammate pull requests reviewed <i>(self-reported)</i></li></ul>
+        <p class="role"><b>Role:</b> Authored the repository-level standards, a skill plugin with 21 agents and skills, and the confirmation gate used before review findings are posted or fixed.</p><ul class="figs"><li><b>500+</b> AI coding sessions <i>(self-reported)</i></li><li><b>168</b> teammate pull requests reviewed <i>(self-reported)</i></li></ul>
         <ul class="tags"><li>ai</li><li>process</li><li>tooling</li><li>standards</li></ul>
       </article>      <article class="card">
         <span class="kicker">red line &middot; CS 225 Data Structures, Fall 2022</span>
@@ -275,20 +272,17 @@
       </div>
     </div>
   </section>
-  <section aria-labelledby="f1-about">
-    <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <span class="kicker">About</span>
-          <h2 id="f1-about">The short version</h2>
-        </div>
-      </div>
-      <div class="card">
-        <p>Software engineer in Chicago, building field-inspection and offline-first tooling for a Class I freight railroad, plus personal projects in machine learning and games. University of Illinois Urbana-Champaign Computer Engineering graduate, Dean&#x27;s List, with a Business minor. Outside work: Chicago food, transit, and the city itself.</p>
-        <p class="role"><b>GitHub:</b> <a href="https://github.com/Adipat2003">github.com/Adipat2003</a></p>
-      </div>
-    </div>
-  </section>
+<section class="wrap" aria-labelledby="f1-skills">
+      <h2 id="f1-skills">Skills</h2><dl><dt>Languages</dt><dd>TypeScript, Java, Python, JavaScript, C, C++</dd><dt>Web and mobile</dt><dd>React, React Native, Expo, Angular, Flutter</dd><dt>Backend and data</dt><dd>Spring Boot, OpenAPI, PostgreSQL, Kafka, IBM MQ</dd><dt>Cloud and observability</dt><dd>AWS EKS, RDS, S3, Terraform, OpenTelemetry, Prometheus, Grafana</dd><dt>Security and testing</dt><dd>OAuth 2.0, OIDC, PKCE, Karate, JUnit, Playwright</dd><dt>AI and automation</dt><dd>LLMs, MCP, Agent orchestration, Workflow approvals</dd></dl>
+    </section>
+    <section class="wrap" aria-labelledby="f1-education">
+      <h2 id="f1-education">Education</h2><h3>University of Illinois Urbana-Champaign</h3>
+      <p>BS in Computer Engineering, Business minor · May 2025</p>
+      <ul><li>Dean’s List</li><li>Edmund J. James Scholar</li></ul>
+    </section>
+  <div class="impact-strip" aria-label="Headline impact figures">
+<div><div class="num">~4,500</div><div class="lab">reporting hours saved</div><span class="kind">measured</span></div><div><div class="num">297</div><div class="lab">reports processed in a single month</div><span class="kind">measured</span></div><div><div class="num">$4-10M</div><div class="lab">projected annual savings, an estimate rather than a realized figure</div><span class="kind">projected</span></div><div><div class="num">75</div><div class="lab">API paths on the inspection platform</div><span class="kind">self-reported</span></div>
+  </div>
 
 <section aria-labelledby="public-food-title"><div class="wrap"><h2 id="public-food-title">Public food lists</h2><p>Public rankings, separate from Aditya’s recommendations. Snapshot checked 2026-10-30.</p><details><summary>Beli × Resy top-rated</summary><p>The first five entries in Resy’s public Beli top-rated Chicago list. This covers Resy restaurants, not all Chicago dining. Published October 30, 2026.</p><ol><li><a href="https://www.bavettessteakhouse.com/chicago/about">Bavette’s Bar &amp; Boeuf</a><p>218 W Kinzie St, Chicago, IL. Official site reports a temporary closure with reopening planned for mid-November. Check the restaurant before visiting.</p></li><li><a href="https://www.indiennechicago.com/information">Indienne</a><p>217 W Huron St, Chicago, IL. </p></li><li><a href="https://www.armitagealehouse.com/about">Armitage Alehouse</a><p>1000 W Armitage Ave, Chicago, IL. </p></li><li><a href="https://monteverdechicago.com/contact/">Monteverde</a><p>1020 W Madison St, Chicago, IL. </p></li><li><a href="https://www.maxwellstrading.com/">Maxwells Trading</a><p>1516 W Carroll Ave, Chicago, IL. </p></li></ol><a href="https://blog.resy.com/2026/10/beli-restaurants-chicago/">Ranking source</a></details><details><summary>OpenTable weekly most-booked</summary><p>The five entries displayed in OpenTable’s public weekly most-booked Chicago list when checked. A dated snapshot, not a live popularity feed. Checked October 30, 2026.</p><ol><li><a href="https://macysrestaurants.com/walnut-room/">The Walnut Room</a><p>111 N State St, Chicago, IL. </p></li><li><a href="https://www.opentable.com/r/pizzeria-portofino-chicago">Pizzeria Portofino</a><p>317 N Clark St, Chicago, IL. </p></li><li><a href="https://www.naiarestaurant.com/location/naia/">NAIA</a><p>300 N LaSalle St, Chicago, IL. </p></li><li><a href="https://gibsonsitalia.com/">Gibsons Italia</a><p>233 N Canal St, Chicago, IL. </p></li><li><a href="https://www.opentable.com/r/roberts-pizza-and-dough-company-chicago">Robert’s Pizza and Dough Company</a><p>465 N McClurg Ct, Chicago, IL. </p></li></ol><a href="https://www.opentable.com/metro/chicago-restaurants?lang=en-us">Ranking source</a></details></div></section>
 
@@ -331,7 +325,7 @@
       </div>
       <div class="ask-box">
         <div class="ask-row" role="group" aria-label="Example questions">
-<button type="button" class="chip" data-answer="Single-writer fact logs, per-ramp store keys, idempotent retries, and recovery from lost acknowledgements and stale versions. Edits and photos stop disappearing when a ramp loses signal." data-source="Contribution log, offline-first sync section">How does the offline sync stay correct?</button><button type="button" class="chip" data-answer="About 4,500 reporting hours saved and 297 reports processed in a single month on the inspection reporting project." data-source="SEAL / SIR results section">What was the measurable impact?</button><button type="button" class="chip" data-answer="Top contributor, 68 of 97 team commits, on a guarded agent runner where an agent plans each step, deterministic scripts do the screen work, and the operator approves every write. Test suite reached 940-plus passing tests." data-source="Trackathon contribution log">What did you build at the hackathon?</button><button type="button" class="chip" data-answer="BS in Computer Engineering at the University of Illinois Urbana-Champaign, GPA 3.88, with a Business minor. Coursework spanned operating systems, databases, digital systems on FPGA, deep learning for computer vision, and algorithms." data-source="UIUC unofficial transcript, FA21 through FA24">What did you study in school?</button>
+<button type="button" class="chip" data-answer="Single-writer fact logs, per-ramp store keys, idempotent retries, and recovery from lost acknowledgements and stale versions. Edits and photos stop disappearing when a ramp loses signal." data-source="Contribution log, offline-first sync section">How does the offline sync stay correct?</button><button type="button" class="chip" data-answer="About 4,500 reporting hours saved and 297 reports processed in a single month on the inspection reporting project." data-source="Inspection reporting results">What was the measurable impact?</button><button type="button" class="chip" data-answer="Self-reported top contributor, with 68 of 97 team commits, on an automation runner where an agent plans each step, scripts carry it out, and the operator approves every write. The team reported 940-plus passing tests." data-source="Automation competition contribution log">What did you build at the hackathon?</button><button type="button" class="chip" data-answer="BS in Computer Engineering at the University of Illinois Urbana-Champaign, with a Business minor. Coursework spanned operating systems, databases, digital systems on FPGA, deep learning for computer vision, and algorithms." data-source="UIUC unofficial transcript, FA21 through FA24">What did you study in school?</button>
         </div>
         <div class="answer" id="f1-answer" role="status" aria-live="polite"> Pick a question to see how answers stay tied to the evidence.
           <span class="src">No answer yet</span>
@@ -697,11 +691,11 @@
         <span class="kicker">red line</span>
         <h3><a href="projects/offline-sync-engine/">Inspection reporting that survives dead zones</a></h3>
         <p>Field officers complete rail-yard inspections with no signal, and the reports and photos still land. A single-writer sync framework replaced an edit model that lost work.</p>
-        <p class="role"><b>Role:</b> Owned the offline flow end to end: state model, sync engine, photo pipeline, and the recovery paths.</p><ul class="figs"><li><b>546</b> commits on the mobile monorepo <i>(self-reported)</i></li></ul>
+        <p class="role"><b>Role:</b> Owned the offline flow end to end: state model, sync engine, photo pipeline, and the recovery paths.</p><ul class="figs"><li><b>541</b> commits on the mobile monorepo <i>(self-reported)</i></li></ul>
         <ul class="tags"><li>mobile</li><li>offline-first</li><li>sync</li><li>react-native</li></ul>
       </article>      <article class="card">
         <span class="kicker">red line</span>
-        <h3><a href="projects/inspection-platform-api/">Access control for a 75-endpoint inspection API</a></h3>
+        <h3><a href="projects/inspection-platform-api/">Access control for a 75-path inspection API</a></h3>
         <p>Role and facility permissions resolved on every request and enforced by one shared gate at every write path, so users only see and edit what their role and ramps allow.</p>
         <p class="role"><b>Role:</b> Designed and built the role and facility access model, the shared request gate, the refusal error surface, and the access-assignment audit trail.</p><ul class="figs"><li><b>75</b> API paths on the platform <i>(self-reported)</i></li><li><b>214</b> commits on the backend service <i>(self-reported)</i></li></ul>
         <ul class="tags"><li>platform</li><li>api</li><li>security</li><li>spring-boot</li></ul>
@@ -721,13 +715,13 @@
         <span class="kicker">blue line</span>
         <h3><a href="projects/supervised-automation/">Supervised automation that a human still approves</a></h3>
         <p>A competition runner where an AI agent plans each step, deterministic scripts do all the screen work, and the operator approves every write before it happens.</p>
-        <p class="role"><b>Role:</b> Top contributor, 68 of 97 team commits: built the agent run layer, the live operator console, the run journals, and the documentation.</p><ul class="figs"><li><b>68 / 97</b> team commits <i>(self-reported)</i></li><li><b>940+</b> passing tests <i>(self-reported)</i></li></ul>
+        <p class="role"><b>Role:</b> Built the agent run layer, the operator console, the run journals, and the documentation.</p><ul class="figs"><li><b>68 / 97</b> team commits <i>(self-reported)</i></li><li><b>940+</b> passing tests <i>(self-reported)</i></li></ul>
         <ul class="tags"><li>automation</li><li>agents</li><li>mcp</li><li>testing</li></ul>
       </article>      <article class="card">
         <span class="kicker">blue line</span>
         <h3><a href="projects/ai-assisted-engineering/">Helping a team adopt AI-assisted engineering</a></h3>
         <p>Authored the shared rules, commands, and review practices that define how AI coding tools are used across the codebase, and turned review findings into permanent team rules.</p>
-        <p class="role"><b>Role:</b> Authored the repository-level standards, a skill plugin with 21 agents and skills, and the confirmation gate used before review findings are posted or fixed.</p><ul class="figs"><li><b>500+</b> AI coding sessions <i>(self-reported)</i></li><li><b>172</b> teammate pull requests reviewed <i>(self-reported)</i></li></ul>
+        <p class="role"><b>Role:</b> Authored the repository-level standards, a skill plugin with 21 agents and skills, and the confirmation gate used before review findings are posted or fixed.</p><ul class="figs"><li><b>500+</b> AI coding sessions <i>(self-reported)</i></li><li><b>168</b> teammate pull requests reviewed <i>(self-reported)</i></li></ul>
         <ul class="tags"><li>ai</li><li>process</li><li>tooling</li><li>standards</li></ul>
       </article>      <article class="card">
         <span class="kicker">red line &middot; CS 225 Data Structures, Fall 2022</span>
@@ -791,7 +785,7 @@
       </div>
       <div class="ask-box">
         <div class="ask-row" role="group" aria-label="Example questions">
-<button type="button" class="chip" data-answer="Single-writer fact logs, per-ramp store keys, idempotent retries, and recovery from lost acknowledgements and stale versions. Edits and photos stop disappearing when a ramp loses signal." data-source="Contribution log, offline-first sync section">How does the offline sync stay correct?</button><button type="button" class="chip" data-answer="About 4,500 reporting hours saved and 297 reports processed in a single month on the inspection reporting project." data-source="SEAL / SIR results section">What was the measurable impact?</button><button type="button" class="chip" data-answer="Top contributor, 68 of 97 team commits, on a guarded agent runner where an agent plans each step, deterministic scripts do the screen work, and the operator approves every write. Test suite reached 940-plus passing tests." data-source="Trackathon contribution log">What did you build at the hackathon?</button><button type="button" class="chip" data-answer="BS in Computer Engineering at the University of Illinois Urbana-Champaign, GPA 3.88, with a Business minor. Coursework spanned operating systems, databases, digital systems on FPGA, deep learning for computer vision, and algorithms." data-source="UIUC unofficial transcript, FA21 through FA24">What did you study in school?</button>
+<button type="button" class="chip" data-answer="Single-writer fact logs, per-ramp store keys, idempotent retries, and recovery from lost acknowledgements and stale versions. Edits and photos stop disappearing when a ramp loses signal." data-source="Contribution log, offline-first sync section">How does the offline sync stay correct?</button><button type="button" class="chip" data-answer="About 4,500 reporting hours saved and 297 reports processed in a single month on the inspection reporting project." data-source="Inspection reporting results">What was the measurable impact?</button><button type="button" class="chip" data-answer="Self-reported top contributor, with 68 of 97 team commits, on an automation runner where an agent plans each step, scripts carry it out, and the operator approves every write. The team reported 940-plus passing tests." data-source="Automation competition contribution log">What did you build at the hackathon?</button><button type="button" class="chip" data-answer="BS in Computer Engineering at the University of Illinois Urbana-Champaign, with a Business minor. Coursework spanned operating systems, databases, digital systems on FPGA, deep learning for computer vision, and algorithms." data-source="UIUC unofficial transcript, FA21 through FA24">What did you study in school?</button>
         </div>
         <div class="answer" id="f2-answer" role="status" aria-live="polite"> Pick a question to see how answers stay tied to the evidence.
           <span class="src">No answer yet</span>

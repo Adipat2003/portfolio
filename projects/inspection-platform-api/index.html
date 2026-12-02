@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Access control for a 75-endpoint inspection API | Aditya Patel</title>
+<title>Access control for a 75-path inspection API | Aditya Patel</title>
 <meta name="description" content="Role and facility permissions resolved on every request and enforced by one shared gate at every write path, so users only see and edit what their role and ramps allow."/>
 <link rel="alternate" type="application/json" href="api/portfolio.json"/>
 <style>
@@ -164,7 +164,7 @@
       <p class="back"><a href="../../">&larr; The Dispatch</a> &middot; <a href="../../#atlas">The Atlas</a></p>
       
       <span class="kicker">red line</span>
-      <h1>Access control for a 75-endpoint inspection API</h1>
+      <h1>Access control for a 75-path inspection API</h1>
       <p class="lede">Role and facility permissions resolved on every request and enforced by one shared gate at every write path, so users only see and edit what their role and ramps allow.</p>
     </div>
   </header>
@@ -173,7 +173,7 @@
     <section aria-labelledby="d-role"><h2 id="d-role">What was owned</h2><p>Designed and built the role and facility access model, the shared request gate, the refusal error surface, and the access-assignment audit trail.</p></section>
     <h3>Approach</h3><ol class="steps"><li>Roles plus facility scoping, resolved per request rather than cached per session</li><li>One declarative gate on every portal and write endpoint</li><li>Machine-readable refusal errors following a standard problem-details format</li><li>Filterable audit trail of access changes</li></ol>
     <section aria-labelledby="d-outcome"><h2 id="d-outcome">Outcome</h2><p>Authorization lives in one contract instead of scattered checks, and every access change is attributable.</p></section>
-    <section aria-labelledby="d-figures"><h2 id="d-figures">Figures</h2><ul class="figs"><li><b>75</b> API paths on the platform <i>(self-reported, source: BAM OpenAPI contract)</i></li><li><b>214</b> commits on the backend service <i>(self-reported, source: commit and PR breakdown)</i></li></ul></section>
+    <section aria-labelledby="d-figures"><h2 id="d-figures">Figures</h2><ul class="figs"><li><b>75</b> API paths on the platform <i>(self-reported, source: Inspection platform OpenAPI contract)</i></li><li><b>214</b> commits on the backend service <i>(self-reported, source: Engineering contribution portfolio, contribution breakdown)</i></li></ul></section>
     <section aria-labelledby="d-tags"><h2 id="d-tags">Tags</h2><ul class="tags"><li>platform</li><li>api</li><li>security</li><li>spring-boot</li></ul></section>
   </main>
 <script>

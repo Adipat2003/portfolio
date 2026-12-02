@@ -3,7 +3,125 @@
   "role": "Software engineer",
   "location": "Chicago",
   "tagline": "I build systems that keep working when the network does not.",
-  "content_sha256": "fcd3ae125ee19df2",
+  "intro": "I build mobile apps that work offline, backend services for freight operations, and automation that keeps operators in control.",
+  "contact": {
+    "github": "https://github.com/Adipat2003"
+  },
+  "featured_projects": [
+    "offline-sync-engine",
+    "inspection-platform-api",
+    "supervised-automation"
+  ],
+  "experience": [
+    {
+      "employer": "BNSF Railway",
+      "role": "Software Engineer",
+      "period": "Jul 2025 to present",
+      "source": "Engineering contribution portfolio and full-stack resume",
+      "highlights": [
+        "Built Angular components and Python utilities to trace Kafka events across rail-terminal services. Tested OAuth-protected API workflows with Karate and JUnit.",
+        "Shipped React Native and Expo inspection apps and Java Spring Boot services. Built offline synchronization and integrated field reports with IBM MQ.",
+        "Deployed services to AWS EKS with Terraform, RDS PostgreSQL, and S3. Instrumented services with OpenTelemetry, Prometheus, and Grafana."
+      ]
+    },
+    {
+      "employer": "John Deere",
+      "role": "Data Science Intern",
+      "period": "Nov 2023 to May 2025",
+      "source": "Full-stack resume",
+      "highlights": [
+        "Used AutoML and MLflow in Azure Databricks to reduce foundry scrap by about 8.7% versus Q2 2023.",
+        "Eliminated 200 daily foundry-database fetches with connection pooling and Alteryx pipelines."
+      ]
+    },
+    {
+      "employer": "Esync Technologies",
+      "role": "Software Engineering Intern",
+      "period": "Aug 2023 to Nov 2023",
+      "source": "Full-stack resume",
+      "highlights": [
+        "Built Flutter features with Firebase authentication and storage, including localization across 20+ regions.",
+        "Profiled the app with Flutter DevTools and cut memory usage by 25+ MB per page."
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "label": "Languages",
+      "tools": [
+        "TypeScript",
+        "Java",
+        "Python",
+        "JavaScript",
+        "C",
+        "C++"
+      ]
+    },
+    {
+      "label": "Web and mobile",
+      "tools": [
+        "React",
+        "React Native",
+        "Expo",
+        "Angular",
+        "Flutter"
+      ]
+    },
+    {
+      "label": "Backend and data",
+      "tools": [
+        "Spring Boot",
+        "OpenAPI",
+        "PostgreSQL",
+        "Kafka",
+        "IBM MQ"
+      ]
+    },
+    {
+      "label": "Cloud and observability",
+      "tools": [
+        "AWS EKS",
+        "RDS",
+        "S3",
+        "Terraform",
+        "OpenTelemetry",
+        "Prometheus",
+        "Grafana"
+      ]
+    },
+    {
+      "label": "Security and testing",
+      "tools": [
+        "OAuth 2.0",
+        "OIDC",
+        "PKCE",
+        "Karate",
+        "JUnit",
+        "Playwright"
+      ]
+    },
+    {
+      "label": "AI and automation",
+      "tools": [
+        "LLMs",
+        "MCP",
+        "Agent orchestration",
+        "Workflow approvals"
+      ]
+    }
+  ],
+  "education": {
+    "school": "University of Illinois Urbana-Champaign",
+    "degree": "BS in Computer Engineering",
+    "minor": "Business minor",
+    "graduation": "May 2025",
+    "honors": [
+      "Dean\u2019s List",
+      "Edmund J. James Scholar"
+    ],
+    "source": "Academic history and full-stack resume"
+  },
+  "content_sha256": "7d341af8ae890e0b",
   "facades": [
     "dispatch",
     "atlas"
@@ -13,25 +131,25 @@
       "value": "~4,500",
       "label": "reporting hours saved",
       "kind": "measured",
-      "source": "SEAL / SIR results section"
+      "source": "Inspection reporting results"
     },
     {
       "value": "297",
       "label": "reports processed in a single month",
       "kind": "measured",
-      "source": "SEAL / SIR results section"
+      "source": "Inspection reporting results"
     },
     {
       "value": "$4-10M",
       "label": "projected annual savings, an estimate rather than a realized figure",
       "kind": "projected",
-      "source": "BAM program projection"
+      "source": "Inspection program projection"
     },
     {
       "value": "75",
       "label": "API paths on the inspection platform",
       "kind": "self-reported",
-      "source": "BAM OpenAPI contract"
+      "source": "Inspection platform OpenAPI contract"
     }
   ],
   "projects": [
@@ -47,13 +165,13 @@
         "Recovery from lost-acknowledgement conflicts, stale-version mismatches, and retry loops",
         "Resumable partial photo sync with per-slot persistence to stop duplicate uploads"
       ],
-      "outcome": "Edits and photos stop getting lost. Reports completed offline arrive once, without duplicates or stranded retries.",
+      "outcome": "The sync engine prevents cross-ramp data loss and recovers interrupted uploads and retries.",
       "figures": [
         {
-          "value": "546",
+          "value": "541",
           "label": "commits on the mobile monorepo",
           "kind": "self-reported",
-          "source": "commit and PR breakdown"
+          "source": "Engineering contribution portfolio, contribution breakdown"
         }
       ],
       "tags": [
@@ -67,7 +185,7 @@
     },
     {
       "slug": "inspection-platform-api",
-      "title": "Access control for a 75-endpoint inspection API",
+      "title": "Access control for a 75-path inspection API",
       "summary": "Role and facility permissions resolved on every request and enforced by one shared gate at every write path, so users only see and edit what their role and ramps allow.",
       "problem": "Authorization rules were scattered and easy to bypass, with no audit trail of who could reach what.",
       "role": "Designed and built the role and facility access model, the shared request gate, the refusal error surface, and the access-assignment audit trail.",
@@ -83,13 +201,13 @@
           "value": "75",
           "label": "API paths on the platform",
           "kind": "self-reported",
-          "source": "BAM OpenAPI contract"
+          "source": "Inspection platform OpenAPI contract"
         },
         {
           "value": "214",
           "label": "commits on the backend service",
           "kind": "self-reported",
-          "source": "commit and PR breakdown"
+          "source": "Engineering contribution portfolio, contribution breakdown"
         }
       ],
       "tags": [
@@ -118,13 +236,13 @@
           "value": "~4,500",
           "label": "reporting hours saved",
           "kind": "measured",
-          "source": "SEAL / SIR results section"
+          "source": "Inspection reporting results"
         },
         {
           "value": "297",
           "label": "reports processed in a single month",
           "kind": "measured",
-          "source": "SEAL / SIR results section"
+          "source": "Inspection reporting results"
         }
       ],
       "tags": [
@@ -144,9 +262,9 @@
       "approach": [
         "Traced certificate failures with the security and network teams to a missing corporate root trust, fixed with a network security configuration",
         "Found and fixed the single sign-on session that outlived sign-out",
-        "Same-day bug fixes and redeploys so testers were never blocked"
+        "Same-day fixes and redeploys during device testing"
       ],
-      "outcome": "The app runs on both platforms on managed devices, with a rollout that never left testers waiting.",
+      "outcome": "The app ran on both platforms on managed devices after the trust and sign-out fixes.",
       "figures": [],
       "tags": [
         "mobile",
@@ -161,27 +279,27 @@
       "slug": "supervised-automation",
       "title": "Supervised automation that a human still approves",
       "summary": "A competition runner where an AI agent plans each step, deterministic scripts do all the screen work, and the operator approves every write before it happens.",
-      "problem": "Agentic automation is only safe in a live operational setting when a person stays in the loop and every action is recoverable.",
-      "role": "Top contributor, 68 of 97 team commits: built the agent run layer, the live operator console, the run journals, and the documentation.",
+      "problem": "The competition scenarios called for human approval of write actions and a way to recover interrupted runs.",
+      "role": "Built the agent run layer, the operator console, the run journals, and the documentation.",
       "approach": [
         "Hash-chained run journals so an interrupted run can be recovered and audited",
         "Plan-digest approval: the operator approves what the agent intends to do, before it writes",
         "Deterministic scripts own all screen work, so the agent never improvises against production",
-        "Stop controls and a test suite that reached 940-plus passing tests"
+        "Operator stop controls and automated test coverage"
       ],
-      "outcome": "Two full scenarios ran with zero halts, retries, or unplanned operator interventions, inside the time target for the combo scenario.",
+      "outcome": "The team reported that two full scenarios ran with zero halts, retries, or unplanned operator interventions and that the combined scenario met the time target.",
       "figures": [
         {
           "value": "68 / 97",
           "label": "team commits",
           "kind": "self-reported",
-          "source": "Trackathon contribution log"
+          "source": "Automation competition contribution log"
         },
         {
           "value": "940+",
           "label": "passing tests",
           "kind": "self-reported",
-          "source": "Trackathon quality section"
+          "source": "Automation competition quality summary"
         }
       ],
       "tags": [
@@ -204,7 +322,7 @@
         "Secret scanning before commit and subagent scope discipline as global governance",
         "Spec-guided development: contracts regenerated from source, test plans rendered from requirements"
       ],
-      "outcome": "One shared set of standards across the team, with 30-plus rules extracted from real review rounds and 500-plus AI coding sessions on record.",
+      "outcome": "The team used a shared set of standards and added guidance based on recurring review findings.",
       "figures": [
         {
           "value": "500+",
@@ -213,10 +331,10 @@
           "source": "AI engineering section"
         },
         {
-          "value": "172",
+          "value": "168",
           "label": "teammate pull requests reviewed",
           "kind": "self-reported",
-          "source": "review metrics"
+          "source": "Engineering contribution portfolio, review metrics"
         }
       ],
       "tags": [
@@ -336,7 +454,7 @@
         "C for the game logic running on the soft CPU",
         "Peripherals wired through the FPGA development board"
       ],
-      "outcome": "Final grade A+ in the course, the top mark in the term; the repository documents the full co-design.",
+      "outcome": "Final grade A+ in the course. The repository documents the hardware and software design.",
       "figures": [
         {
           "value": "A+",
