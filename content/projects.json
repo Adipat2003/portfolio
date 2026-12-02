@@ -4,7 +4,7 @@
   "projects": [
     {
       "slug": "offline-sync-engine",
-      "title": "Inspection reporting that survives dead zones",
+      "title": "Offline sync for rail-yard inspections",
       "summary": "Field officers complete rail-yard inspections with no signal, and the reports and photos still land. A single-writer sync framework replaced an edit model that lost work.",
       "problem": "The previous app lost edits and photos when a ramp lost connectivity, and stranded uploads retried forever after a failed acknowledgement.",
       "role": "Owned the offline flow end to end: state model, sync engine, photo pipeline, and the recovery paths.",
@@ -225,7 +225,8 @@
         "school"
       ],
       "line": "red",
-      "public_safe": true
+      "public_safe": true,
+      "github": "https://github.com/Adipat2003/CS225-Final-Project"
     },
     {
       "slug": "cs411-la-crime",
@@ -288,7 +289,8 @@
         "school"
       ],
       "line": "blue",
-      "public_safe": true
+      "public_safe": true,
+      "github": "https://github.com/Adipat2003/Linux-Based-Operating-System"
     },
     {
       "slug": "ece385-fpga-pacman",
@@ -321,7 +323,8 @@
         "school"
       ],
       "line": "blue",
-      "public_safe": true
+      "public_safe": true,
+      "github": "https://github.com/Adipat2003/The-Original-PacMan"
     },
     {
       "slug": "cs444-deep-learning-cv",
@@ -352,7 +355,8 @@
         "school"
       ],
       "line": "blue",
-      "public_safe": true
+      "public_safe": true,
+      "github": "https://github.com/Adipat2003/Self-Supervised-And-Transfer-Learning-with-YOLO-"
     },
     {
       "slug": "notehub",
@@ -377,27 +381,24 @@
         "personal"
       ],
       "line": "blue",
-      "public_safe": true
+      "public_safe": true,
+      "github": "https://github.com/Adipat2003/NoteHub_Web"
     },
     {
-      "slug": "metaglasses",
-      "course": "Personal project, 2025 to 2026",
-      "title": "MetaGlasses, a phone-to-lens assistant",
-      "summary": "A wearable assistant pairing: a backend that handles the assistant's requests and a phone-side client, built with a FastAPI service and a TypeScript front end, plus a maintained API test collection.",
-      "problem": "A glanceable assistant needs a thin client and a careful API boundary: the phone sends, the service reasons and answers, and the contract between them has to stay testable.",
-      "role": "Sole author. Owns the backend, the API contract, and the client.",
-      "approach": [
-        "FastAPI backend in Python with a TypeScript client",
-        "A Postman collection kept as the source of truth for the API contract",
-        "Test and model-response repositories supporting the contract work"
-      ],
-      "outcome": "Working service and client with a documented, tested API surface.",
+      "slug": "glanss",
+      "legacy_slug": "metaglasses",
+      "title": "Glanss",
+      "summary": "I work on the backend for Glanss, a wearable our team is building with custom hardware. The first version used Python and FastAPI. We’re moving the backend to Rust to make it faster. We considered C++ for the same reason. What tipped the decision toward Rust was how much the compiler can check for us, including whether a piece of code still has a valid reference to the data it needs.",
+      "problem": null,
+      "role": null,
+      "approach": [],
+      "outcome": null,
       "figures": [],
       "tags": [
+        "rust",
         "python",
         "fastapi",
-        "typescript",
-        "api",
+        "wearable",
         "personal"
       ],
       "line": "blue",
@@ -421,6 +422,69 @@
         "luau",
         "roblox",
         "games",
+        "personal"
+      ],
+      "line": "blue",
+      "public_safe": true
+    },
+    {
+      "slug": "nvidia-d3-visualization",
+      "title": "Exploring historical NVIDIA prices with D3",
+      "summary": "An interactive D3 visualization of historical NVIDIA stock prices and trading volume.",
+      "problem": null,
+      "role": null,
+      "approach": [
+        "Load a bundled historical CSV and display annotated charts by year."
+      ],
+      "outcome": null,
+      "figures": [],
+      "tags": [
+        "d3",
+        "javascript",
+        "data-visualization",
+        "personal"
+      ],
+      "line": "blue",
+      "public_safe": true,
+      "github": "https://github.com/Adipat2003/Adipat2003.github.io"
+    },
+    {
+      "slug": "portfolio-atlas",
+      "title": "The Atlas, a Chicago transit portfolio",
+      "summary": "An interactive Chicago transit map with project stops. A classic scrolling portfolio presents the same project records.",
+      "problem": null,
+      "role": null,
+      "approach": [
+        "Render both views from one content model, with route geometry and stops defined in data.",
+        "Keep the Dispatch and project pages readable without JavaScript."
+      ],
+      "outcome": null,
+      "figures": [],
+      "tags": [
+        "next.js",
+        "typescript",
+        "accessibility",
+        "personal"
+      ],
+      "line": "blue",
+      "public_safe": true,
+      "github": "https://github.com/Adipat2003/portfolio"
+    },
+    {
+      "slug": "agent-sync",
+      "title": "Agent Sync",
+      "summary": "A command that distributes shared agent configuration from one private repository to Codex and to Hermes on both a local Mac and an Oracle Cloud host.",
+      "problem": null,
+      "role": null,
+      "approach": [
+        "Sync shared skills, conventions, and tool definitions, then report configuration drift. Keep credentials and session state on their respective hosts."
+      ],
+      "outcome": null,
+      "figures": [],
+      "tags": [
+        "automation",
+        "developer-tooling",
+        "mcp",
         "personal"
       ],
       "line": "blue",

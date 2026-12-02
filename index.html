@@ -168,8 +168,14 @@
       <p class="hero-meta"><a href="#f1-featured">Browse selected work</a> <a href="https://github.com/Adipat2003">GitHub profile</a></p>
     </div>
   </header>
-<section class="wrap" aria-labelledby="f1-featured"><h2 id="f1-featured">Selected work</h2><div class="grid-3"><article class="card"><h3><a href="projects/offline-sync-engine/">Inspection reporting that survives dead zones</a></h3><p>Field officers complete rail-yard inspections with no signal, and the reports and photos still land. A single-writer sync framework replaced an edit model that lost work.</p></article><article class="card"><h3><a href="projects/inspection-platform-api/">Access control for a 75-path inspection API</a></h3><p>Role and facility permissions resolved on every request and enforced by one shared gate at every write path, so users only see and edit what their role and ramps allow.</p></article><article class="card"><h3><a href="projects/supervised-automation/">Supervised automation that a human still approves</a></h3><p>A competition runner where an AI agent plans each step, deterministic scripts do all the screen work, and the operator approves every write before it happens.</p></article></div></section>
-<section class="wrap" aria-labelledby="f1-experience"><h2 id="f1-experience">Experience</h2><div class="grid-3"><article class="card"><h3>BNSF Railway</h3><p>Software Engineer · Jul 2025 to present</p><ul><li>Built Angular components and Python utilities to trace Kafka events across rail-terminal services. Tested OAuth-protected API workflows with Karate and JUnit.</li><li>Shipped React Native and Expo inspection apps and Java Spring Boot services. Built offline synchronization and integrated field reports with IBM MQ.</li><li>Deployed services to AWS EKS with Terraform, RDS PostgreSQL, and S3. Instrumented services with OpenTelemetry, Prometheus, and Grafana.</li></ul></article><article class="card"><h3>John Deere</h3><p>Data Science Intern · Nov 2023 to May 2025</p><ul><li>Used AutoML and MLflow in Azure Databricks to reduce foundry scrap by about 8.7% versus Q2 2023.</li><li>Eliminated 200 daily foundry-database fetches with connection pooling and Alteryx pipelines.</li></ul></article><article class="card"><h3>Esync Technologies</h3><p>Software Engineering Intern · Aug 2023 to Nov 2023</p><ul><li>Built Flutter features with Firebase authentication and storage, including localization across 20+ regions.</li><li>Profiled the app with Flutter DevTools and cut memory usage by 25+ MB per page.</li></ul></article></div></section>
+<section class="wrap" aria-labelledby="f1-featured"><h2 id="f1-featured">Selected work</h2><div class="grid-3"><article class="card"><h3><a href="projects/glanss/">Glanss</a></h3><p>I work on the backend for Glanss, a wearable our team is building with custom hardware. The first version used Python and FastAPI. We’re moving the backend to Rust to make it faster. We considered C++ for the same reason. What tipped the decision toward Rust was how much the compiler can check for us, including whether a piece of code still has a valid reference to the data it needs.</p></article><article class="card"><h3><a href="projects/ece385-fpga-pacman/">Pac-Man running on an FPGA</a></h3><p>The classic arcade game implemented on an AMD Spartan-7 FPGA around a MicroBlaze soft-CPU system-on-chip, written in SystemVerilog with the game logic in C.</p></article><article class="card"><h3><a href="projects/ece391-os-kernel/">A small operating system kernel in C</a></h3><p>The course project, extended into a standing repository: a kernel with a dynamic memory allocator, page-table system calls, a simple file system, and the device drivers the course specifies.</p></article></div></section>
+  <section aria-labelledby="f1-about">
+    <div class="wrap">
+      <h2 id="f1-about">Backstory</h2>
+      <p class="lede">In college, I built Pac-Man on an FPGA. To move Pac-Man one tile, a keypress had to travel from a USB keyboard through C firmware to the movement logic I wrote in SystemVerilog. These days I work on software for freight operations in Chicago, and outside work I’m building the backend for Glanss with a team developing its own hardware.</p>
+    </div>
+  </section>
+<section class="wrap" aria-labelledby="f1-experience"><h2 id="f1-experience">Experience</h2><p><a href="public/resumes/aditya-patel-full-stack.pdf" download>Full-stack résumé (PDF)</a> &middot; <a href="public/resumes/aditya-patel-embedded-systems.pdf" download>Embedded systems résumé (PDF)</a></p><div class="grid-3"><article class="card"><h3>BNSF Railway</h3><p>Software Engineer · Jul 2025 to present</p><ul><li>Offline rail-yard inspections. Built React Native and Expo apps that save inspections and photos on-device, recover interrupted uploads, and reconcile edits when connectivity returns.</li><li>API and reporting integration. Built Spring Boot services with role- and facility-scoped access, and connected inspection reports to downstream systems through IBM MQ.</li><li>Terminal and platform operations. Built Angular components and Python tooling to trace Kafka events across rail-terminal services. Deployed services to AWS EKS with Terraform and instrumented them with OpenTelemetry, Prometheus, and Grafana.</li><li>Human-reviewed automation. Built an agent run layer and an operator console for a competition workflow. Operators reviewed each plan before scripts executed write actions, and run journals recorded what happened.</li><li>Case studies<ul><li><a href="projects/offline-sync-engine/">Offline sync for rail-yard inspections</a></li><li><a href="projects/inspection-platform-api/">Access control for a 75-path inspection API</a></li><li><a href="projects/legacy-report-pipeline/">Connecting mobile reports to a long-lived reporting system</a></li><li><a href="projects/supervised-automation/">Supervised automation that a human still approves</a></li></ul></li></ul></article><article class="card"><h3>John Deere</h3><p>Data Science Intern · Nov 2023 to May 2025</p><ul><li>Used AutoML and MLflow in Azure Databricks to reduce foundry scrap by about 8.7% versus Q2 2023.</li><li>Eliminated 200 daily foundry-database fetches with connection pooling and Alteryx pipelines.</li></ul></article><article class="card"><h3>Esync Technologies</h3><p>Software Engineering Intern · Aug 2023 to Nov 2023</p><ul><li>Built Flutter features with Firebase authentication and storage, including localization across 20+ regions.</li><li>Profiled the app with Flutter DevTools and cut memory usage by 25+ MB per page.</li></ul></article></div></section>
   <section aria-labelledby="f1-work">
     <div class="wrap">
       <div class="sec-head">
@@ -186,7 +192,7 @@
       <div class="grid-3">
       <article class="card">
         <span class="kicker">red line</span>
-        <h3><a href="projects/offline-sync-engine/">Inspection reporting that survives dead zones</a></h3>
+        <h3><a href="projects/offline-sync-engine/">Offline sync for rail-yard inspections</a></h3>
         <p>Field officers complete rail-yard inspections with no signal, and the reports and photos still land. A single-writer sync framework replaced an edit model that lost work.</p>
         <p class="role"><b>Role:</b> Owned the offline flow end to end: state model, sync engine, photo pipeline, and the recovery paths.</p><ul class="figs"><li><b>541</b> commits on the mobile monorepo <i>(self-reported)</i></li></ul>
         <ul class="tags"><li>mobile</li><li>offline-first</li><li>sync</li><li>react-native</li></ul>
@@ -257,17 +263,31 @@
         <p class="role"><b>Role:</b> Co-built with Lohit Muralidharan. Worked the web application layer.</p>
         <ul class="tags"><li>typescript</li><li>react</li><li>django</li><li>firebase</li><li>personal</li></ul>
       </article>      <article class="card">
-        <span class="kicker">blue line &middot; Personal project, 2025 to 2026</span>
-        <h3><a href="projects/metaglasses/">MetaGlasses, a phone-to-lens assistant</a></h3>
-        <p>A wearable assistant pairing: a backend that handles the assistant&#x27;s requests and a phone-side client, built with a FastAPI service and a TypeScript front end, plus a maintained API test collection.</p>
-        <p class="role"><b>Role:</b> Sole author. Owns the backend, the API contract, and the client.</p>
-        <ul class="tags"><li>python</li><li>fastapi</li><li>typescript</li><li>api</li><li>personal</li></ul>
+        <span class="kicker">blue line</span>
+        <h3><a href="projects/glanss/">Glanss</a></h3>
+        <p>I work on the backend for Glanss, a wearable our team is building with custom hardware. The first version used Python and FastAPI. We’re moving the backend to Rust to make it faster. We considered C++ for the same reason. What tipped the decision toward Rust was how much the compiler can check for us, including whether a piece of code still has a valid reference to the data it needs.</p>
+        <ul class="tags"><li>rust</li><li>python</li><li>fastapi</li><li>wearable</li><li>personal</li></ul>
       </article>      <article class="card">
         <span class="kicker">blue line &middot; Personal project, 2025</span>
         <h3><a href="projects/pocket-greenhouse/">Pocket Greenhouse, a Roblox farming slice</a></h3>
         <p>An idle-farming vertical slice on Roblox written in Luau: a tight playable loop of planting, growing, and harvesting, with its own tooling repository.</p>
         <p class="role"><b>Role:</b> Sole author. Owns the game code and the tooling.</p>
         <ul class="tags"><li>luau</li><li>roblox</li><li>games</li><li>personal</li></ul>
+      </article>      <article class="card">
+        <span class="kicker">blue line</span>
+        <h3><a href="projects/nvidia-d3-visualization/">Exploring historical NVIDIA prices with D3</a></h3>
+        <p>An interactive D3 visualization of historical NVIDIA stock prices and trading volume.</p>
+        <ul class="tags"><li>d3</li><li>javascript</li><li>data-visualization</li><li>personal</li></ul>
+      </article>      <article class="card">
+        <span class="kicker">blue line</span>
+        <h3><a href="projects/portfolio-atlas/">The Atlas, a Chicago transit portfolio</a></h3>
+        <p>An interactive Chicago transit map with project stops. A classic scrolling portfolio presents the same project records.</p>
+        <ul class="tags"><li>next.js</li><li>typescript</li><li>accessibility</li><li>personal</li></ul>
+      </article>      <article class="card">
+        <span class="kicker">blue line</span>
+        <h3><a href="projects/agent-sync/">Agent Sync</a></h3>
+        <p>A command that distributes shared agent configuration from one private repository to Codex and to Hermes on both a local Mac and an Oracle Cloud host.</p>
+        <ul class="tags"><li>automation</li><li>developer-tooling</li><li>mcp</li><li>personal</li></ul>
       </article>
       </div>
     </div>
@@ -689,7 +709,7 @@
       <div class="grid-3">
       <article class="card">
         <span class="kicker">red line</span>
-        <h3><a href="projects/offline-sync-engine/">Inspection reporting that survives dead zones</a></h3>
+        <h3><a href="projects/offline-sync-engine/">Offline sync for rail-yard inspections</a></h3>
         <p>Field officers complete rail-yard inspections with no signal, and the reports and photos still land. A single-writer sync framework replaced an edit model that lost work.</p>
         <p class="role"><b>Role:</b> Owned the offline flow end to end: state model, sync engine, photo pipeline, and the recovery paths.</p><ul class="figs"><li><b>541</b> commits on the mobile monorepo <i>(self-reported)</i></li></ul>
         <ul class="tags"><li>mobile</li><li>offline-first</li><li>sync</li><li>react-native</li></ul>
@@ -760,17 +780,31 @@
         <p class="role"><b>Role:</b> Co-built with Lohit Muralidharan. Worked the web application layer.</p>
         <ul class="tags"><li>typescript</li><li>react</li><li>django</li><li>firebase</li><li>personal</li></ul>
       </article>      <article class="card">
-        <span class="kicker">blue line &middot; Personal project, 2025 to 2026</span>
-        <h3><a href="projects/metaglasses/">MetaGlasses, a phone-to-lens assistant</a></h3>
-        <p>A wearable assistant pairing: a backend that handles the assistant&#x27;s requests and a phone-side client, built with a FastAPI service and a TypeScript front end, plus a maintained API test collection.</p>
-        <p class="role"><b>Role:</b> Sole author. Owns the backend, the API contract, and the client.</p>
-        <ul class="tags"><li>python</li><li>fastapi</li><li>typescript</li><li>api</li><li>personal</li></ul>
+        <span class="kicker">blue line</span>
+        <h3><a href="projects/glanss/">Glanss</a></h3>
+        <p>I work on the backend for Glanss, a wearable our team is building with custom hardware. The first version used Python and FastAPI. We’re moving the backend to Rust to make it faster. We considered C++ for the same reason. What tipped the decision toward Rust was how much the compiler can check for us, including whether a piece of code still has a valid reference to the data it needs.</p>
+        <ul class="tags"><li>rust</li><li>python</li><li>fastapi</li><li>wearable</li><li>personal</li></ul>
       </article>      <article class="card">
         <span class="kicker">blue line &middot; Personal project, 2025</span>
         <h3><a href="projects/pocket-greenhouse/">Pocket Greenhouse, a Roblox farming slice</a></h3>
         <p>An idle-farming vertical slice on Roblox written in Luau: a tight playable loop of planting, growing, and harvesting, with its own tooling repository.</p>
         <p class="role"><b>Role:</b> Sole author. Owns the game code and the tooling.</p>
         <ul class="tags"><li>luau</li><li>roblox</li><li>games</li><li>personal</li></ul>
+      </article>      <article class="card">
+        <span class="kicker">blue line</span>
+        <h3><a href="projects/nvidia-d3-visualization/">Exploring historical NVIDIA prices with D3</a></h3>
+        <p>An interactive D3 visualization of historical NVIDIA stock prices and trading volume.</p>
+        <ul class="tags"><li>d3</li><li>javascript</li><li>data-visualization</li><li>personal</li></ul>
+      </article>      <article class="card">
+        <span class="kicker">blue line</span>
+        <h3><a href="projects/portfolio-atlas/">The Atlas, a Chicago transit portfolio</a></h3>
+        <p>An interactive Chicago transit map with project stops. A classic scrolling portfolio presents the same project records.</p>
+        <ul class="tags"><li>next.js</li><li>typescript</li><li>accessibility</li><li>personal</li></ul>
+      </article>      <article class="card">
+        <span class="kicker">blue line</span>
+        <h3><a href="projects/agent-sync/">Agent Sync</a></h3>
+        <p>A command that distributes shared agent configuration from one private repository to Codex and to Hermes on both a local Mac and an Oracle Cloud host.</p>
+        <ul class="tags"><li>automation</li><li>developer-tooling</li><li>mcp</li><li>personal</li></ul>
       </article>
       </div>
     </div>

@@ -19,4 +19,4 @@ I build mobile apps that work offline, backend services for freight operations, 
 
 Figures keep their source hedging. A projection is labeled a projection; nothing on this site should be quoted as a realized saving when it is an estimate.
 
-Content hash: 7d341af8ae890e0b
+Content hash: 10d2cd561e2b71c2

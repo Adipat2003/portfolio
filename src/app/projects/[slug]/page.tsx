@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { projects } from "@/content/load";
 
 export function generateStaticParams() {
-  return projects.map((p) => ({ slug: p.slug }));
+  return projects.flatMap(({ slug, legacy_slug }) =>
+    legacy_slug ? [{ slug }, { slug: legacy_slug }] : [{ slug }],
+  );
 }
 
 export async function generateMetadata({
@@ -12,8 +14,13 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const project = projects.find((p) => p.slug === slug);
-  return { title: project ? `${project.title} | Aditya Patel` : "Not found" };
+  const project = projects.find((p) => p.slug === slug || p.legacy_slug === slug);
+  return {
+    title: project ? `${project.title} | Aditya Patel` : "Not found",
+    ...(project?.legacy_slug === slug
+      ? { alternates: { canonical: `https://adipat2003.github.io/portfolio/projects/${project.slug}/` } }
+      : {}),
+  };
 }
 
 export default async function ProjectPage({
@@ -22,8 +29,17 @@ export default async function ProjectPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const project = projects.find((p) => p.slug === slug);
+  const project = projects.find((p) => p.slug === slug || p.legacy_slug === slug);
   if (!project) notFound();
+  if (project.legacy_slug === slug) {
+    const href = `/portfolio/projects/${project.slug}/`;
+    return (
+      <main className="wrap detail-body">
+        <meta httpEquiv="refresh" content={`0;url=${href}`} />
+        <p>Go to <a href={href}>{project.title}</a>.</p>
+      </main>
+    );
+  }
 
   const steps = project.approach.length > 0 ? project.approach : null;
 
@@ -39,18 +55,23 @@ export default async function ProjectPage({
           <span className="kicker">{project.line} line</span>
           <h1>{project.title}</h1>
           <p className="lede">{project.summary}</p>
+          {project.github ? <p><a href={project.github}>Source on GitHub</a></p> : null}
         </div>
       </header>
 
       <main className="wrap detail-body">
-        <section aria-labelledby="d-problem">
-          <h2 id="d-problem">The problem</h2>
-          <p>{project.problem ?? project.summary}</p>
-        </section>
-        <section aria-labelledby="d-role">
-          <h2 id="d-role">What was owned</h2>
-          <p>{project.role ?? project.summary}</p>
-        </section>
+        {project.problem ? (
+          <section aria-labelledby="d-problem">
+            <h2 id="d-problem">The problem</h2>
+            <p>{project.problem}</p>
+          </section>
+        ) : null}
+        {project.role ? (
+          <section aria-labelledby="d-role">
+            <h2 id="d-role">What was owned</h2>
+            <p>{project.role}</p>
+          </section>
+        ) : null}
         {steps ? (
           <section aria-labelledby="d-approach">
             <h2 id="d-approach">Approach</h2>
@@ -61,10 +82,12 @@ export default async function ProjectPage({
             </ol>
           </section>
         ) : null}
-        <section aria-labelledby="d-outcome">
-          <h2 id="d-outcome">Outcome</h2>
-          <p>{project.outcome ?? project.summary}</p>
-        </section>
+        {project.outcome ? (
+          <section aria-labelledby="d-outcome">
+            <h2 id="d-outcome">Outcome</h2>
+            <p>{project.outcome}</p>
+          </section>
+        ) : null}
         {project.figures.length > 0 ? (
           <section aria-labelledby="d-figures">
             <h2 id="d-figures">Figures</h2>

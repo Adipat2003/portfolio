@@ -1,5 +1,5 @@
 import PublicPlaces from "./chicago/PublicPlaces";
-import { site, featuredProjects, publishedProjects } from "@/content/load";
+import { site, featuredProjects, projects, publishedProjects } from "@/content/load";
 import FilterBar from "./FilterBar";
 import AskBox from "./AskBox";
 import ChicagoSpots from "./chicago/ChicagoSpots";
@@ -46,9 +46,24 @@ export default function DispatchFacade() {
         </div>
       </section>
 
+      <section className="dispatch-section" aria-labelledby="f1-about">
+        <div className="wrap">
+          <h2 id="f1-about">Backstory</h2>
+          <p className="lede">{site.about}</p>
+        </div>
+      </section>
+
       <section className="dispatch-section" aria-labelledby="f1-experience">
         <div className="wrap">
           <h2 id="f1-experience">Experience</h2>
+          <p>
+            {site.resumes.map(({ label, file }, index) => (
+              <span key={file}>
+                {index > 0 ? <> &middot; </> : null}
+                <a href={`/portfolio/resumes/${file}`} download>{label}</a>
+              </span>
+            ))}
+          </p>
           <div className="dispatch-experience">
             {site.experience.map((job) => (
               <article key={job.employer}>
@@ -59,6 +74,19 @@ export default function DispatchFacade() {
                 </div>
                 <ul>
                   {job.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}
+                  {job.case_studies?.length ? (
+                    <li>
+                      <span>Case studies</span>
+                      <ul>
+                        {job.case_studies.map((slug) => {
+                          const project = projects.find((entry) => entry.slug === slug);
+                          return project ? (
+                            <li key={slug}><a href={`/portfolio/projects/${slug}/`}>{project.title}</a></li>
+                          ) : null;
+                        })}
+                      </ul>
+                    </li>
+                  ) : null}
                 </ul>
               </article>
             ))}

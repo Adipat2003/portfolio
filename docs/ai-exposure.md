@@ -31,7 +31,7 @@ Shape:
   "projects": [
     {
       "slug": "offline-sync-engine",
-      "title": "Inspection reporting that survives dead zones",
+      "title": "Offline sync for rail-yard inspections",
       "public_safe": true
     }
   ]

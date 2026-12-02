@@ -397,11 +397,22 @@ def render_dispatch_profile(site: dict, part: str, projects: dict) -> str:
         )
         return f'<section class="wrap" aria-labelledby="f1-featured"><h2 id="f1-featured">Selected work</h2><div class="grid-3">{entries}</div></section>'
     if part == "experience":
+        by_slug = {project["slug"]: project for project in projects["projects"]}
+        def case_studies(job: dict) -> str:
+            links = "".join(
+                f'<li><a href="projects/{e(slug)}/">{e(by_slug[slug]["title"])}</a></li>'
+                for slug in job.get("case_studies", [])
+            )
+            return f'<li>Case studies<ul>{links}</ul></li>' if links else ""
         entries = "".join(
-            f'<article class="card"><h3>{e(job["employer"])}</h3><p>{e(job["role"])} · {e(job["period"])}</p><ul>{html_list(job["highlights"])}</ul></article>'
+            f'<article class="card"><h3>{e(job["employer"])}</h3><p>{e(job["role"])} · {e(job["period"])}</p><ul>{html_list(job["highlights"])}{case_studies(job)}</ul></article>'
             for job in site["experience"]
         )
-        return f'<section class="wrap" aria-labelledby="f1-experience"><h2 id="f1-experience">Experience</h2><div class="grid-3">{entries}</div></section>'
+        resumes = " &middot; ".join(
+            f'<a href="public/resumes/{e(resume["file"])}" download>{e(resume["label"])}</a>'
+            for resume in site["resumes"]
+        )
+        return f'<section class="wrap" aria-labelledby="f1-experience"><h2 id="f1-experience">Experience</h2><p>{resumes}</p><div class="grid-3">{entries}</div></section>'
     education = site["education"]
     skills = "".join(
         f'<dt>{e(skill["label"])}</dt><dd>{e(", ".join(skill["tools"]))}</dd>'
@@ -442,11 +453,11 @@ def project_card(p: dict, pending_label: str) -> str:
     kicker = f"{e(p['line'])} line"
     if p.get("course"):
         kicker += f" &middot; {e(p['course'])}"
+    details = f"\n        {role}{figblock}" if role or figblock else ""
     return f"""      <article class="{cls}">
         <span class="kicker">{kicker}</span>
         <h3><a href="projects/{e(p['slug'])}/">{e(p['title'])}</a></h3>
-        <p>{e(p['summary'])}</p>
-        {role}{figblock}
+        <p>{e(p['summary'])}</p>{details}
         <ul class="tags">{tags}</ul>
       </article>"""
 
@@ -665,6 +676,12 @@ def render_index(data: dict, season: str | None = None) -> str:
 <div class="toggle-view" id="view-dispatch" data-active="true" aria-label="{e(site['facades']['dispatch']['name'])}">
 {render_hero(site)}
 {render_dispatch_profile(site, "featured", projects)}
+  <section aria-labelledby="f1-about">
+    <div class="wrap">
+      <h2 id="f1-about">Backstory</h2>
+      <p class="lede">{e(site["about"])}</p>
+    </div>
+  </section>
 {render_dispatch_profile(site, "experience", projects)}
   <section aria-labelledby="f1-work">
     <div class="wrap">
@@ -745,31 +762,32 @@ def render_index(data: dict, season: str | None = None) -> str:
 def render_project_page(project: dict, site: dict, seasons: dict, season: str | None = None) -> str:
     """Standalone page for one project: the full record behind the card."""
     season = season or current_season(seasons)
-    course = f'<span class="kicker">{e(project["course"])}</span>' if project.get("course") else ""
+    course = f'\n      <span class="kicker">{e(project["course"])}</span>' if project.get("course") else ""
+    github = f'\n      <p><a href="{e(project["github"])}">Source on GitHub</a></p>' if project.get("github") else ""
     figs = "".join(
         f'<li><b>{e(f["value"])}</b> {e(f["label"])} <i>({e(f["kind"])}, source: {e(f["source"])})</i></li>'
         for f in project.get("figures", [])
     )
     figblock = f'<ul class="figs">{figs}</ul>' if figs else ""
     steps = "".join(f"<li>{e(a)}</li>" for a in project.get("approach", []))
-    steps_block = f'<h3>Approach</h3><ol class="steps">{steps}</ol>' if steps else ""
     tags = "".join(f"<li>{e(t)}</li>" for t in project.get("tags", []))
-    back = "".join(f'<li><a href="../../#atlas">Back to the Atlas</a></li>' for _ in [0])
+    details = "\n".join(f"    {section}" for section in (
+        f'<section aria-labelledby="d-problem"><h2 id="d-problem">The problem</h2><p>{e(project["problem"])}</p></section>' if project["problem"] else "",
+        f'<section aria-labelledby="d-role"><h2 id="d-role">What was owned</h2><p>{e(project["role"])}</p></section>' if project["role"] else "",
+        f'<h3>Approach</h3><ol class="steps">{steps}</ol>' if steps else "",
+        f'<section aria-labelledby="d-outcome"><h2 id="d-outcome">Outcome</h2><p>{e(project["outcome"])}</p></section>' if project["outcome"] else "",
+        f'<section aria-labelledby="d-figures"><h2 id="d-figures">Figures</h2>{figblock}</section>' if figs else "",
+    ) if section)
     body = f"""  <header class="detail-head">
     <div class="wrap">
-      <p class="back"><a href="../../">&larr; The Dispatch</a> &middot; <a href="../../#atlas">The Atlas</a></p>
-      {course}
+      <p class="back"><a href="../../">&larr; The Dispatch</a> &middot; <a href="../../#atlas">The Atlas</a></p>{course}
       <span class="kicker">{e(project['line'])} line</span>
       <h1>{e(project['title'])}</h1>
-      <p class="lede">{e(project['summary'])}</p>
+      <p class="lede">{e(project['summary'])}</p>{github}
     </div>
   </header>
   <main class="wrap detail-body">
-    <section aria-labelledby="d-problem"><h2 id="d-problem">The problem</h2><p>{e(project['problem'] or 'See the summary above.')}</p></section>
-    <section aria-labelledby="d-role"><h2 id="d-role">What was owned</h2><p>{e(project['role'] or 'See the summary above.')}</p></section>
-    {steps_block}
-    <section aria-labelledby="d-outcome"><h2 id="d-outcome">Outcome</h2><p>{e(project['outcome'] or 'See the summary above.')}</p></section>
-    {f'<section aria-labelledby="d-figures"><h2 id="d-figures">Figures</h2>{figblock}</section>' if figs else ''}
+{details}
     <section aria-labelledby="d-tags"><h2 id="d-tags">Tags</h2><ul class="tags">{tags}</ul></section>
   </main>"""
     page = PAGE_SKELETON
@@ -805,6 +823,7 @@ def render_api(data: dict, digest: str) -> str:
             "location": site["location"],
             "tagline": site["tagline"],
             "intro": site["intro"],
+            "about": site["about"],
             "contact": site["contact"],
             "featured_projects": site["featured_projects"],
             "experience": site["experience"],
@@ -861,48 +880,50 @@ def render_robots() -> str:
 
 # ---------------------------------------------------------------------- main
 
-def build(out: Path) -> list[Path]:
-    data = load_content()
+def render_project_redirect(project: dict) -> str:
+    slug, title = e(project["slug"]), e(project["title"])
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{title} | Aditya Patel</title>
+  <link rel="canonical" href="https://adipat2003.github.io/portfolio/projects/{slug}/">
+  <meta http-equiv="refresh" content="0;url=../{slug}/">
+</head>
+<body><p>Go to <a href="../{slug}/">{title}</a>.</p></body>
+</html>
+"""
+
+
+def build_targets(out: Path, data: dict) -> list[tuple[Path, str]]:
     digest = content_digest(data)
     season = current_season(data["seasons"])
-    written = []
     targets = [
         (out / "index.html", render_index(data, season=season)),
         (out / "api" / "portfolio.json", render_api(data, digest)),
         (out / "llms.txt", render_llms(data, digest)),
         (out / "robots.txt", render_robots()),
     ]
+    for project in data["projects"]["projects"]:
+        path = out / "projects" / project["slug"] / "index.html"
+        targets.append((path, render_project_page(project, data["site"], data["seasons"], season=season)))
+        if alias := project.get("legacy_slug"):
+            targets.append((out / "projects" / alias / "index.html", render_project_redirect(project)))
+    return targets
+
+
+def build(out: Path) -> list[Path]:
+    targets = build_targets(out, load_content())
     for path, content in targets:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content)
-        written.append(path)
-    for p in data["projects"]["projects"]:
-        page = out / "projects" / p["slug"] / "index.html"
-        page.parent.mkdir(parents=True, exist_ok=True)
-        page.write_text(render_project_page(p, data["site"], data["seasons"], season=season))
-        written.append(page)
-    return written
+    return [path for path, _ in targets]
 
 
 def check(out: Path) -> bool:
     data = load_content()
-    digest = content_digest(data)
-    season = current_season(data["seasons"])
-    targets = [
-        (out / "index.html", render_index(data, season=season)),
-        (out / "api" / "portfolio.json", render_api(data, digest)),
-        (out / "llms.txt", render_llms(data, digest)),
-        (out / "robots.txt", render_robots()),
-    ]
+    targets = build_targets(out, data)
     ok = True
-    for p in data["projects"]["projects"]:
-        page = out / "projects" / p["slug"] / "index.html"
-        if not page.exists():
-            print(f"MISSING: {page.relative_to(ROOT)}")
-            ok = False
-        elif page.read_text() != render_project_page(p, data["site"], data["seasons"], season=season):
-            print(f"STALE:   {page.relative_to(ROOT)}")
-            ok = False
     for path, expected in targets:
         if not path.exists():
             print(f"MISSING: {path.relative_to(ROOT)}")
