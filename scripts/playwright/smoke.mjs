@@ -771,6 +771,8 @@ try {
 		assert.equal(await page.evaluate(() => scrollY), wheelStart, "wheel zoom stays on the free exploration map");
 		await opening.getByRole("button", { name: "Resume ride" }).click();
 		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.guided === "true");
+		await opening.getByLabel("CTA subway").check();
+		await page.getByRole("button", { name: "Jump to Washington", exact: true }).click();
 		await cta.getByRole("button", { name: "Washington, CTA Blue Line", exact: true }).locator(".riverfront-cta-dot").click();
 		await opening.getByRole("button", { name: "Resume ride" }).waitFor();
 		assert.equal(await opening.getAttribute("data-guided"), "false", "a station selection opens Explore");
