@@ -1,14 +1,18 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Map as NativeMap, GeoJSONSource, MapMouseEvent } from "maplibre-gl";
 import type { FeatureCollection, Point as GeoPoint } from "geojson";
 import type { Point, RailNetwork } from "@/content/cta-geometry";
-import { boundsFromBox, buildingLayer, coordinateFromPoint, isRecoverableMapError, mapStyleURL, modeCamera, networkGeoJSON, normalizeStyleResources, placeSource, type MapBox, type MapMode } from "@/content/geographic-map";
+import { boundsFromBox, buildingLayer, coordinateFromPoint, isRecoverableMapError, mapStyleURL, modeCamera, networkGeoJSON, normalizeStyleResources, numpadArrow, placeSource, type MapBox, type MapMode } from "@/content/geographic-map";
 import { drawTrainSprite, spriteBearing, spriteImageName, spriteImageSize, spriteTint, TRAIN_SPRITE_PIXEL_RATIO } from "@/content/train-sprite";
 
-export type GeographicMapHandle = { fit: (box: MapBox, animate: boolean) => void; zoom: (delta: number) => void; north: () => void };
+export type GeographicMapHandle = {
+	fit: (box: MapBox, animate: boolean, reset?: boolean) => void;
+	zoom: (delta: number, animate: boolean) => void;
+	orient: (bearing: number | null, pitch: number, animate: boolean) => void;
+};
 type Location = { id: string; point: Point; name?: string; route?: string; heading?: number };
 type Props = {
 	active: boolean; network: RailNetwork; colors: Record<string, string>; box: MapBox; route: string;
@@ -44,7 +48,7 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 	const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 	useImperativeHandle(ref, () => ({
-		fit(box, animate) {
+		fit(box, animate, reset = false) {
 			const engine = map.current;
 			if (!engine || !ready) return;
 			cancelAnimationFrame(fitFrame.current);
@@ -53,12 +57,24 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 				if (map.current !== engine) return;
 				engine.fitBounds(boundsFromBox(box, latest.current.network.projection), {
 					padding: cameraPadding(host.current), duration: animate && !reduced() ? 420 : 0, maxZoom: 18,
-					pitch: latest.current.mode === "3d" ? 55 : 0, bearing: engine.getBearing(),
+					pitch: reset ? modeCamera(latest.current.mode, true).pitch : engine.getPitch(),
+					bearing: reset ? 0 : engine.getBearing(),
 				});
 			});
 		},
-		zoom(delta) { map.current?.zoomTo((map.current?.getZoom() ?? 10) + delta, { duration: reduced() ? 0 : 200 }); },
-		north() { map.current?.easeTo({ bearing: 0, duration: reduced() ? 0 : 260 }); },
+		zoom(delta, animate) {
+			const engine = map.current;
+			if (engine) engine.zoomTo(engine.getZoom() + delta, { duration: animate && !reduced() ? 200 : 0 });
+		},
+		orient(bearing, pitch, animate) {
+			const engine = map.current;
+			if (!engine) return;
+			engine.easeTo({
+				bearing: bearing === null ? 0 : engine.getBearing() + bearing,
+				pitch: Math.max(0, Math.min(engine.getMaxPitch(), engine.getPitch() + pitch)),
+				duration: animate && !reduced() ? 260 : 0,
+			});
+		},
 	}), [ready]);
 
 	useEffect(() => {
@@ -106,7 +122,7 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 				});
 				map.current = engine;
 				canvas = engine.getCanvas();
-				canvas.setAttribute("aria-label", "Chicago vector map. Search or browse map points for keyboard selection.");
+				canvas.setAttribute("aria-label", "Chicago vector map. Use arrow keys to pan. Search or browse for map points.");
 				canvas.addEventListener("webglcontextlost", fail);
 				engine.on("error", (event) => {
 					if (disposed || failed) return;
@@ -216,7 +232,24 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 		if (engine.getLayer("atlas-buildings")) engine.setLayoutProperty("atlas-buildings", "visibility", props.mode === "3d" ? "visible" : "none");
 	}, [ready, props.mode]);
 
-	return <><div className="geographic-map" ref={host} data-state={state} data-mode={ready ? props.mode : "2d"}>
+	function panKeypad(event: KeyboardEvent<HTMLDivElement>) {
+		const engine = map.current;
+		const key = numpadArrow(event.code);
+		if (!engine || !key || event.altKey || event.ctrlKey || event.metaKey) return;
+		event.preventDefault();
+		event.stopPropagation();
+		const horizontal = key === "ArrowLeft" ? -1 : key === "ArrowRight" ? 1 : 0;
+		const vertical = key === "ArrowUp" ? -1 : key === "ArrowDown" ? 1 : 0;
+		const duration = reduced() ? 0 : 300;
+		if (!event.shiftKey) engine.panBy([horizontal * 80, vertical * 80], { duration }, { originalEvent: event.nativeEvent });
+		else if (props.mode === "3d") engine.easeTo({
+			bearing: engine.getBearing() + horizontal * 15,
+			pitch: Math.max(0, Math.min(engine.getMaxPitch(), engine.getPitch() - vertical * 10)),
+			duration,
+		}, { originalEvent: event.nativeEvent });
+	}
+
+	return <><div className="geographic-map" ref={host} data-state={state} data-mode={ready ? props.mode : "2d"} onKeyDownCapture={panKeypad}>
 		{ready && label ? <span className="geographic-selected-label" style={{ left: label.x, top: label.y }}>{label.name.replace(/ \(.*\)$/, "")}</span> : null}
 	</div>{state === "unavailable" || resourceError ? <button type="button" className="rail-map-alert" style={{ top: "auto", bottom: 82 }} onClick={() => setAttempt((before) => before + 1)}>{ready ? "Some map details failed to load. Retry map details" : "Retry vector map"}</button> : null}</>;
 });

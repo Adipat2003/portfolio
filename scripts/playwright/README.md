@@ -80,8 +80,9 @@ mouse and touch panning, and camera restoration through Simple view and Explore.
 The 3D ride checks native scrolling, the project cards on both Jackson platforms,
 and a moving train. It enters exploration with mouse drag, station selection,
 and a two-finger pan and pinch. It verifies that the train holds position during
-a free pan, Resume ride restores a selected project station, and a plain wheel
-or one-finger vertical swipe continues the scroll ride. It combines snow, winter,
+a free pan and Resume ride restores a selected project station. The wheel and a
+one-finger vertical swipe operate the camera in Explore and advance the scroll
+ride when the guide is active. It combines snow, winter,
 and night before changing only time, then verifies Back to now restores current
 conditions.
 The suite exercises a full rotation,
@@ -106,6 +107,15 @@ Review actual street coverage through a native browser during normal viewing.
 `#map` is the direct map entry. Public food source labels, clusters, selection,
 layer toggles and tile-failure fallback are checked alongside the CTA flows.
 
+
+Set `ATLAS_NEIGHBORHOODS=1` for the isolated West Loop and Near South Side
+pilot check. It verifies that Dispatch makes no mesh requests, loads each
+pilot mesh once across its cutline, and captures desktop and phone viewport
+views when `SCREENSHOT_DIR` is set. Add `ATLAS_ENGINE=chrome` to use normal
+local Chrome. The same alternating-key pan runs three times per view with
+fixed clear daylight, and the output reports the renderer and frame
+intervals for downtown and the pilot. Phone viewport numbers come from the
+browser and GPU running the check.
 
 Use the fixed Atlas compositions for visual comparisons and frame sampling:
 

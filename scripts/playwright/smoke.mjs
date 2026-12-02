@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { existsSync, realpathSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { checkAtlasScenes } from "./atlas-scenes.mjs";
+import { checkAtlasNeighborhoods, checkAtlasScenes } from "./atlas-scenes.mjs";
 
 const playwrightBinDir = process.env.PATH
 	?.split(path.delimiter)
@@ -58,7 +58,7 @@ async function dragRiverfront(page, opening) {
 	await page.mouse.down();
 	await page.mouse.move(grip.x + 72, grip.y + 35, { steps: 6 });
 	await page.mouse.up();
-	await opening.getByRole("button", { name: "Resume ride" }).waitFor();
+	await opening.getByRole("button", { name: /^(Start|Resume) ride$/ }).waitFor();
 }
 
 async function openConditions(opening) {
@@ -353,9 +353,41 @@ async function checkNetwork(page) {
 	await map.waitFor();
 	await map.scrollIntoViewIfNeeded();
 	await map.getByRole("button",{name:"Ask CTA",exact:true}).click();
-	await map.getByRole("link",{name:"Back to the scenic route ↑"}).click();
+	await map.getByRole("link",{name:"Back to downtown Chicago"}).click();
 	assert.equal(await map.locator(".rail-sheet").count(),0,"leaving the map closes its guide panel");
 	await page.evaluate(()=>window.scrollTo(0,0));
+}
+
+async function checkLandmarkJourney(browser) {
+	const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+	try {
+		await mockStreetTiles(page);
+		await page.goto(new URL("#atlas", baseUrl).href);
+		const scene = page.locator(".willis-riverfront[data-renderer=ready]");
+		assert.equal(await scene.getAttribute("data-guided"), "false");
+		await scene.locator('summary:has-text("Map view")').click();
+		await scene.getByLabel("Landmark", { exact: true }).selectOption("marina");
+		await scene.getByRole("heading", { name: "Marina City" }).waitFor();
+		await scene.locator('summary:has-text("Map view")').click();
+		await scene.getByRole("button", { name: "Citywide map" }).click();
+		const map = page.locator(".rail-network");
+		await map.getByRole("heading", { name: "Marina City" }).waitFor();
+		await map.getByRole("button", { name: "Close map details" }).click();
+		await map.getByRole("searchbox").fill("Bavette");
+		await map.locator(".rail-search-results button").first().click();
+		await map.getByRole("heading", { name: /Bavette/ }).waitFor();
+		await map.getByRole("link", { name: "Back to downtown Chicago" }).click();
+		await scene.getByRole("heading", { name: "Marina City" }).waitFor().catch(async (error) => {
+			console.error("Landmark handoff", await page.evaluate(() => ({
+				hash: location.hash,
+				scroll: scrollY,
+				scene: { ...document.querySelector(".willis-riverfront")?.dataset },
+				heading: document.querySelector(".willis-details :is(h1,h2)")?.textContent,
+				frame: document.querySelector(".riverfront-canvas")?.dataset.frame,
+			})));
+			throw error;
+		});
+	} finally { await page.close(); }
 }
 
 async function checkLiveUpdates(browser) {
@@ -424,15 +456,22 @@ async function checkMapDeepLink(browser) {
 	assert.equal(await page.title(),"Aditya Patel: The Atlas");
 	assert.ok(Math.abs(await page.locator(".rail-network").evaluate((element)=>element.getBoundingClientRect().top))<=1,"direct map links enter at the complete city view");
 	await capture(page,"map-deep-link-phone");
+	await page.getByRole("link", { name: "Back to downtown Chicago" }).click();
+	await page.locator('.willis-riverfront[data-entry="true"][data-renderer="ready"]').waitFor();
+	assert.equal(new URL(page.url()).hash, "#atlas", "returning from a direct citywide link opens downtown");
+	assert.ok(await page.evaluate(() => scrollY <= 1), "downtown return restores the top of the Atlas");
 	await page.close();
 }
 
-const sceneEngine = process.env.ATLAS_SCENES === "1" ? process.env.ATLAS_ENGINE : undefined;
+const sceneEngine = process.env.ATLAS_SCENES === "1" || process.env.ATLAS_NEIGHBORHOODS === "1"
+	? process.env.ATLAS_ENGINE : undefined;
 const browser = sceneEngine === "webkit" ? await webkit.launch() :
 	await chromium.launch(sceneEngine === "chrome" ? { channel: "chrome", headless: false } :
 		{ headless: true, args: ["--enable-unsafe-swiftshader"] });
 try {
-	if (process.env.ATLAS_SCENES === "1") {
+	if (process.env.ATLAS_NEIGHBORHOODS === "1") {
+		await checkAtlasNeighborhoods(browser, baseUrl, capture, mockStreetTiles);
+	} else if (process.env.ATLAS_SCENES === "1") {
 		await checkAtlasScenes(browser, baseUrl, capture, mockStreetTiles);
 	} else if (process.env.NETWORK_ONLY === "1") {
 		const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -443,6 +482,7 @@ try {
 		await checkNetwork(page);
 		await checkLiveUpdates(browser);
 		await checkMapDeepLink(browser);
+		await checkLandmarkJourney(browser);
 		console.log("Network browser checks passed");
 	} else if (process.env.SPOT_CHECK === "1") {
 		const page = await browser.newPage();
@@ -458,6 +498,7 @@ try {
 		const matrix = await checkMatrix(page, spotViewports);
 		console.log(JSON.stringify({ result: "passed", baseUrl: baseUrl.href, cacheDisabled: true, matrix, guidedMatrix }, null, 2));
 	} else {
+		await checkAtlasNeighborhoods(browser, baseUrl, capture, mockStreetTiles);
 		const keyboardPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 		await mockStreetTiles(keyboardPage);
 		keyboardPage.on("pageerror", (error) => errors.push(error.message));
@@ -481,6 +522,17 @@ try {
 		await noJsPage.goto(baseUrl.href, { waitUntil: "domcontentloaded" });
 		assert.match(await noJsPage.locator("h1").innerText(), /I build systems that keep working/);
 		assert.ok(await noJsPage.locator(".project-card").count(), "static project content renders without JavaScript");
+		// MetaGlasses has a project record and no Atlas station.
+		const dispatchOnlyLink = noJsPage.locator(".project-card a[href='/portfolio/projects/metaglasses/']");
+		assert.ok(await dispatchOnlyLink.isVisible(), "a project without an Atlas station renders in the index");
+		const dispatchOnlyDetail = await noJsContext.newPage();
+		await dispatchOnlyDetail.goto(await dispatchOnlyLink.evaluate((link) => link.href));
+		await dispatchOnlyDetail.getByRole("heading", { name: /MetaGlasses/ }).waitFor();
+		await dispatchOnlyDetail.close();
+
+		assert.equal(await noJsPage.locator(".dispatch-featured a").count(), 3, "featured project links render without JavaScript");
+		assert.ok(await noJsPage.getByRole("heading", { name: "BNSF Railway" }).isVisible(), "experience renders without JavaScript");
+		assert.ok(await noJsPage.getByRole("heading", { name: "University of Illinois Urbana-Champaign" }).isVisible(), "education renders without JavaScript");
 		await noJsPage.locator(".public-food-lists summary").first().click();
 		assert.ok(await noJsPage.locator(".public-food-lists").getByRole("link",{name:/Bavette/}).isVisible(),"public food content is available in Dispatch without JavaScript");
 		await noJsContext.close();
@@ -544,6 +596,7 @@ try {
 		await checkNetwork(page);
 		await checkLiveUpdates(browser);
 		await checkMapDeepLink(browser);
+		await checkLandmarkJourney(browser);
 		await page.locator("#btn-dispatch").click();
 		await page.waitForFunction(() => document.title.includes("The Dispatch"));
 		assert.equal(new URL(page.url()).hash, "");
@@ -572,16 +625,23 @@ try {
 		});
 		assert.equal(await openingCanvas.getAttribute("data-yaw"), openingYaw, "panning moves the camera without rotating the city");
 		const [eastBefore, southBefore] = (await openingCanvas.getAttribute("data-pan")).split(",").map(Number);
-		await openingCanvas.press("ArrowLeft");
+		await openingCanvas.dispatchEvent("keydown", { key: "4", code: "Numpad4", bubbles: true, cancelable: true });
 		await page.waitForFunction(([east, south]) => {
 			const [x, z] = (document.querySelector(".riverfront-canvas")?.dataset.pan ?? "").split(",").map(Number);
 			return Math.abs(x - (east - 50)) < .01 && Math.abs(z - south) < .01;
 		}, [eastBefore, southBefore]);
 		const panned = await openingCanvas.getAttribute("data-pan");
+		await openingCanvas.press("Shift+ArrowUp");
+		assert.ok(Number(await openingCanvas.getAttribute("data-pitch")) > 13, "Shift+ArrowUp tilts while drag is in Pan mode");
+		assert.equal(await openingCanvas.getAttribute("data-pan"), panned);
 		await opening.getByLabel("Drag").selectOption("orbit");
+		await openingCanvas.press("Shift+ArrowRight");
+		assert.notEqual(await openingCanvas.getAttribute("data-pan"), panned, "Shift+ArrowRight pans while drag is in Orbit mode");
+		await openingCanvas.press("Shift+ArrowLeft");
+		const orbitPan = await openingCanvas.getAttribute("data-pan");
 		await openingCanvas.press("ArrowRight");
 		assert.notEqual(await openingCanvas.getAttribute("data-yaw"), openingYaw, "orbit rotates around the panned view");
-		assert.equal(await openingCanvas.getAttribute("data-pan"), panned);
+		assert.equal(await openingCanvas.getAttribute("data-pan"), orbitPan);
 		await openConditions(opening);
 		await opening.getByLabel("Weather").selectOption("snow");
 		await opening.getByLabel("Season").selectOption("winter");
@@ -604,7 +664,8 @@ try {
 		const introTower = page.getByRole("button", { name: "Explore the riverfront in 3D" });
 		await introTower.click();
 		await openingCanvas.waitFor();
-		await page.waitForFunction((before) => document.querySelector(".riverfront-canvas")?.dataset.pan === before, panned);
+		assert.equal(await opening.getAttribute("data-guided"), "false", "returning from Simple view restores Explore");
+		await page.waitForFunction((before) => document.querySelector(".riverfront-canvas")?.dataset.pan === before, orbitPan);
 		assert.equal(await openingCanvas.getAttribute("data-initial-zoom"), "1.0000", "returning skips the opening zoom");
 		await openConditions(opening);
 		assert.equal(await opening.getByLabel("Weather").inputValue(), "snow");
@@ -638,7 +699,6 @@ try {
 			[...document.querySelectorAll(".cta-route-line")].every((line) => line.getAttribute("d")?.includes("L")));
 		assert.equal(await cta.locator('[data-stop-index]').count(), 13, "all downtown Red and Blue stops are plotted");
 		await capture(page, "atlas-cta-subway");
-		await opening.getByRole("button", { name: "Resume ride" }).click();
 		await opening.getByRole("button", { name: "Start ride" }).click();
 		await opening.locator(".riverfront-project-card .station-card h3 a").waitFor();
 		const firstProject = opening.locator(".riverfront-project-card .station-card h3 a");
@@ -705,8 +765,12 @@ try {
 		assert.ok(Math.abs(await page.evaluate(() => scrollY) - savedY) <= 1, "resume returns to the same position between stations");
 		await dragRiverfront(page, opening);
 		const wheelStart = await page.evaluate(() => scrollY);
+		const wheelZoom = await openingCanvas.getAttribute("data-zoom");
 		await page.mouse.wheel(0, 120);
-		await page.waitForFunction((start) => scrollY > start && document.querySelector(".willis-riverfront")?.dataset.guided === "true", wheelStart);
+		await page.waitForFunction((zoom) => Number(document.querySelector(".riverfront-canvas")?.dataset.zoom) < Number(zoom), wheelZoom);
+		assert.equal(await page.evaluate(() => scrollY), wheelStart, "wheel zoom stays on the free exploration map");
+		await opening.getByRole("button", { name: "Resume ride" }).click();
+		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.guided === "true");
 		await cta.getByRole("button", { name: "Washington, CTA Blue Line", exact: true }).locator(".riverfront-cta-dot").click();
 		await opening.getByRole("button", { name: "Resume ride" }).waitFor();
 		assert.equal(await opening.getAttribute("data-guided"), "false", "a station selection opens Explore");
@@ -735,7 +799,7 @@ try {
 		await opening.locator('a[href="/portfolio/projects/supervised-automation/"]').waitFor();
 		assert.equal(await opening.getAttribute("data-guide-stop"), "40560", "resuming restores the last project station");
 		await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-		await opening.getByRole("button", { name: "Skip to the live map" }).click();
+		await opening.getByRole("button", { name: "Citywide map" }).click();
 		await page.waitForFunction(() => window.scrollY > 1000);
 		assert.ok(await page.locator(".rail-network").evaluate((element) => { const top = element.getBoundingClientRect().top; return top <= 1 && top >= -10; }), "Skip the ride places the full-screen network in view before the closing footer");
 		await opening.waitFor({ state: "detached" });
@@ -811,7 +875,7 @@ try {
 		await page.getByRole("button", { name: /Offline sync engine station/ }).click();
 		await page.waitForFunction(() => document.querySelector(".ride-overlay .station-card h3") !== null);
 		assert.match(await page.locator(".ride-overlay .station-card h3").innerText(), /Inspection reporting that survives dead zones/);
-		assert.ok(await page.locator(".station-evidence").getByText("546", { exact: true }).count());
+		assert.ok(await page.locator(".station-evidence").getByText("541", { exact: true }).count());
 		assert.ok(await page.locator(".station-evidence").getByText("commits on the mobile monorepo").count());
 		assert.ok(await page.locator(".station-evidence").getByText("self-reported").count());
 		const landmark = page.locator('.atlas-building[aria-label^="Willis Tower:"]');
@@ -1015,9 +1079,17 @@ try {
 		await page.waitForFunction(() => document.title.includes("The Dispatch"));
 		await page.locator(".willis-lighting-details summary").click();
 		await page.locator(".willis-lighting-details").getByText("Scheduled tonight · Red & Black", { exact: false }).waitFor();
+		const profileSections = await page.locator("#view-dispatch [aria-labelledby]").evaluateAll((sections) =>
+			sections.map((section) => section.getAttribute("aria-labelledby"))
+				.filter((id) => ["f1-featured", "f1-experience", "f1-work", "f1-skills", "f1-education"].includes(id)),
+		);
+		assert.deepEqual(profileSections, ["f1-featured", "f1-experience", "f1-work", "f1-skills", "f1-education"]);
+		assert.equal(await page.locator(".dispatch-featured article a").count(), 3);
+		assert.equal(await page.locator(".dispatch-experience article").count(), 3);
+		await page.getByRole("heading", { name: "University of Illinois Urbana-Champaign" }).waitFor();
 		const projectSearch = page.getByRole("searchbox", { name: "Find a project" });
-		await projectSearch.fill("75-endpoint");
-		const apiCard = page.locator(".project-card").filter({ hasText: "Access control for a 75-endpoint inspection API" });
+		await projectSearch.fill("75-path");
+		const apiCard = page.locator(".project-card").filter({ hasText: "Access control for a 75-path inspection API" });
 		assert.ok(await apiCard.getByText("75", { exact: true }).count());
 		assert.ok(await apiCard.getByText("API paths on the platform").count());
 		assert.ok(await apiCard.getByText("self-reported").count());
@@ -1031,7 +1103,7 @@ try {
 		await page.waitForFunction(() => document.querySelector(".answer")?.textContent?.includes("Single-writer fact logs"));
 		await Promise.all([
 			page.waitForURL(/\/projects\/offline-sync-engine\/?$/),
-			page.getByRole("link", { name: "Inspection reporting that survives dead zones" }).click(),
+			page.locator(".dispatch-featured").getByRole("link", { name: "Inspection reporting that survives dead zones" }).click(),
 		]);
 		assert.equal(await page.locator("h1").innerText(), "Inspection reporting that survives dead zones");
 		await capture(page,"project-detail-desktop");
@@ -1060,7 +1132,7 @@ try {
 
 		for (const size of [{width:1440,height:900},{width:390,height:844}]) {
 			await page.setViewportSize(size);
-			for (const section of ["f1-work","f1-about","f1-chicago","f1-landmarks","f1-ask"]) {
+			for (const section of ["f1-featured","f1-experience","f1-work","f1-skills","f1-education","f1-chicago","f1-landmarks","f1-ask"]) {
 				const heading=page.locator(`#${section}`);
 				if (!(await heading.count())) continue;
 				await heading.evaluate((element)=>element.closest("section").scrollIntoView({block:"start"}));
@@ -1104,7 +1176,7 @@ try {
 			type: "touchMove", touchPoints: [{ id: 5, x: gripX - 65, y: gripY }],
 		});
 		await touchSession.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-		assert.equal(await mobileOpening.getAttribute("data-guided"), "true", "a single finger does not enter Explore");
+		assert.equal(await mobileOpening.getAttribute("data-guided"), "false", "the phone opens in Explore");
 		const twoFingerZoom = Number(await mobileCanvas.getAttribute("data-zoom"));
 		const fingers = (offset, opening) => [
 			{ id: 5, x: gripX - opening + offset, y: gripY },
@@ -1118,13 +1190,14 @@ try {
 			await touchPage.waitForTimeout(32);
 		}
 		await touchSession.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-		await mobileOpening.getByRole("button", { name: "Resume ride" }).waitFor();
+		await mobileOpening.getByRole("button", { name: "Start ride" }).waitFor();
 		await touchPage.waitForFunction((beforeZoom) => {
 			const canvas = document.querySelector(".riverfront-canvas");
 			return Math.abs(Number(canvas?.dataset.pan?.split(",")[0])) > 20 && Number(canvas?.dataset.zoom) > beforeZoom;
 		}, twoFingerZoom);
 		assert.equal(await touchPage.evaluate(() => scrollY), openingScroll, "two-finger pan and pinch leave page scroll in place");
 		assert.equal(await mobileOpening.getAttribute("data-guided"), "false", "two fingers enter Explore on the phone");
+		const previousPan = await mobileCanvas.getAttribute("data-pan");
 		await touchSession.send("Input.dispatchTouchEvent", {
 			type: "touchStart", touchPoints: [{ id: 5, x: gripX, y: gripY }],
 		});
@@ -1135,10 +1208,9 @@ try {
 			await touchPage.waitForTimeout(32);
 		}
 		await touchSession.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-		await touchPage.waitForFunction((start) => scrollY > start && document.querySelector(".willis-riverfront")?.dataset.guided === "true", openingScroll);
-		if (await mobileOpening.getByRole("button", { name: "Start ride" }).isVisible()) {
-			await mobileOpening.getByRole("button", { name: "Start ride" }).tap();
-		}
+		await touchPage.waitForFunction((pan) => document.querySelector(".riverfront-canvas")?.dataset.pan !== pan, previousPan);
+		assert.equal(await touchPage.evaluate(() => scrollY), openingScroll, "one-finger panning stays on the free exploration map");
+		await mobileOpening.getByRole("button", { name: /^(Start|Resume) ride$/ }).tap();
 		await touchPage.locator(".riverfront-project-card .station-card").waitFor();
 		for (let station = 0; station < 2; station++) {
 			const departedFrom = await mobileOpening.getAttribute("data-guide-stop");

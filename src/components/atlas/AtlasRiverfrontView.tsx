@@ -1,10 +1,12 @@
 "use client";
 
+import { riverLandmarks, type RiverLandmark } from "@/content/river-landmarks";
+
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import { addWillisTower, WILLIS_ORBIT_DEFAULT } from "@/content/willis-tower";
 import { addMarinaCity } from "@/lib/atlas-marina-city";
-import { mountRiverRenderer, riverCamera, riverEntryZoom, RIVER_MARINA, RIVER_WILLIS } from "@/lib/atlas-river-renderer";
+import { mountRiverRenderer, nearbyNeighborhoods, riverCamera, riverEntryZoom, RIVER_MARINA, RIVER_WILLIS } from "@/lib/atlas-river-renderer";
 import type { getRiverEnvironment } from "@/lib/atlas-river-environment";
 import { projectRailcar } from "@/lib/atlas-railcar";
 import { orbitKeys } from "./WillisTowerOrbit";
@@ -16,7 +18,8 @@ import type { PanView, TowerOrbit } from "./WillisTowerOrbit";
 type Props = {
 	orbit: TowerOrbit;
 	env: ReturnType<typeof getRiverEnvironment>;
-	place: "willis" | "marina";
+	place: RiverLandmark;
+	landmarkSelected?: boolean;
 	snow: number;
 	entry: boolean;
 	autoZoom: boolean;
@@ -31,31 +34,38 @@ type Props = {
 	selectOtherStop?: () => void;
 	pan: RiverPan;
 	movePan?: PanView;
+	alternatePan?: PanView;
 	close: () => void;
 	status: (status: "ready" | "fallback") => void;
 };
 
 type CameraPose = { view: TowerOrbit["view"]; pan: RiverPan; guide?: RiverGuide; place: Props["place"] };
 
-let meshPromise: Promise<Float32Array> | null = null;
+const meshPromises = new Map<string, Promise<Float32Array>>();
 
-function loadMesh() {
-	meshPromise ??= fetch("/portfolio/atlas-river/riverfront.bin.gz").then(async (response) => {
+function loadMesh(id: string) {
+	const cached = meshPromises.get(id);
+	if (cached) return cached;
+	const promise = fetch(`/portfolio/atlas-river/${id}.bin.gz`).then(async (response) => {
 		if (!response.ok || !response.body || typeof DecompressionStream === "undefined") {
 			throw Error("Riverfront mesh unavailable");
 		}
 		const bytes = await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-		if (!bytes.byteLength || bytes.byteLength % 96) throw Error("Invalid riverfront mesh");
+		if (!bytes.byteLength || bytes.byteLength % 96 || (id !== "riverfront" && bytes.byteLength > 800_000)) {
+			throw Error("Invalid riverfront mesh");
+		}
 		return new Float32Array(bytes);
 	}).catch((error) => {
-		meshPromise = null;
+		meshPromises.delete(id);
 		throw error;
 	});
-	return meshPromise;
+	meshPromises.set(id, promise);
+	return promise;
 }
 
 export default function AtlasRiverfrontView(props: Props) {
 	const canvas = useRef<HTMLCanvasElement>(null);
+	const landmarkPin = useRef<HTMLSpanElement>(null);
 	const interaction = useRef<HTMLDivElement>(null);
 	const trainMarker = useRef<SVGGElement>(null);
 	const ctaLayer = useRef<SVGSVGElement>(null);
@@ -186,7 +196,7 @@ export default function AtlasRiverfrontView(props: Props) {
 		const unavailable = () => current.current.status("fallback");
 		element.addEventListener("webglcontextlost", unavailable);
 
-		loadMesh().then((mesh) => {
+		loadMesh("riverfront").then((mesh) => {
 			if (stopped) return;
 			const landmarks: number[] = [];
 			addWillisTower(landmarks, RIVER_WILLIS[0], RIVER_WILLIS[2]);
@@ -201,6 +211,8 @@ export default function AtlasRiverfrontView(props: Props) {
 			let ambientTime = 0;
 			let ambientFrame: number | undefined;
 			const started = performance.now();
+			const requestedNeighborhoods = new Set<string>();
+			const loadedNeighborhoods = new Set<string>();
 			const paint = (time: number) => {
 				const { orbit, env, place, snow, pan, guided, guideProgress = 0, exploreGuide } = current.current;
 				const guide = guided && guideProgress > .02 ? { ...guidedPosition(guideProgress), progress: guideProgress } : undefined;
@@ -229,11 +241,33 @@ export default function AtlasRiverfrontView(props: Props) {
 				const animating = inView && !document.hidden && !reduced.matches;
 				if (animating && ambientFrame !== undefined) ambientTime += Math.min(140, time - ambientFrame) / 1000;
 				ambientFrame = animating ? time : undefined;
-				const camera = renderer.draw(view, place === "willis" ? RIVER_WILLIS : RIVER_MARINA,
-					env, scheduledColors, reduced.matches ? 0 : ambientTime, snow, cameraPan, cameraGuide);
-				const [x] = place === "willis" ? RIVER_WILLIS : RIVER_MARINA;
-				const focus = place === "willis" ? [x - 22.86, 521, RIVER_WILLIS[2]] as const : [x, 173, RIVER_MARINA[2]] as const;
-				const foot = place === "willis" ? [x, -6, RIVER_WILLIS[2]] as const : [x, -6, RIVER_MARINA[2]] as const;
+				const showDetails = !guided && Boolean(cameraPan[0] || cameraPan[1]);
+				const camera = renderer.draw(view, riverLandmarks[place].target,
+					env, scheduledColors, reduced.matches ? 0 : ambientTime, snow, cameraPan, cameraGuide, showDetails);
+				if (showDetails) {
+					for (const { id } of nearbyNeighborhoods(camera.focusX + cameraPan[0] * camera.panWeight,
+						camera.focusZ + cameraPan[1] * camera.panWeight)) {
+						if (requestedNeighborhoods.has(id)) continue;
+						requestedNeighborhoods.add(id);
+						loadMesh(id).then((detail) => {
+							if (stopped) return;
+							renderer.addDetail(id, detail);
+							loadedNeighborhoods.add(id);
+							element.dataset.neighborhoods = [...loadedNeighborhoods].sort().join(",");
+							schedule();
+						}).catch(() => { /* Downtown remains available when optional detail fails. */ });
+					}
+				}
+				const target = riverLandmarks[place].target;
+				const [x] = target;
+				if (landmarkPin.current) {
+					const [left, top] = camera.project(target);
+					landmarkPin.current.hidden = camera.depthOf(target) <= 0 || left < 0 || left > 1 || top < 0 || top > 1;
+					landmarkPin.current.style.left = `${left * 100}%`;
+					landmarkPin.current.style.top = `${top * 100}%`;
+				}
+				const focus = place === "willis" ? [x - 22.86, 521, RIVER_WILLIS[2]] as const : [x, riverLandmarks[place].target[1] * 2, riverLandmarks[place].target[2]] as const;
+				const foot = place === "willis" ? [x, -6, RIVER_WILLIS[2]] as const : [x, -6, riverLandmarks[place].target[2]] as const;
 				element.dataset.landmarkFrame = JSON.stringify({ tip: camera.project(focus), base: camera.project(foot) });
 				element.dataset.mastColors = scheduledColors.join(",");
 				element.dataset.renderZoom = view.zoom.toFixed(4);
@@ -350,38 +384,49 @@ export default function AtlasRiverfrontView(props: Props) {
 		return () => listeners.abort();
 	}, []);
 
-	// The separate landmark view captures the whole touch gesture, including vertical drags.
+	// Free exploration claims drags over the canvas. The guided ride keeps native one-finger scrolling.
 	useEffect(() => {
-		const element = canvas.current;
-		if (!element || current.current.entry) return;
+		const element = interaction.current;
+		if (!element) return;
 		let touch: { id: number; x: number; y: number } | null = null;
 		function startTouch(event: TouchEvent) {
-			if (event.touches.length !== 1) {
+			if ((current.current.entry && current.current.guided) || event.touches.length !== 1) {
 				touch = null;
 				return;
 			}
 			const finger = event.touches[0];
 			touch = { id: finger.identifier, x: finger.clientX, y: finger.clientY };
-			event.preventDefault();
-			event.stopPropagation();
 		}
 		function moveTouch(event: TouchEvent) {
 			const finger = event.touches[0];
 			if (!touch || !finger || event.touches.length !== 1 || finger.identifier !== touch.id) return;
-			event.preventDefault();
-			event.stopPropagation();
 			const dx = finger.clientX - touch.x, dy = finger.clientY - touch.y;
 			if (Math.hypot(dx, dy) < 2) return;
-			if (element) dragBy(element, dx, dy);
+			event.preventDefault();
+			event.stopPropagation();
+			stopEntryZoom();
+			dragBy(element!, dx, dy);
 			touch.x = finger.clientX;
 			touch.y = finger.clientY;
 		}
 		function endTouch() { touch = null; }
+		function wheelZoom(event: WheelEvent) {
+			const { entry, guided, orbit } = current.current;
+			if (!entry || guided || !event.cancelable || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+			event.preventDefault();
+			event.stopPropagation();
+			stopEntryZoom();
+			const scale = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? 320 : 1;
+			const delta = Math.max(-300, Math.min(300, event.deltaY * scale));
+			orbit.adjust(0, 0, Math.exp(-delta / 450));
+		}
+		element.addEventListener("wheel", wheelZoom, { passive: false });
 		element.addEventListener("touchstart", startTouch, { passive: false });
 		element.addEventListener("touchmove", moveTouch, { passive: false });
 		element.addEventListener("touchend", endTouch);
 		element.addEventListener("touchcancel", endTouch);
 		return () => {
+			element.removeEventListener("wheel", wheelZoom);
 			element.removeEventListener("touchstart", startTouch);
 			element.removeEventListener("touchmove", moveTouch);
 			element.removeEventListener("touchend", endTouch);
@@ -403,7 +448,7 @@ export default function AtlasRiverfrontView(props: Props) {
 			return;
 		}
 		const { width, height } = element.getBoundingClientRect();
-		const target = place === "willis" ? RIVER_WILLIS : RIVER_MARINA;
+		const target = riverLandmarks[place].target;
 		const ride = guided && guideProgress > .02
 			? { ...guidedPosition(guideProgress), progress: guideProgress }
 			: undefined;
@@ -454,9 +499,10 @@ export default function AtlasRiverfrontView(props: Props) {
 							props.exploreOnDrag?.(0, 0);
 							adjust(yaw, pitch, zoom);
 						}, props.exploreOnDrag);
-					} else orbitKeys(event, adjust, props.movePan);
+					} else orbitKeys(event, adjust, props.movePan, props.alternatePan);
 				}}
 			/>
+			{props.landmarkSelected && <span className="river-landmark-pin" ref={landmarkPin} aria-hidden="true">{riverLandmarks[props.place].name}</span>}
 			{props.showCta || shownTrain ? (
 				<svg className="riverfront-cta" ref={ctaLayer} role="group" aria-label={props.showCta ? "CTA Red and Blue subway routes" : "Atlas ride position"}>
 					{props.showCta ? riverCtaRoutes.map((route) => (

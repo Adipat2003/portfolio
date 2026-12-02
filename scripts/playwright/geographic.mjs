@@ -68,9 +68,13 @@ try {
  assert.equal(await page.locator(".rail-map-svg").isVisible(), false);
  await page.getByRole("button", { name: "3D tilted map", exact: true }).click();
  await page.waitForFunction(() => Number(document.querySelector(".geographic-map")?.dataset.pitch) > 54);
- await page.getByRole("button", { name: "Loop", exact: true }).click();
- for (let step = 0; step < 3; step++) { await page.getByRole("button", { name: "Zoom in", exact: true }).click(); await page.waitForTimeout(300); }
- await page.waitForFunction(() => Number(document.querySelector(".geographic-map")?.dataset.renderedBuildings) > 0);
+ await page.getByRole("button", { name: "Loop", exact: true }).press("Enter");
+ await page.waitForFunction(() => Number(document.querySelector(".geographic-map")?.dataset.zoom) > 12);
+ for (let step = 0; step < 3; step++) await page.getByRole("button", { name: "Zoom in", exact: true }).press("Enter");
+ await page.waitForFunction(() => Number(document.querySelector(".geographic-map")?.dataset.renderedBuildings) > 0).catch(async (error) => {
+  console.error("extrusion camera", await page.locator(".geographic-map").evaluate((map) => ({ ...map.dataset })));
+  throw error;
+ });
  await capture(page, "vector-3d-fixture");
  await page.getByRole("button", { name: "2D", exact: true }).click();
  await page.waitForFunction(() => Number(document.querySelector(".geographic-map")?.dataset.pitch) < 1);
@@ -88,8 +92,26 @@ try {
  await page.waitForFunction(() => Number(document.querySelector(".geographic-map")?.dataset.bearing) > 10);
  await page.getByRole("button", { name: "Reset north" }).click();
  await page.waitForFunction(() => Number(document.querySelector(".geographic-map")?.dataset.bearing) === 0);
+ await page.getByRole("button", { name: "Rotate left" }).press("Enter");
+ await page.waitForFunction(() => Number(document.querySelector(".geographic-map")?.dataset.bearing) === -30);
+ await page.getByRole("button", { name: "Tilt down" }).click();
+ await page.waitForFunction(() => Number(document.querySelector(".geographic-map")?.dataset.pitch) === 45);
+ await page.getByRole("button", { name: "Loop", exact: true }).click();
+ await page.waitForFunction(() => Number(document.querySelector(".geographic-map")?.dataset.zoom) > 12);
+ assert.equal(Number(await page.locator(".geographic-map").getAttribute("data-pitch")), 45, "focusing downtown preserves a manually adjusted tilt");
+ assert.equal(Number(await page.locator(".geographic-map").getAttribute("data-bearing")), -30, "focusing downtown preserves a manually adjusted bearing");
+ await page.locator(".maplibregl-canvas").dispatchEvent("keydown", {
+  key: "6", code: "Numpad6", bubbles: true, cancelable: true,
+ });
+ await page.waitForFunction(() => document.querySelector(".rail-view-switch button:last-child")?.getAttribute("aria-pressed") === "false");
+ await page.getByRole("button", { name: "Reset map view" }).press("Enter");
+ await page.waitForFunction(() => {
+  const view = document.querySelector(".geographic-map")?.dataset;
+  return Number(view?.bearing) === 0 && Number(view?.pitch) === 55 && Number(view?.zoom) < 12;
+ });
+ assert.equal(await page.getByRole("button", { name: "Chicago", exact: true }).getAttribute("aria-pressed"), "true");
  await page.getByRole("button", { name: "2D", exact: true }).click();
- results.push("lazy resources, local worker, WebGL extrusion, 2D constraints, 3D keyboard/compass, reduced motion");
+ results.push("lazy resources, local worker, WebGL extrusion, 2D constraints, 3D keyboard/compass and orientation controls, pan, focus, reset, reduced motion");
  const matrix = [];
  for (const viewport of [{ width: 1920, height: 1080 }, { width: 1280, height: 600 }, { width: 820, height: 1180 }, { width: 390, height: 844 }, { width: 320, height: 740 }]) {
   await page.setViewportSize(viewport);
@@ -141,7 +163,11 @@ try {
  await broken.page.goto(`${base}#map`);
  await broken.page.getByText("Vector map unavailable. Local flat reference map shown.").waitFor();
  assert.equal(await broken.page.locator(".geographic-map").getAttribute("data-state"), "unavailable");
- assert.ok(await broken.page.locator(".rail-map-svg").isVisible());
+ const fallbackMap = broken.page.locator(".rail-map-svg");
+ assert.ok(await fallbackMap.isVisible());
+ const flatBox = await fallbackMap.getAttribute("viewBox");
+ await fallbackMap.press("ArrowRight");
+ assert.notEqual(await fallbackMap.getAttribute("viewBox"), flatBox, "keyboard pan still works when the vector map is unavailable");
  assert.ok(await broken.page.getByRole("button", { name: "3D tilted map" }).isDisabled());
  await broken.page.close();
  results.push("unavailable style preserves accessible flat fallback");

@@ -2,25 +2,18 @@
 
 The map opens to the whole Chicago area, including the southern city beyond the
 rail terminus. It can pan beyond the CTA envelope and zoom to restaurant streets.
-`#map` opens directly to the map; the default Atlas still starts with the scenic
-portfolio ride.
+`#map` opens directly to the citywide map. The Atlas normally opens in downtown
+Explore. The Citywide map button carries a focused landmark into the larger
+map, and its back arrow returns downtown.
 
-Street coverage uses OpenStreetMap raster tiles instead of the incomplete city
-arterial extract. The renderer computes only the visible tile grid, including
-space exposed by the SVG aspect ratio. It waits for camera motion to settle and
-loads no tiles while the map is off screen. Browser HTTP caching and referrers
-are preserved, and visible OpenStreetMap attribution stays outside panels.
-`NEXT_PUBLIC_MAP_TILE_URL` can replace the public tile URL template.
-
-The [OSM tile policy](https://operations.osmfoundation.org/policies/tiles/) permits
-normal interactive viewing and forbids bulk downloads, prefetch and headless
-pan/zoom scans. The canonical browser suite intercepts every tile request with a
-local fixture. Actual tiles are checked separately in a native browser during
-normal viewing. There is no offline map download or tile archive. If tiles fail,
-the local City of Chicago vector reference and CTA network remain available.
-Raster tile corners are projected into the existing CTA local coordinate system;
-small within-tile Mercator curvature is not used for navigation or precision
-measurement.
+MapLibre loads the OpenFreeMap vector style after map entry. Routes, stations,
+and points use the same geographic projection as the vector base map. Chicago
+and Loop presets frame the corresponding area, and 3D provides rotation and
+tilt. Reset restores the Chicago extent and north orientation. The flat City of
+Chicago reference map and CTA network remain available on vector or WebGL
+failure. The browser suite uses local fixtures and checks the fallback
+separately. Actual street detail is reviewed through a native browser during
+normal viewing.
 
 `content/public-places.json` is the sole source for food records in Dispatch,
 Atlas and the rollback renderer. The food layer does not modify the empty
