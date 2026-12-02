@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
+import { landmarkKeys, riverLandmarks, type RiverLandmark } from "@/content/river-landmarks";
+import { atlas } from "@/content/load";
+import { coordinateFromRiver } from "@/lib/atlas-river-cta";
 import rawNetwork from "../../../content/cta-network.json";
 import { stations as portfolioStations } from "@/content/load";
 import { positionOnRoute, projectCoordinate, type RailNetwork, type RailStation, type RailRoute, type Point } from "@/content/cta-geometry";
@@ -9,7 +12,7 @@ import RailBasemap from "./RailBasemap";
 import GeographicMap, { type GeographicMapHandle } from "./GeographicMap";
 import TrainSprite from "./TrainSprite";
 import { spriteBearing } from "@/content/train-sprite";
-import type { MapMode } from "@/content/geographic-map";
+import { numpadArrow, type MapMode } from "@/content/geographic-map";
 import { publicPlaces, type PublicPlace } from "@/content/public-places";
 import geography from "../../../content/chicago-basemap.json";
 import { TransitDisruptions, TransitGuide } from "./TransitPanel";
@@ -52,6 +55,12 @@ function useCtaNetwork() {
 
 type Box = [number, number, number, number];
 const cityBox: Box = [-220, -230, 420, 540];
+const landmarkPoints = landmarkKeys.map((id) => {
+	const { target, name, building } = riverLandmarks[id];
+	const [lon, lat] = coordinateFromRiver(target[0], target[2]);
+	return { id, name, feature: atlas.buildings.find((item) => item.name === building)!.feature,
+		point: projectCoordinate(lat, lon, network.projection) };
+});
 const foodPoints = publicPlaces.places.map((place) => ({...place, point:projectCoordinate(place.lat,place.lon,network.projection)}));
 const paths = new Map(network.routes.map((route) => [route.id, route.shapes.map((shape) => `M${shape.points.map((p) => p.join(",")).join("L")}`).join(" ")]));
 const termini = new Set(network.routes.flatMap((route) => route.shapes.flatMap((shape) => [shape.points[0], shape.points.at(-1)!])).flatMap((point) => {
@@ -89,7 +98,11 @@ function TrainMarker({ train, point, route, size }: { train: Train; point: Point
 	</g>;
 }
 
-export default function CtaRailMap() {
+export default function CtaRailMap({ destination, onDowntown }: {
+	destination?: { key: RiverLandmark | null };
+	onDowntown: (key: RiverLandmark | null) => void;
+}) {
+	const [landmark, setLandmark] = useState<typeof landmarkPoints[number] | null>(null);
 	const id = useId();
 	const feed = useCtaNetwork();
 	const [routeId, setRouteId] = useState("all");
@@ -97,10 +110,10 @@ export default function CtaRailMap() {
 	const [selectedPlace,setSelectedPlace]=useState<PublicPlace|null>(null);
 	const [foodLayers,setFoodLayers]=useState(["beli-resy","weekly"]);
 	const [query, setQuery] = useState("");
-	const [sheet, setSheet] = useState<"station" | "alerts" | "guide" | "info" | "places" | "place" | null>(null);
+	const [sheet, setSheet] = useState<"landmark" | "station" | "alerts" | "guide" | "info" | "places" | "place" | null>(null);
 	const sheetRef = useRef<HTMLHeadingElement>(null);
 	const returnFocus = useRef<Element | null>(null);
-	function openSheet(next: "station" | "alerts" | "guide" | "info" | "places" | "place") { returnFocus.current = document.activeElement; setSheet(next); }
+	function openSheet(next: "landmark" | "station" | "alerts" | "guide" | "info" | "places" | "place") { returnFocus.current = document.activeElement; setSheet(next); }
 	function closeSheet() {
 		setSheet(null);
 		requestAnimationFrame(() => {
@@ -133,11 +146,11 @@ export default function CtaRailMap() {
 		if(window.location.hash === "#map") requestAnimationFrame(()=>section.scrollIntoView({block:"start"}));
 		return () => { observer.disconnect(); cancelAnimationFrame(cameraFrame.current); };
 	}, []);
-	function moveCamera(target: Box, animate = !keyboard.current) {
+	function moveCamera(target: Box, animate = !keyboard.current, reset = false) {
 		cancelAnimationFrame(cameraFrame.current);
 		setCameraPreset(target.every((value, index) => cityBox[index] === value) ? "Chicago" : target.every((value, index) => [37, -4, 66, 79][index] === value) ? "Loop" : "");
 		if (tileState === "ready") {
-			vectorRef.current?.fit(target, animate);
+			vectorRef.current?.fit(target, animate, reset);
 			currentBox.current = target; setBox(target); setMoving(false); return;
 		}
 		if (!animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -180,6 +193,7 @@ export default function CtaRailMap() {
 
 	const units = Math.max(box[2] / canvas.width, box[3] / canvas.height);
 	const visibleFoodPlaces = useMemo(() => foodPoints.filter((place) => foodLayers.includes(place.collection)), [foodLayers]);
+	const mappedPlaces = useMemo(() => [...visibleFoodPlaces, ...landmarkPoints], [visibleFoodPlaces]);
 	const foodMarkers = useMemo(() => {
 		const groups: {places:typeof foodPoints;point:Point}[]=[];
 		for(const place of foodPoints.filter((entry)=>foodLayers.includes(entry.collection))){
@@ -257,12 +271,15 @@ export default function CtaRailMap() {
 		moveCamera(next ? fitBox(next.shapes.flatMap((shape) => shape.points)) : network.viewBox);
 		if (next && selectedId && !station.routes.includes(value)) { setSelectedId(""); if (sheet === "station") setSheet(null); }
 	}
-	function zoom(factor: number) {
-		if (tileState === "ready") { setCameraPreset(""); vectorRef.current?.zoom(-Math.log2(factor)); return; }
+	function zoom(factor: number, animate: boolean) {
+		if (tileState === "ready") { setCameraPreset(""); vectorRef.current?.zoom(-Math.log2(factor), animate); return; }
 		const [x, y, w, h] = currentBox.current;
 		const width = Math.max(12, Math.min(cityBox[2] * 4, w * factor));
 		const height = h * width / w;
-		moveCamera([x + (w - width) / 2, y + (h - height) / 2, width, height]);
+		moveCamera([x + (w - width) / 2, y + (h - height) / 2, width, height], animate);
+	}
+	function offsetBox([x, y, w, h]: Box, dx: number, dy: number): Box {
+		return [Math.max(-900, Math.min(500, x + dx)), Math.max(-900, Math.min(500, y + dy)), w, h];
 	}
 	function pan(event: PointerEvent<SVGSVGElement>) {
 		if (!drag.current) return;
@@ -270,11 +287,24 @@ export default function CtaRailMap() {
 		const scale = Math.max(drag.current.box[2] / bounds.width, drag.current.box[3] / bounds.height);
 		const dx = (event.clientX - drag.current.x) * scale, dy = (event.clientY - drag.current.y) * scale;
 		if (Math.abs(dx) + Math.abs(dy) > 1) drag.current.moved = true;
-		const [x, y, w, h] = drag.current.box;
 		setCameraPreset("");
-		setBox([Math.max(-900, Math.min(500, x - dx)),
-			Math.max(-900, Math.min(500, y - dy)), w, h]);
+		setBox(offsetBox(drag.current.box, -dx, -dy));
 	}
+	function selectLandmark(item: typeof landmarkPoints[number]) {
+		setLandmark(item);
+		setSelectedId("");
+		setSelectedPlace(null);
+		setQuery("");
+		openSheet("landmark");
+		moveCamera([item.point[0]-9, item.point[1]-9, 18, 18], false);
+	}
+	useEffect(() => {
+		if (!destination) return;
+		const item = landmarkPoints.find(({ id }) => id === destination.key);
+		if (item) selectLandmark(item);
+		else paneRef.current?.closest("section")?.querySelector<HTMLInputElement>("input[type=search]")?.focus({ preventScroll: true });
+	}, [destination]);
+	const landmarkMatches = query.trim() ? landmarkPoints.filter(({ name }) => name.toLowerCase().includes(query.trim().toLowerCase())) : [];
 	function selectPlace(place:typeof foodPoints[number]) {
 		setSelectedPlace(place);setSelectedId("");setQuery("");openSheet("place");
 		moveCamera([place.point[0]-20,place.point[1]-(window.matchMedia("(max-width:760px)").matches?12:25),40,50]);
@@ -283,8 +313,19 @@ export default function CtaRailMap() {
 	return (
 		<section className="rail-network" id="cta-network" data-ready={mapReady} data-entered={entered} data-camera={moving ? "moving" : "idle"} data-input={keyboard.current ? "keyboard" : "pointer"} onKeyDownCapture={() => { keyboard.current = true; }} onPointerDownCapture={() => { keyboard.current = false; }} aria-labelledby={`${id}-title`} onKeyDown={(event) => { if (event.key === "Escape" && sheet) { event.preventDefault(); closeSheet(); } }}>
 			<div className="rail-map-pane" ref={paneRef} data-renderer={tileState === "ready" ? "vector" : "local"}>
-				<GeographicMap ref={vectorRef} active={entered} network={network} colors={routeColors} box={box} route={routeId} selected={selectedId} places={visibleFoodPlaces} trains={trains} mode={mode} onState={(state) => { setTileState(state); if (state === "unavailable") setMode("2d"); }} onStation={(stationId) => { const target = network.stations.find((entry) => entry.id === stationId); if (target) selectStation(target); }} onPlace={(placeId) => { const target = foodPoints.find((entry) => entry.id === placeId); if (target) selectPlace(target); }} onGesture={() => setCameraPreset("")} />
-						<svg ref={svgRef} style={{ display: tileState === "ready" ? "none" : undefined }} className={`rail-map-svg${routeId === "all" && box[2] >= 180 ? " rail-overview" : " rail-map-detail"}`} viewBox={box.join(" ")} role="group" aria-label="Local geographic CTA rail network" onPointerDown={(event) => {
+				<GeographicMap ref={vectorRef} active={entered} network={network} colors={routeColors} box={box} route={routeId} selected={selectedId} places={mappedPlaces} trains={trains} mode={mode} onState={(state) => { setTileState(state); if (state === "unavailable") setMode("2d"); }} onStation={(stationId) => { const target = network.stations.find((entry) => entry.id === stationId); if (target) selectStation(target); }} onPlace={(placeId) => { const building = landmarkPoints.find((item) => item.id === placeId); if (building) { selectLandmark(building); return; } const target = foodPoints.find((entry) => entry.id === placeId); if (target) selectPlace(target); }} onGesture={() => setCameraPreset("")} />
+						<svg ref={svgRef} style={{ display: tileState === "ready" ? "none" : undefined }} className={`rail-map-svg${routeId === "all" && box[2] >= 180 ? " rail-overview" : " rail-map-detail"}`} viewBox={box.join(" ")} role="group" tabIndex={0} aria-label="Local geographic CTA rail network. Use arrow keys to pan." onKeyDown={(event) => {
+							if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey) return;
+							const current = currentBox.current;
+							const delta: Record<string, [number, number]> = {
+								ArrowLeft: [-current[2] / 8, 0], ArrowRight: [current[2] / 8, 0],
+								ArrowUp: [0, -current[3] / 8], ArrowDown: [0, current[3] / 8],
+							};
+							const offset = delta[numpadArrow(event.code) ?? event.key];
+							if (!offset) return;
+							event.preventDefault();
+							moveCamera(offsetBox(current, ...offset), false);
+						}} onPointerDown={(event) => {
 							if (!mapReady || !event.isPrimary || event.button !== 0 || (event.target as Element).closest('[role="button"]')) return;
 							cancelAnimationFrame(cameraFrame.current); setMoving(false);
 							drag.current = { x: event.clientX, y: event.clientY, box: [...currentBox.current], moved: false };
@@ -332,18 +373,22 @@ export default function CtaRailMap() {
 									{many?<text className="rail-food-count" textAnchor="middle" dominantBaseline="central" style={{fontSize:units*11}}>{group.places.length}</text>:<path className="rail-food-glyph" transform={`scale(${units})`} d="M-4-6v5m-2-5v4q0 3 4 3v5m0-12v4M4-6q-3 5 0 6v6"/>}
 								</g>;
 							})}</g>
+							{box[2] < 100 && landmarkPoints.map((item) =>
+								<circle key={item.id} cx={item.point[0]} cy={item.point[1]} r={units * 6} fill="#efcb87" stroke="#142530" strokeWidth={units * 2}
+									role="button" tabIndex={0} aria-label={item.name} onClick={() => selectLandmark(item)}
+									onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); selectLandmark(item); } }} />)}
 						</svg>
 			</div>
 			{tileState === "unavailable" ? <p className="rail-map-alert" role="status">Vector map unavailable. Local flat reference map shown.</p> : null}
 			<div className="rail-topbar">
-				<a className="rail-back" href="#view-atlas" onClick={() => { setSheet(null); setQuery(""); }} aria-label="Back to the scenic route ↑">←</a>
+				<a className="rail-back" href="#atlas" onClick={() => { setSheet(null); setQuery(""); onDowntown(landmark?.id ?? null); }} aria-label="Back to downtown Chicago">←</a>
 				<h2 id={`${id}-title`}>Chicago</h2>
 				<div className="rail-control-bar">
 					<label className="rail-line-picker"><span className="sr-only">Line</span><i className="rail-line-swatch" aria-hidden="true" style={{ background: route ? routeColors[route.id] : undefined }} /><select aria-label="Choose a CTA line" value={routeId} onChange={(event) => selectRoute(event.target.value)}><option value="all">All lines</option>{network.routes.map((line) => <option key={line.id} value={line.id}>{line.name}</option>)}</select></label>
 					<div className="rail-search-control" onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setQuery(""); event.currentTarget.querySelector("input")?.focus(); } }}>
 						<svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg><label htmlFor={`${id}-search`} className="sr-only">Search stations and places</label>
 						<input id={`${id}-search`} type="search" placeholder="Search" value={query} onChange={(event) => setQuery(event.target.value)} />
-						{query.trim() ? <div className="rail-search-results" role="group" aria-label="Matching stations">{matches.slice(0, 6).map((entry) => <button key={entry.id} type="button" onClick={() => { selectStation(entry); setQuery(""); }}>{entry.name}<span>↗</span></button>)}{foodMatches.slice(0,4).map((place)=><button key={place.id} type="button" onClick={()=>selectPlace(place)}>{place.name}<span>Food ↗</span></button>)}{matches.length === 0 && foodMatches.length === 0 ? <p>No places found.</p> : null}</div> : null}
+						{query.trim() ? <div className="rail-search-results" role="group" aria-label="Matching stations">{landmarkMatches.map((item) => <button key={item.id} type="button" onClick={() => selectLandmark(item)}>{item.name}<span>Landmark ↗</span></button>)}{matches.slice(0, 6).map((entry) => <button key={entry.id} type="button" onClick={() => { selectStation(entry); setQuery(""); }}>{entry.name}<span>↗</span></button>)}{foodMatches.slice(0,4).map((place)=><button key={place.id} type="button" onClick={()=>selectPlace(place)}>{place.name}<span>Food ↗</span></button>)}{matches.length === 0 && foodMatches.length === 0 && landmarkMatches.length === 0 ? <p>No places found.</p> : null}</div> : null}
 					</div>
 					<button className="rail-food-control" type="button" aria-label="Food places and layers" aria-expanded={sheet==="places"} onClick={()=>openSheet("places")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v6m-2-6v5q0 4 4 4v9m0-18v5M17 3q-5 8 0 9v9"/></svg></button>
 				</div>
@@ -351,23 +396,32 @@ export default function CtaRailMap() {
 			</div>
 			<div className="rail-map-tools" role="group" aria-label="Map view">
 				<div className="rail-view-switch"><button type="button" aria-pressed={cameraPreset === "Chicago"} onClick={(event) => moveCamera(cityBox, event.detail > 0)}>Chicago</button><button type="button" aria-pressed={cameraPreset === "Loop"} onClick={(event) => moveCamera([37, -4, 66, 79], event.detail > 0)}>Loop</button></div>
-				<div className="rail-zoom"><button type="button" aria-label="Zoom out" onClick={() => zoom(1.5)}>−</button><button type="button" aria-label="Zoom in" onClick={() => zoom(.65)}>+</button></div>
+				<div className="rail-zoom"><button type="button" aria-label="Zoom out" onClick={(event) => zoom(1.5, event.detail > 0)}>−</button><button type="button" aria-label="Zoom in" onClick={(event) => zoom(.65, event.detail > 0)}>+</button></div>
 			</div>
 			<div className="rail-dimension-tools" role="group" aria-label="Map dimensions">
-				<button type="button" className="rail-north" aria-label="Reset north" disabled={tileState !== "ready"} onClick={() => vectorRef.current?.north()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 6 15-6-4-6 4Z"/><path d="M12 4v11"/></svg><span>N</span></button>
+				<div className="rail-view-reset">
+					<button type="button" className="rail-north" aria-label="Reset north" disabled={tileState !== "ready"} onClick={(event) => vectorRef.current?.orient(null, 0, event.detail > 0)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 6 15-6-4-6 4Z"/><path d="M12 4v11"/></svg><span>N</span></button>
+					<button type="button" className="rail-reset-view" aria-label="Reset map view" title="Reset map view" onClick={(event) => moveCamera(cityBox, event.detail > 0, true)}>↺</button>
+				</div>
 				<div className="rail-mode-switch"><button type="button" aria-pressed={mode === "2d"} onClick={() => setMode("2d")}>2D</button><button type="button" aria-pressed={mode === "3d"} disabled={tileState !== "ready"} onClick={() => setMode("3d")} aria-label="3D tilted map">3D</button></div>
+				{mode === "3d" ? <div className="rail-orientation" role="group" aria-label="Map orientation">
+					<button type="button" aria-label="Rotate left" title="Rotate left" onClick={(event) => vectorRef.current?.orient(-30, 0, event.detail > 0)}>↶</button>
+					<button type="button" aria-label="Rotate right" title="Rotate right" onClick={(event) => vectorRef.current?.orient(30, 0, event.detail > 0)}>↷</button>
+					<button type="button" aria-label="Tilt up" title="Tilt up" onClick={(event) => vectorRef.current?.orient(0, 10, event.detail > 0)}>↑</button>
+					<button type="button" aria-label="Tilt down" title="Tilt down" onClick={(event) => vectorRef.current?.orient(0, -10, event.detail > 0)}>↓</button>
+				</div> : null}
 			</div>
 			<div className="rail-tile-credit"><a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div>
 			<div className="rail-map-credit"><span className="rail-feed-status" role="status" data-state={feed.kind}><span className="rail-status-dot" />{statusText}</span><button type="button" aria-label="Map information and data sources" onClick={() => openSheet("info")}>Map info</button></div>
 			{sheet ? <aside key={sheet} className={`rail-sheet${sheet === "guide" || sheet === "places" ? " rail-guide-sheet" : ""}`} aria-labelledby={`${id}-panel-title`}>
-				<div className="rail-sheet-heading"><h3 id={`${id}-panel-title`} ref={sheetRef} tabIndex={-1}>{sheet === "station" ? station.name : sheet === "alerts" ? "Service alerts" : sheet === "guide" ? "Ask the transit guide" : sheet === "places" ? "Food around Chicago" : sheet === "place" ? selectedPlace?.name : "About this map"}</h3><button type="button" aria-label="Close map details" onClick={closeSheet}>×</button></div>
-				{sheet === "station" ? <div className="rail-station-panel">
+				<div className="rail-sheet-heading"><h3 id={`${id}-panel-title`} ref={sheetRef} tabIndex={-1}>{sheet === "landmark" ? landmark?.name : sheet === "station" ? station.name : sheet === "alerts" ? "Service alerts" : sheet === "guide" ? "Ask the transit guide" : sheet === "places" ? "Food around Chicago" : sheet === "place" ? selectedPlace?.name : "About this map"}</h3><button type="button" aria-label="Close map details" onClick={closeSheet}>×</button></div>
+				{sheet === "landmark" && landmark ? <p>{landmark.feature}</p> : sheet === "station" ? <div className="rail-station-panel">
 					<div className="rail-selected-station"><h3 className="sr-only">{station.name}</h3><div className="rail-station-lines">{station.routes.map((rid) => <span key={rid}><i aria-hidden="true" style={{ background: routeColors[rid] }} />{network.routes.find((entry) => entry.id === rid)!.name}</span>)}</div></div>
 					{SERVICE_URL ? <CtaLive stationId={selectedId} showStations={false} /> : <p>Live arrivals are unavailable.</p>}
 					{connections.length ? <details className="rail-projects"><summary>Portfolio connections</summary>{connections.map(({ slug, project }) => <a href={`/portfolio/projects/${slug}/`} key={slug}>{project.title} ↗</a>)}</details> : null}
 					<button type="button" className="rail-station-ask" onClick={() => openSheet("guide")}>Ask about this station ↗</button>
 				</div> : sheet === "places" ? <div className="rail-food-lists"><p>Public lists · {publicPlaces.checked_on}</p>{publicPlaces.collections.map((collection)=><section key={collection.id}><button type="button" className="rail-food-toggle" aria-pressed={foodLayers.includes(collection.id)} onClick={()=>setFoodLayers((before)=>before.includes(collection.id)?before.filter((id)=>id!==collection.id):[...before,collection.id])}>{collection.title}<span>{foodLayers.includes(collection.id)?"Shown":"Hidden"}</span></button><p>{collection.period}</p><ol>{foodPoints.filter((place)=>place.collection===collection.id).map((place)=><li key={place.id}><button type="button" onClick={()=>selectPlace(place)}><b>{place.rank}</b>{place.name}</button></li>)}</ol><a href={collection.url}>Ranking source ↗</a><details><summary>About this list</summary><p>{collection.description}</p></details></section>)}</div> : sheet === "place" && selectedPlace ? <div className="rail-place-details"><p className="rail-place-source">{publicPlaces.collections.find((entry)=>entry.id===selectedPlace.collection)?.title} · #{selectedPlace.rank}</p><p>{selectedPlace.neighborhood}<br/>{selectedPlace.address}</p>{selectedPlace.notice?<p className="rail-place-notice">{selectedPlace.notice}</p>:null}<p>{selectedPlace.coordinate_note}</p><p>Snapshot checked {publicPlaces.checked_on}. Rankings and availability can change.</p><a href={selectedPlace.website}>Restaurant information ↗</a><br/><a href={publicPlaces.collections.find((entry)=>entry.id===selectedPlace.collection)?.url}>Ranking source ↗</a><button type="button" onClick={()=>openSheet("places")}>All food places</button></div> : sheet === "alerts" ? <TransitDisruptions /> : sheet === "guide" ? <TransitGuide station={selectedId || undefined} /> : <div className="rail-map-info">
-					<p>All eight lines and {network.stations.length} stations. Select a station for arrivals. Drag to explore; use the controls to zoom.</p>
+					<p>All eight lines and {network.stations.length} stations. Select a station for arrivals. Drag or use the arrow keys to pan. In 3D, use the camera controls to rotate and tilt.</p>
 					<div className="rail-legend">{network.routes.map((line) => <span key={line.id}><i style={{ background: routeColors[line.id] }} />{line.name}</span>)}</div>
 					<p>Train symbols are spaced for clarity; they use reported coordinates snapped to the matching route within 500 metres, not invented positions.</p>
 					<details className="rail-station-browser"><summary>Browse all stations</summary>{availableStations.map((entry) => <button key={entry.id} type="button" onClick={() => selectStation(entry)}>{entry.name}</button>)}</details>

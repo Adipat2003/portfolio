@@ -73,7 +73,7 @@ export async function checkAtlasScenes(browser, baseUrl, capture, mockStreetTile
 			await page.emulateMedia({ reducedMotion: "no-preference" });
 			await page.waitForFunction((before) => document.querySelector(".riverfront-canvas").atlasDraws > before, draws);
 			await canvas.evaluate((element) => { window.atlasCanvas = element; });
-			await scene.getByRole("button", { name: "Skip to the live map" }).click();
+			await scene.getByRole("button", { name: "Citywide map" }).click();
 			await canvas.waitFor({ state: "detached" });
 			const afterScroll = await page.evaluate(() => window.atlasCanvas.atlasDraws);
 			await page.waitForTimeout(350);
@@ -131,4 +131,96 @@ export async function checkAtlasScenes(browser, baseUrl, capture, mockStreetTile
 		await page.close();
 	}
 	console.log(JSON.stringify({ result: "passed", browser: browser.browserType().name(), frameTimes }, null, 2));
+}
+
+async function profileNeighborhoodPan(page, canvas) {
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await canvas.focus();
+	const intervals = [];
+	let gpu;
+	for (let pass = 0; pass < 3; pass++) {
+		await page.evaluate(() => {
+			const gl = document.querySelector(".riverfront-canvas").getContext("webgl");
+			const debug = gl.getExtension("WEBGL_debug_renderer_info");
+			const gpu = gl.getParameter(debug ? debug.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+			window.neighborhoodTiming = new Promise((resolve) => {
+				const elapsed = [];
+				let start, previous;
+				function sample(now) {
+					start ??= now;
+					if (previous !== undefined) elapsed.push(now - previous);
+					previous = now;
+					if (now - start < 4000) requestAnimationFrame(sample);
+					else resolve({ gpu, elapsed });
+				}
+				requestAnimationFrame(sample);
+			});
+		});
+		const until = performance.now() + 4000;
+		for (let step = 0; performance.now() < until; step++) {
+			await page.keyboard.press(step % 2 ? "ArrowRight" : "ArrowLeft");
+			await page.waitForTimeout(45);
+		}
+		const result = await page.evaluate(() => window.neighborhoodTiming);
+		gpu = result.gpu;
+		intervals.push(...result.elapsed);
+	}
+	intervals.sort((a, b) => a - b);
+	const percentile = (fraction) => Number(intervals[Math.floor((intervals.length - 1) * fraction)].toFixed(2));
+	return {
+		gpu, sampleCount: intervals.length,
+		mean: Number((intervals.reduce((sum, interval) => sum + interval, 0) / intervals.length).toFixed(2)),
+		p50: percentile(.5), p95: percentile(.95),
+	};
+}
+
+export async function checkAtlasNeighborhoods(browser, baseUrl, capture, mockStreetTiles) {
+	const west = { id: "west-loop", key: "ArrowLeft", presses: 33, width: 1440, height: 900 };
+	const south = { id: "near-south-side", key: "ArrowDown", presses: 28, width: 1440, height: 900 };
+	const downtown = { ...west, id: "downtown", presses: 0 };
+	const profile = process.env.ATLAS_NEIGHBORHOODS === "1";
+	const cases = profile ? [downtown, west, south, { ...downtown, width: 390, height: 844 }, { ...west, width: 390, height: 844 }] : [west, south];
+	const timings = [];
+	for (const { id, key, presses, width, height } of cases) {
+		const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 500, reducedMotion: "reduce" });
+		try {
+			const requests = [];
+			page.on("request", (request) => {
+				const mesh = new URL(request.url()).pathname.match(/\/atlas-river\/([^/]+)\.bin\.gz$/);
+				if (mesh) requests.push(mesh[1]);
+			});
+			await page.clock.setFixedTime(new Date("2026-07-15T18:00:00Z"));
+			await mockStreetTiles(page);
+			await page.goto(baseUrl.href, { waitUntil: "networkidle" });
+			await page.locator("#view-dispatch").waitFor();
+			assert.deepEqual(requests, [], "plain Dispatch requests no Atlas meshes");
+			await page.goto(new URL("#atlas", baseUrl).href, { waitUntil: "domcontentloaded" });
+			const scene = page.locator(".willis-riverfront[data-entry=true][data-renderer=ready]");
+			const canvas = scene.locator("canvas");
+			await canvas.waitFor();
+			assert.deepEqual(requests, ["riverfront"], "initial downtown requests only its own mesh");
+			if (presses) {
+				for (let index = 0; index < presses; index++) await canvas.press(key);
+				await scene.locator(`canvas[data-neighborhoods="${id}"]`).waitFor();
+				assert.deepEqual(requests, ["riverfront", id], "free Explore fetches only the nearby neighborhood once");
+				const [east, south] = (await canvas.getAttribute("data-pan")).split(",").map(Number);
+				assert.ok(id === "west-loop" ? east < -1100 : south > 930, "the camera crossed the downtown cutline");
+			}
+			await scene.getByRole("link", { name: "© OpenStreetMap contributors" }).waitFor();
+			if (profile) {
+				const settings = scene.locator('summary[aria-label="Conditions"]');
+				await settings.click();
+				await scene.getByLabel("Time", { exact: true }).selectOption("daylight");
+				await scene.getByLabel("Weather", { exact: true }).selectOption("clear");
+				await settings.click();
+			}
+			await capture(page, `atlas-pilot-${id}-${width}`);
+			if (profile) timings.push({ id, viewport: [width, height], ...await profileNeighborhoodPan(page, canvas) });
+			assert.deepEqual(requests, presses ? ["riverfront", id] : ["riverfront"], "panning inside a scene does not refetch meshes");
+		} finally {
+			await page.close();
+		}
+	}
+	console.log("Atlas neighborhood browser checks passed");
+	if (profile) console.log(JSON.stringify(timings, null, 2));
 }

@@ -1,3 +1,4 @@
+import { riverLandmarks, landmarkKeys, type RiverLandmark } from "@/content/river-landmarks";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { fetchRiverObservation } from "@/lib/atlas-river-environment";
@@ -123,7 +124,7 @@ function closeDisclosure(event: KeyboardEvent<HTMLDetailsElement>) {
 
 export default function WillisRiverfront({
 	orbit, entry = false, active, close, showSimple, guided = false, guideProgress = 0,
-	guideStop, explore, resume, skip, onStation, stationDetails, onFallback, children,
+	guideStop, explore, resume, skip, returnLandmark, onStation, stationDetails, onFallback, children,
 }: {
 	orbit: TowerOrbit;
 	entry?: boolean;
@@ -135,14 +136,15 @@ export default function WillisRiverfront({
 	guideStop?: typeof guidedStops[number];
 	explore?: () => void;
 	resume?: () => void;
-	skip?: () => void;
+	skip?: (landmark: RiverLandmark | null) => void;
+	returnLandmark?: { key: RiverLandmark | null };
 	onStation?: (id: string | null) => void;
 	stationDetails?: (id: string) => ReactNode;
 	onFallback?: () => void;
 	children?: ReactNode;
 }) {
 	const [renderer, setRenderer] = useState<"loading" | "ready" | "fallback">("loading");
-	const [place, setPlace] = useState<"willis" | "marina">("willis");
+	const [place, setPlace] = useState<RiverLandmark>("willis");
 	const [dragMode, setDragMode] = useState<"pan" | "orbit">(entry ? "pan" : "orbit");
 	const [pan, setPan] = useState<RiverPan>(RIVER_CENTER);
 	const [exploreProgress, setExploreProgress] = useState(0);
@@ -182,7 +184,7 @@ export default function WillisRiverfront({
 		};
 	}, [active]);
 
-	const target = place === "willis" ? RIVER_WILLIS : RIVER_MARINA;
+	const target = riverLandmarks[place].target;
 	const exploreGuide = exploreProgress > .02
 		? { ...guidedPosition(exploreProgress), progress: exploreProgress, orbitOrigin: WILLIS_ORBIT_DEFAULT }
 		: undefined;
@@ -224,11 +226,15 @@ export default function WillisRiverfront({
 		setPlace(value);
 		setSelection({ kind: "landmark" });
 		resetView();
-		const [x, , z] = value === "willis" ? RIVER_WILLIS : RIVER_MARINA;
+		const [x, , z] = riverLandmarks[value].target;
 		const distance = ({ point }: typeof guidedStops[number]) => Math.hypot(point[0] - x, point[1] - z);
 		const nearest = guidedStops.reduce((best, stop) => distance(stop) < distance(best) ? stop : best);
 		onStation?.(nearest.id);
 	}
+	useEffect(() => {
+		if (returnLandmark?.key) selectLandmark(returnLandmark.key);
+	}, [returnLandmark]);
+
 	const panControl = !guided && renderer === "ready" && dragMode === "pan" ? movePan : undefined;
 	const atGuideStop = guided && Boolean(children);
 	const { env, snow, simulated, sceneTime, liveWeather } = useMemo(() =>
@@ -236,10 +242,11 @@ export default function WillisRiverfront({
 	if (!active) return null;
 
 	const visiblePlace = renderer === "fallback" ? "willis" : place;
-	const heading = visiblePlace === "willis" ? WILLIS_TOWER : "Marina City";
-	const landmark = visiblePlace === "willis" ? willis : atlas.buildings.find((building) => building.name === "Marina City (east)")!;
+	const heading = riverLandmarks[visiblePlace].name;
+	const landmark = atlas.buildings.find((building) => building.name === riverLandmarks[visiblePlace].building)!;
 	const note = landmarkNote(landmark.name);
 	const selectedStation = !guided && guidedStops.find((stop) => stop.id === exploreStation);
+	const canResume = Boolean(selectedStation) || guideProgress > 0;
 	const detailStation = selectedStation || guideStop;
 	const ctaVisible = showCta ?? (Boolean(exploreStation) || (guided && guideProgress > .25));
 	const weatherStatus = liveWeather.observedAt
@@ -292,8 +299,7 @@ export default function WillisRiverfront({
 				<label>Landmark
 					<select aria-label="Landmark" value={entry && !landmarkSelected ? "" : place} onChange={(event) => selectLandmark(event.currentTarget.value as typeof place)}>
 						{entry ? <option value="" disabled>Choose landmark</option> : null}
-						<option value="willis">Willis Tower</option>
-						<option value="marina">Marina City</option>
+						{landmarkKeys.map((key) => <option key={key} value={key}>{riverLandmarks[key].name}</option>)}
 					</select>
 				</label>
 				<label>Drag
@@ -306,7 +312,7 @@ export default function WillisRiverfront({
 					</select>
 				</label>
 			</div>
-			<TowerOrbitControls {...orbit} reset={() => { if (guided) explore?.(); resetView(); }} pan={guided ? exploreFromRoute : panControl}
+			<TowerOrbitControls {...orbit} reset={() => { if (guided) explore?.(); resetView(); }} pan={guided ? exploreFromRoute : panControl} alternatePan={panControl ? undefined : movePan}
 				adjust={guided ? (yaw, pitch, zoom) => {
 					exploreFromRoute();
 					orbit.adjust(yaw, pitch, zoom);
@@ -324,11 +330,11 @@ export default function WillisRiverfront({
 		<section className="willis-riverfront" aria-labelledby="willis-heading" data-renderer={renderer} data-entry={entry} data-guided={guided} data-guide-stop={guideStop?.id} data-guide-card={atGuideStop} data-time={time} data-weather={weather} data-season={season}>
 			{renderer === "fallback" ? <IllustratedRiverfront orbit={orbit} close={close} /> :
 				<div className="willis-vista riverfront-vista">
-					<AtlasRiverfrontView orbit={orbit} env={env} place={place} close={entry && !guided && resume ? resume : close} status={(status) => {
+					<AtlasRiverfrontView orbit={orbit} env={env} place={place} landmarkSelected={landmarkSelected} close={entry && !guided && resume ? resume : close} status={(status) => {
 							if (status === "ready") hasOpened.current = true;
 							else if (entry) onFallback?.();
 							setRenderer(status);
-						}} entry={entry} autoZoom={entry && !hasOpened.current} pan={pan} movePan={panControl}
+						}} entry={entry} autoZoom={entry && !hasOpened.current} pan={pan} movePan={panControl} alternatePan={panControl ? undefined : movePan}
 						showCta={ctaVisible} guided={guided} guideProgress={guideProgress}
 						guideStops={entry ? guidedStops.map(({ id }) => id) : undefined}
 						activeStop={guided ? guideStop?.id : exploreStation ?? undefined} selectStop={entry ? selectStation : undefined}
@@ -390,9 +396,9 @@ export default function WillisRiverfront({
 						<div className="riverfront-entry-actions">
 							{guided ? (
 								!atGuideStop ? <button className="riverfront-projects" type="button" onClick={close}>Start ride <span aria-hidden="true">→</span></button> : null
-							) : <button className="riverfront-projects" type="button" onClick={resume}>Resume ride <span aria-hidden="true">→</span></button>}
+							) : <button className="riverfront-projects" type="button" onClick={canResume ? resume : close}>{canResume ? "Resume ride" : "Start ride"} <span aria-hidden="true">→</span></button>}
 							<button className="riverfront-simple" type="button" onClick={showSimple}>Simple view</button>
-							{!atGuideStop ? <button type="button" className="riverfront-skip" onClick={skip}>Skip to the live map</button> : null}
+							{!atGuideStop ? <button type="button" className="riverfront-skip" onClick={() => skip?.(landmarkSelected ? place : null)}>Citywide map</button> : null}
 						</div>
 						{selectedStation && stationDetails ? (
 							<div className="ride-overlay riverfront-project-card" role="status" aria-live="polite">{stationDetails(selectedStation.id)}</div>

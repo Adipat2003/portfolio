@@ -26,7 +26,7 @@ Shape:
   "facades": ["dispatch", "atlas"],
   "impact": [
     {"value": "~4,500", "label": "reporting hours saved", "kind": "measured",
-     "source": "SEAL / SIR results section"}
+     "source": "Inspection reporting results"}
   ],
   "projects": [
     {

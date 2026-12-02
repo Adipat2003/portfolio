@@ -155,7 +155,13 @@ for (const { name, materials } of sampleSites) {
 }
 console.log("atlas-river-environment-check: river mesh, water level, streets, sidewalks, crossings, and roof edges passed");
 
-const { moveRiverPan, riverCamera, riverEntryZoom, RIVER_WILLIS } = await import("../src/lib/atlas-river-renderer.ts");
+const rendererImports = registerHooks({
+  resolve(specifier, context, next) {
+    return next(specifier === "../content/river-landmarks" ? `${specifier}.ts` : specifier, context);
+  },
+});
+const { moveRiverPan, nearbyNeighborhoods, riverCamera, riverEntryZoom, RIVER_WILLIS } = await import("../src/lib/atlas-river-renderer.ts");
+rendererImports.deregister();
 const defaultView = { yaw: -28, pitch: 13, zoom: 1 };
 const initial = riverCamera(defaultView, RIVER_WILLIS, 1.5);
 assert.deepEqual(moveRiverPan(defaultView, RIVER_WILLIS, [0, 0], 70, 40), [70, -40]);
@@ -165,7 +171,48 @@ near(moved.eye[2] - initial.eye[2], -40, 0.001, "pan north");
 assert.deepEqual(moved.back, initial.back, "panning does not rotate the city");
 const clamped = moveRiverPan(defaultView, RIVER_WILLIS, [0, 0], 1e6, -1e6);
 near(RIVER_WILLIS[0] + clamped[0], 1350, 0.001, "east mesh edge");
-near(RIVER_WILLIS[2] + clamped[1], 1470, 0.001, "south mesh edge");
+near(RIVER_WILLIS[2] + clamped[1], 5190, 0.001, "south pilot edge");
+const outerWest = moveRiverPan(defaultView, RIVER_WILLIS, [0, 0], -1e6, 0);
+near(RIVER_WILLIS[0] + outerWest[0], -3760, 0.001, "west pilot edge");
+assert.deepEqual(nearbyNeighborhoods(0, 0), []);
+assert.deepEqual(nearbyNeighborhoods(-1370, 500).map(({ id }) => id), ["west-loop"]);
+assert.deepEqual(nearbyNeighborhoods(100, 1570).map(({ id }) => id), ["near-south-side"]);
+
+const { default: neighborhoods } = await import("../content/atlas-neighborhoods.json", { with: { type: "json" } });
+const usedBounds = [[-1380, 1460, -1470, 1580]];
+function seamStreets(mesh, offset, edge) {
+  const crossing = new Set();
+  for (let i = 0; i < mesh.length; i += 32) {
+    if (mesh.readFloatLE(i + 24) === 23 && mesh.readFloatLE(i + offset) === edge) {
+      crossing.add(mesh.readFloatLE(i + 8 - offset));
+    }
+  }
+  return [...crossing];
+}
+for (const { id, bounds: [west, east, north, south] } of neighborhoods) {
+  assert.ok(usedBounds.every(([w, e, n, s]) => east <= w || west >= e || south <= n || north >= s), `${id} bounds overlap`);
+  usedBounds.push([west, east, north, south]);
+  const compressed = readFileSync(new URL(`../public/atlas-river/${id}.bin.gz`, import.meta.url));
+  assert.ok(compressed.length < 180_000, `${id} compressed budget`);
+  const bytes = gunzipSync(compressed);
+  assert.ok(bytes.length % triangleBytes === 0 && bytes.length <= 8_000 * triangleBytes);
+  const materials = new Set();
+  for (let offset = 0; offset < bytes.length; offset += 32) {
+    const [x, y, z, nx, ny, nz, material, seed] = Array.from({ length: 8 }, (_, i) => bytes.readFloatLE(offset + i * 4));
+    assert.ok([x, y, z, nx, ny, nz, material, seed].every(Number.isFinite));
+    assert.ok(x >= west && x <= east && z >= north && z <= south, `${id} geometry crosses the cutline`);
+    near(Math.hypot(nx, ny, nz), 1, 0.001, "pilot mesh normal");
+    materials.add(material);
+  }
+  for (const material of [0, 8, 23]) assert.ok(materials.has(material), `${id} includes roofs, land, and streets`);
+  const [axis, edge] = id === "west-loop" ? [0, east] : [8, north];
+  const pilotStreets = seamStreets(bytes, axis, edge);
+  const downtownStreets = seamStreets(mesh, axis, edge);
+  const matches = downtownStreets.filter((point) => pilotStreets.some((other) => Math.abs(other - point) <= 5));
+  assert.ok(matches.length >= 2 && Math.max(...matches) - Math.min(...matches) > 75,
+    `${id} continues at least two downtown streets across the cutline`);
+  console.log(`${id}: ${compressed.length} compressed bytes, ${bytes.length / triangleBytes} triangles`);
+}
 assert.equal(riverEntryZoom(0), .76);
 assert.ok(riverEntryZoom(475) > .76 && riverEntryZoom(475) < 1);
 assert.equal(riverEntryZoom(950), 1);

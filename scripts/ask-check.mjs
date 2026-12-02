@@ -53,6 +53,9 @@ const SHOULD_MATCH = [
   ["tell me about metaglasses", "project:metaglasses"],
   ["what did you build at the hackathon", "example:What did you build at the hackathon?"],
   ["where did you go to school", "example:What did you study in school?"],
+  ["what did you build at John Deere", "fact:John Deere"],
+  ["tell me about Esync Technologies", "fact:Esync Technologies"],
+  ["what is your tech stack", "fact:Skills"],
 ];
 
 /**

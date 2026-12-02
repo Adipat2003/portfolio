@@ -1,0 +1,149 @@
+#view-dispatch .dispatch-section {
+  padding-block: clamp(36px, 5vw, 64px);
+}
+
+#view-dispatch .dispatch-section + .dispatch-section,
+#view-dispatch .dispatch-profile {
+  border-top: 1px solid var(--rule);
+}
+
+#view-dispatch .dispatch-section h2 {
+  font-size: clamp(30px, 4vw, 44px);
+  line-height: 1.12;
+  margin-bottom: 26px;
+  scroll-margin-block-start: calc(var(--bar-h, 92px) + 12px);
+}
+
+#view-dispatch .dispatch-section h3 {
+  font-size: clamp(20px, 2.4vw, 25px);
+  line-height: 1.22;
+}
+
+.dispatch-featured,
+.dispatch-profile {
+  display: grid;
+  gap: 24px;
+}
+
+.dispatch-featured {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dispatch-featured article {
+  border-top: 3px solid var(--accent);
+  padding-top: 18px;
+}
+
+.dispatch-featured a {
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.dispatch-featured p,
+.dispatch-education p {
+  margin-top: 8px;
+  color: var(--ink-soft);
+}
+
+.dispatch-experience article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 12px 32px;
+  border-top: 1px solid var(--rule);
+  padding-block: 20px;
+}
+
+.dispatch-experience ul,
+.dispatch-education ul {
+  margin: 0;
+  padding-inline-start: 20px;
+  color: var(--ink-soft);
+}
+
+.dispatch-experience li + li {
+  margin-top: 8px;
+}
+
+.dispatch-period {
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+.dispatch-profile {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  column-gap: clamp(24px, 6vw, 72px);
+}
+
+#view-dispatch .dispatch-profile .dispatch-education {
+  border-top: 0;
+}
+
+.dispatch-education ul {
+  margin-top: 14px;
+}
+
+.dispatch-skills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  margin: 0;
+}
+
+.dispatch-skills dt {
+  font-weight: 650;
+}
+
+.dispatch-skills dd {
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 700px) {
+  .dispatch-featured,
+  .dispatch-experience article,
+  .dispatch-profile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dispatch-profile {
+    gap: 0;
+  }
+
+  #view-dispatch .dispatch-profile .dispatch-education {
+    border-top: 1px solid var(--rule);
+  }
+}
+
+@media (max-width: 420px) {
+  .dispatch-skills {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.dispatch-impact {
+  border-top: 1px solid var(--rule);
+}
+
+.dispatch-impact summary {
+  width: fit-content;
+  min-height: 44px;
+  padding-block: 10px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.dispatch-impact ul {
+  margin: 6px 0 0;
+  padding-inline-start: 20px;
+  color: var(--ink-soft);
+}
+
+.dispatch-impact li + li {
+  margin-top: 10px;
+}
+
+.dispatch-impact small {
+  display: block;
+}

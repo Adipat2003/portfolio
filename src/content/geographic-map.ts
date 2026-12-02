@@ -39,6 +39,15 @@ export function placeSource(items: { id: string; point: Point }[], projection: R
 	};
 }
 
+export function numpadArrow(code: string) {
+	switch (code) {
+		case "Numpad4": return "ArrowLeft";
+		case "Numpad6": return "ArrowRight";
+		case "Numpad8": return "ArrowUp";
+		case "Numpad2": return "ArrowDown";
+	}
+}
+
 export function modeCamera(mode: MapMode, reducedMotion: boolean) {
 	return { pitch: mode === "3d" ? 55 : 0, bearing: 0, duration: reducedMotion ? 0 : 420 };
 }

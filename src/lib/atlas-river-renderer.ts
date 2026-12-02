@@ -1,3 +1,5 @@
+import neighborhoods from "../../content/atlas-neighborhoods.json" with { type: "json" };
+import { riverLandmarks } from "../content/river-landmarks";
 import type { OrbitView } from "@/content/willis-tower";
 import type { getRiverEnvironment } from "./atlas-river-environment";
 
@@ -8,8 +10,16 @@ export type RiverPan = readonly [east: number, south: number];
 export type RiverGuide = { point: RiverPan; progress: number; orbitOrigin?: OrbitView };
 export const RIVER_CENTER: RiverPan = [0, 0];
 
-export const RIVER_WILLIS = [-282.44, 234, 657.10] as const;
-export const RIVER_MARINA = [305.9, 85, -364.6] as const;
+export const RIVER_WILLIS = riverLandmarks.willis.target;
+export const RIVER_MARINA = riverLandmarks.marina.target;
+const downtownFocusBounds = [-1380, 1350, -1360, 1580];
+const neighborhoodFocusBounds = neighborhoods.map(({ id, bounds: [west, east, north, south] }) =>
+	id === "west-loop" ? [west + 110, east, north + 110, south - 110] : [west + 110, east - 110, north, south - 110]);
+
+export function nearbyNeighborhoods(x: number, z: number) {
+	return neighborhoods.filter(({ bounds: [west, east, north, south] }) =>
+		x >= west - 325 && x <= east + 325 && z >= north - 325 && z <= south + 325);
+}
 
 export function riverCamera(view: OrbitView, target: Vec, aspect: number, pan: RiverPan = RIVER_CENTER, guide?: RiverGuide) {
 	const willis = target === RIVER_WILLIS;
@@ -47,18 +57,26 @@ export function riverCamera(view: OrbitView, target: Vec, aspect: number, pan: R
 			.5 - .5 * (x * up[0] + y * up[1] + z * up[2]) / (focal[1] * depth),
 		];
 	};
-	return { eye, right, up, back, focal, shift, project, depthOf, distance, focusX, focusZ };
+	return { eye, right, up, back, focal, shift, project, depthOf, distance, focusX, focusZ, panWeight };
 }
 
 export function moveRiverPan(view: OrbitView, target: Vec, pan: RiverPan, rightMetres: number, forwardMetres: number, guide?: RiverGuide): RiverPan {
 	const { right, focusX, focusZ } = riverCamera(view, target, 1, RIVER_CENTER, guide);
 	const x = focusX + pan[0] + right[0] * rightMetres + right[2] * forwardMetres;
 	const z = focusZ + pan[1] + right[2] * rightMetres - right[0] * forwardMetres;
-	// Keep the focus inside the bundled downtown geometry.
-	return [
-		Math.min(1350, Math.max(-1270, x)) - focusX,
-		Math.min(1470, Math.max(-1360, z)) - focusZ,
-	];
+	// Project drags onto the nearest covered rectangle around the pilot's two seams.
+	let nearest = Infinity;
+	let result = pan;
+	for (const [west, east, north, south] of [downtownFocusBounds, ...neighborhoodFocusBounds]) {
+		const px = Math.min(east, Math.max(west, x));
+		const pz = Math.min(south, Math.max(north, z));
+		const distance = (px - x) ** 2 + (pz - z) ** 2;
+		if (distance < nearest) {
+			nearest = distance;
+			result = [px - focusX, pz - focusZ];
+		}
+	}
+	return result;
 }
 
 export function riverEntryZoom(elapsed: number): number {
@@ -593,6 +611,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	gl.bufferData(gl.ARRAY_BUFFER, mesh.byteLength + landmarks.byteLength, gl.STATIC_DRAW);
 	gl.bufferSubData(gl.ARRAY_BUFFER, 0, mesh);
 	gl.bufferSubData(gl.ARRAY_BUFFER, mesh.byteLength, landmarks);
+	const details = new Map<string, { id: string; buffer: WebGLBuffer; count: number }>();
 	const birds = gl.createBuffer();
 	const flock = new Float32Array(gulls.length * 12 * 8);
 	const screen = gl.createBuffer();
@@ -625,7 +644,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shadowDepth);
 	let lastSun = "";
 
-	function draw(view: OrbitView, target: Vec, env: RiverEnvironment, palette: string[], time: number, snow: number, pan: RiverPan, guide?: RiverGuide) {
+	function draw(view: OrbitView, target: Vec, env: RiverEnvironment, palette: string[], time: number, snow: number, pan: RiverPan, guide?: RiverGuide, showDetails = false) {
 		const cssWidth = Math.max(1, canvas.clientWidth), cssHeight = Math.max(1, canvas.clientHeight);
 		const pixelRatio = Math.min(devicePixelRatio || 1, 2, 2560 / cssWidth, Math.sqrt(3_200_000 / (cssWidth * cssHeight)));
 		const width = Math.max(1, Math.round(cssWidth * pixelRatio));
@@ -660,7 +679,11 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 		const lightRight: Vec = lateral > .001 ? [south / lateral, 0, -east / lateral] : [1, 0, 0];
 		const lightUp: Vec = [up * lightRight[2], lateral, -up * lightRight[0]];
 		const count = (mesh.length + landmarks.length) / 8;
-		const sunKey = env.sun.direction.join(",") + env.foliage.cover;
+		const visibleDetails = showDetails && details.size
+			? nearbyNeighborhoods(camera.focusX + pan[0] * camera.panWeight, camera.focusZ + pan[1] * camera.panWeight)
+				.map(({ id }) => details.get(id)).filter((detail) => detail !== undefined)
+			: [];
+		const sunKey = env.sun.direction.join(",") + env.foliage.cover + visibleDetails.map(({ id }) => ":" + id).join("");
 		if (up > .04 && sunKey !== lastSun) {
 			gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo);
 			gl.viewport(0, 0, 1024, 1024);
@@ -676,6 +699,12 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			const position = shadowPass.attribute("aPosition", 3, 32, 0);
 			const style = shadowPass.attribute("aStyle", 2, 32, 24);
 			gl.drawArrays(gl.TRIANGLES, 0, count);
+			for (const detail of visibleDetails) {
+				gl.bindBuffer(gl.ARRAY_BUFFER, detail.buffer);
+				shadowPass.attribute("aPosition", 3, 32, 0);
+				shadowPass.attribute("aStyle", 2, 32, 24);
+				gl.drawArrays(gl.TRIANGLES, 0, detail.count);
+			}
 			gl.disableVertexAttribArray(position);
 			gl.disableVertexAttribArray(style);
 			lastSun = sunKey;
@@ -740,6 +769,13 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 				world.attribute("aStyle", 2, 32, 24),
 			];
 			gl.drawArrays(gl.TRIANGLES, 0, count);
+			for (const detail of visibleDetails) {
+				gl.bindBuffer(gl.ARRAY_BUFFER, detail.buffer);
+				world.attribute("aPosition", 3, 32, 0);
+				world.attribute("aNormal", 3, 32, 12);
+				world.attribute("aStyle", 2, 32, 24);
+				gl.drawArrays(gl.TRIANGLES, 0, detail.count);
+			}
 			if (!isReflection && env.daylight > .9 && cloud < .24 && !precip && weatherVisibility > 8) {
 				writeGulls(flock, time);
 				gl.bindBuffer(gl.ARRAY_BUFFER, birds);
@@ -777,7 +813,15 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 
 	return {
 		draw,
+		addDetail(id: string, mesh: Float32Array) {
+			const buffer = gl.createBuffer();
+			if (!buffer) return;
+			gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+			gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
+			details.set(id, { id, buffer, count: mesh.length / 8 });
+		},
 		dispose() {
+			for (const { buffer } of details.values()) gl.deleteBuffer(buffer);
 			gl.deleteProgram(skyPass.program);
 			gl.deleteProgram(world.program);
 			gl.deleteProgram(weatherPass.program);

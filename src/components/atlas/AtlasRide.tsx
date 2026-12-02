@@ -1,5 +1,7 @@
 "use client";
 
+import type { RiverLandmark } from "@/content/river-landmarks";
+
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import AtlasMap from "@/components/atlas/AtlasMap";
 import AtlasScene from "@/components/atlas/AtlasScene";
@@ -178,7 +180,10 @@ function RideCard({ stop, landmark, guided }: {
 	);
 }
 
-export default function AtlasRide() {
+export default function AtlasRide({ destination, onCitywide }: {
+	destination?: { key: RiverLandmark | null };
+	onCitywide: (key: RiverLandmark | null) => void;
+}) {
 	const rideRef = useRef<HTMLDivElement>(null);
 	const stageRef = useRef<HTMLDivElement>(null);
 	const stripRef = useRef<HTMLDivElement>(null);
@@ -189,14 +194,15 @@ export default function AtlasRide() {
 	const wakeScene = useRef<(() => void) | null>(null);
 	const interruptSnap = useRef<(() => void) | null>(null);
 	const directJump = useRef(false);
+	const returningDowntown = useRef(false);
 
 	const [phase, setPhase] = useState(0);
 	const [entryOpen, setEntryOpen] = useState(() =>
 		typeof window !== "undefined" && !["#map", "#atlas-ride"].includes(window.location.hash));
 	const entryRef = useRef(entryOpen);
 	const [entryVisited, setEntryVisited] = useState(entryOpen);
-	const [exploring, setExploring] = useState(false);
-	const exploringRef = useRef(false);
+	const [exploring, setExploring] = useState(entryOpen);
+	const exploringRef = useRef(entryOpen);
 	const resumeStop = useRef<number | null>(null);
 	const [guideProgress, setGuideProgress] = useState(0);
 	const [stageVisible, setStageVisible] = useState(true);
@@ -245,10 +251,18 @@ export default function AtlasRide() {
 		projectFocus.current = null;
 		setLandmark(null);
 		entryRef.current = true;
-		setExplore(false);
+		setExplore(true);
 		setEntryVisited(true);
 		setEntryOpen(true);
 	}
+
+	useEffect(() => {
+		if (!destination) return;
+		returningDowntown.current = true;
+		openCity();
+		window.scrollTo({ top: 0, behavior: "instant" });
+		requestAnimationFrame(() => stageRef.current?.querySelector<HTMLElement>(".riverfront-canvas")?.focus({ preventScroll: true }));
+	}, [destination]);
 
 	function openProjects() {
 		projectFocus.current = lastProject.current;
@@ -525,7 +539,9 @@ export default function AtlasRide() {
 		const onScroll = () => {
 			const before = lastScrollY;
 			lastScrollY = window.scrollY;
-			if (before !== lastScrollY && exploringRef.current) {
+			const handoff = returningDowntown.current && lastScrollY <= 1;
+			returningDowntown.current = false;
+			if (before !== lastScrollY && exploringRef.current && !handoff) {
 				const extent = layout ??= measure();
 				const stop = resumeStop.current;
 				setExplore(false);
@@ -795,7 +811,7 @@ export default function AtlasRide() {
 					{entryVisited ? (
 						<WillisRiverfront key="city" orbit={cityOrbit} active={entryOpen && stageVisible} entry close={openProjects}
 							guided={guided} guideProgress={guideProgress} guideStop={guideStop}
-							explore={exploreCity} resume={resumeRide} skip={skipRide} onStation={selectGuidedStop} stationDetails={stationDetails}
+							returnLandmark={destination} explore={exploreCity} resume={resumeRide} skip={(key) => { skipRide(); onCitywide(key); }} onStation={selectGuidedStop} stationDetails={stationDetails}
 							onFallback={dismissEntry}
 							showSimple={() => { simpleFocus.current = true; dismissEntry(); }}>
 							{guided && phase > 0 ? (

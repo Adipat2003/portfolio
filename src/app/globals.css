@@ -686,7 +686,7 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
 .sprite-window{fill:#7896a5}
 .sprite-coupler{fill:none;stroke:#425f70;stroke-width:.8}
 .sprite-roof{stroke-width:2}
-.rail-topbar button,.rail-topbar select,.rail-topbar input,.rail-back,.rail-view-switch,.rail-zoom,.rail-mode-switch,.rail-network .rail-north{
+.rail-topbar button,.rail-topbar select,.rail-topbar input,.rail-back,.rail-view-switch,.rail-zoom,.rail-mode-switch,.rail-network :is(.rail-north,.rail-reset-view,.rail-orientation button){
   background:var(--paper);color:var(--ink);border-color:var(--rule);border-radius:8px;box-shadow:0 4px 16px #050c1426
 }
 .rail-topbar .rail-search-results button{box-shadow:none;border-color:transparent}
@@ -761,6 +761,9 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
 .geographic-selected-label{position:absolute;z-index:1;pointer-events:none;white-space:nowrap;translate:14px -28px;max-width:calc(100% - 28px);font:600 12px/1.5 var(--sans);color:#ffe0a6;text-shadow:0 1px 3px #101c29,1px 0 #101c29,-1px 0 #101c29,0 -1px #101c29}
 .rail-map-pane[data-renderer="vector"]:after{display:none}
 .rail-dimension-tools{position:absolute;z-index:2;right:24px;top:calc(var(--bar-h,64px) + 86px);display:flex;align-items:flex-start;gap:8px}
+.rail-view-reset{display:grid;gap:3px}
+.rail-orientation{display:grid;grid-template-columns:repeat(2,44px);gap:3px}
+.rail-network :is(.rail-orientation button,.rail-reset-view){min-width:44px;padding:3px;font-size:17px}
 .rail-mode-switch{display:flex;padding:3px;gap:2px;border:1px solid var(--rule)}
 .rail-network .rail-mode-switch button{min-width:44px;padding:8px;border-color:transparent;border-radius:6px;background:none;color:var(--ink);font-size:13px}
 .rail-network .rail-mode-switch button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
@@ -771,7 +774,7 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
 .rail-station-browser button{display:block;width:100%;text-align:left;background:none;margin:4px 0}
 .rail-network :is(button,input,select,summary,a):focus-visible{outline:2px solid #efcb87;outline-offset:3px}
 .rail-network :is(.rail-topbar,.rail-dimension-tools,.rail-map-tools) :is(button,input,select,a):focus-visible{outline-color:var(--accent)}
-.geographic-map .maplibregl-canvas:focus-visible{outline:2px solid #efcb87;outline-offset:-3px}
+.rail-map-svg:focus-visible,.geographic-map .maplibregl-canvas:focus-visible{outline:2px solid #efcb87;outline-offset:-3px}
 .geographic-map .maplibregl-cooperative-gesture-screen{background:#14242ed9;color:#f1eee5;font:13px/1.5 var(--sans)}
 @media(max-width:760px){
  .rail-dimension-tools{right:14px;top:calc(var(--bar-h,64px) + 138px);gap:6px}
@@ -933,7 +936,7 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
 .riverfront-project-card .chi-card{max-width:none}
 .riverfront-project-card.terminal-overlay{max-height:none;overflow:visible}
 .riverfront-interaction{position:absolute;inset:0;touch-action:none;user-select:none;cursor:grab}
-.riverfront-interaction[data-entry="true"],.riverfront-interaction[data-entry="true"] .riverfront-canvas{touch-action:pan-y}
+.riverfront-interaction[data-guided="true"],.riverfront-interaction[data-guided="true"] .riverfront-canvas{touch-action:pan-y}
 .riverfront-interaction:active{cursor:grabbing}
 .riverfront-ride-train{pointer-events:none}
 .riverfront-ride-train [data-train-anchor] circle{fill:#ffd890;stroke:#101620;stroke-width:1.6}
@@ -1029,4 +1032,17 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
 @media(max-height:500px){
   .willis-riverfront[data-entry="true"] .willis-details{width:min(320px,48%);padding:8px 12px}
   .riverfront-popover{max-height:calc(100dvh - var(--map-tools-top) - 78px)}
+}
+
+.river-landmark-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  color: #fff;
+  background: #182431;
+  border: 1px solid #efcb87;
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: .8rem;
+  white-space: nowrap;
 }

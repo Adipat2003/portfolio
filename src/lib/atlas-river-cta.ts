@@ -20,6 +20,10 @@ const east = 1460;
 const north = -1470;
 const south = 1580;
 
+export function coordinateFromRiver(x: number, z: number): [number, number] {
+  return [ORIGIN_LON + x / (radians * eastScale), ORIGIN_LAT - z / (radians * northScale)];
+}
+
 function toRiverPoint(lon: number, lat: number): RiverPoint {
   // This local linearization is suitable for the few kilometres in the mesh.
   return [(lon - ORIGIN_LON) * radians * eastScale, (ORIGIN_LAT - lat) * radians * northScale];

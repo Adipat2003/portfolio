@@ -1,11 +1,12 @@
 import PublicPlaces from "./chicago/PublicPlaces";
-import { site, publishedProjects } from "@/content/load";
+import { site, featuredProjects, publishedProjects } from "@/content/load";
 import FilterBar from "./FilterBar";
 import AskBox from "./AskBox";
 import ChicagoSpots from "./chicago/ChicagoSpots";
 import RotatingEvents from "./chicago/RotatingEvents";
 import LandmarksList from "./chicago/LandmarksList";
 import BiteRadar from "./chicago/BiteRadar";
+import "./dispatch.css";
 
 export default function DispatchFacade() {
   return (
@@ -22,54 +23,95 @@ export default function DispatchFacade() {
             <h1>{site.tagline}</h1>
             <p className="lede">{site.intro}</p>
             <div className="hero-actions">
-              <a className="hero-action-primary" href="#f1-work">Browse selected work</a>
+              <a className="hero-action-primary" href="#f1-featured">Browse selected work</a>
               {site.contact?.github ? (
                 <a className="hero-action-secondary" href={site.contact.github}>GitHub profile</a>
               ) : null}
             </div>
-            {site.academics_line ? <p className="hero-credential">{site.academics_line}</p> : null}
           </div>
         </div>
       </header>
 
-      <section aria-labelledby="f1-work">
+      <section className="dispatch-section" aria-labelledby="f1-featured">
         <div className="wrap">
-          <div className="sec-head">
-            <div>
-              <span className="kicker">Selected work</span>
-              <h2 id="f1-work">Projects and what changed</h2>
-            </div>
+          <h2 id="f1-featured">Selected work</h2>
+          <div className="dispatch-featured">
+            {featuredProjects.map((project) => (
+              <article key={project.slug}>
+                <h3><a href={`/portfolio/projects/${project.slug}/`}>{project.title}</a></h3>
+                <p>{project.summary}</p>
+              </article>
+            ))}
           </div>
+        </div>
+      </section>
+
+      <section className="dispatch-section" aria-labelledby="f1-experience">
+        <div className="wrap">
+          <h2 id="f1-experience">Experience</h2>
+          <div className="dispatch-experience">
+            {site.experience.map((job) => (
+              <article key={job.employer}>
+                <div>
+                  <h3>{job.employer}</h3>
+                  <p>{job.role}</p>
+                  <p className="dispatch-period">{job.period}</p>
+                </div>
+                <ul>
+                  {job.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}
+                </ul>
+              </article>
+            ))}
+          </div>
+          <details className="dispatch-impact">
+            <summary>Reported project figures</summary>
+            <ul>
+              {site.impact.map((figure) => (
+                <li key={figure.label}>
+                  <strong>{figure.value}</strong> {figure.label} ({figure.kind})
+                  <small>{figure.source}</small>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </div>
+      </section>
+
+      <section className="dispatch-section" aria-labelledby="f1-work">
+        <div className="wrap">
+          <h2 id="f1-work">Project index</h2>
           <FilterBar projects={publishedProjects} />
         </div>
       </section>
 
-      {site.about ? (
-        <section aria-labelledby="f1-about">
-          <div className="wrap">
-            <div className="sec-head">
-              <div>
-                <span className="kicker">About</span>
-                <h2 id="f1-about">The short version</h2>
+      <div className="wrap dispatch-profile">
+        <section className="dispatch-section" aria-labelledby="f1-skills">
+          <h2 id="f1-skills">Skills</h2>
+          <dl className="dispatch-skills">
+            {site.skills.map(({ label, tools }) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{tools.join(", ")}</dd>
               </div>
-            </div>
-            <div className="card">
-              <p>{site.about}</p>
-              {site.contact?.github ? (
-                <p className="role">
-                  <b>GitHub:</b>{" "}
-                  <a href={site.contact.github}>{site.contact.github.replace("https://", "")}</a>
-                </p>
-              ) : null}
-            </div>
-          </div>
+            ))}
+          </dl>
         </section>
-      ) : null}
+
+        <section className="dispatch-section dispatch-education" aria-labelledby="f1-education">
+          <h2 id="f1-education">Education</h2>
+          <h3>{site.education.school}</h3>
+          <p>{site.education.degree}, {site.education.minor}</p>
+          <p className="dispatch-period">{site.education.graduation}</p>
+          <ul>
+            {site.education.honors.map((honor) => <li key={honor}>{honor}</li>)}
+          </ul>
+        </section>
+      </div>
 
       <ChicagoSpots
         id="f1-chicago"
         kicker="Aditya in Chicago"
-        heading="Places that are his, in his own city"
+        heading="Places I return to"
       />
 
       <BiteRadar id="f1-bites" />
@@ -83,12 +125,12 @@ export default function DispatchFacade() {
       <AskBox
         examples={site.ask_examples}
         headingId="f1-ask"
-        heading="Questions get sourced answers"
+        heading="Ask about my work"
       />
 
       <hr className="flag-rule" aria-hidden="true" />
       <footer className="wrap site-foot">
-        <span>{site.facades.dispatch.description}</span>
+        <span>{site.owner} &middot; {site.location}</span>
         <span>
           Machine-readable content: <a href="/portfolio/api/portfolio.json">portfolio.json</a>
         </span>

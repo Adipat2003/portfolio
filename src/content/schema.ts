@@ -36,8 +36,27 @@ export const siteSchema = z.object({
   location: z.string(),
   tagline: z.string(),
   intro: z.string(),
-  academics_line: z.string().optional(),
   about: z.string().optional(),
+  featured_projects: z.tuple([z.string(), z.string(), z.string()]),
+  experience: z.array(z.object({
+    employer: z.string(),
+    role: z.string(),
+    period: z.string(),
+    highlights: z.array(z.string()).nonempty(),
+    source: z.string(),
+  })).nonempty(),
+  skills: z.array(z.object({
+    label: z.string(),
+    tools: z.array(z.string()).nonempty(),
+  })).nonempty(),
+  education: z.object({
+    school: z.string(),
+    degree: z.string(),
+    minor: z.string(),
+    graduation: z.string(),
+    honors: z.array(z.string()),
+    source: z.string(),
+  }),
   contact: z.object({ github: z.string().url() }).partial().optional(),
   facades: z.object({
     dispatch: z.object({ name: z.string(), description: z.string() }),

@@ -14,10 +14,10 @@ The site presents the same content through two facades. Both are first-class; th
 toggle lives in the page chrome and is deep-linkable (`#atlas` opens the world
 facade directly).
 
-**Facade 1: The Dispatch.** A classic scroll: hero, impact strip, selected work,
-ask. This is the default view and the primary surface for people who want to
-read and for agents that index text. Everything essential lives here with
-landmarks, headings, and stable URLs.
+**Facade 1: The Dispatch.** The default view opens with the introduction and
+three selected projects, followed by experience, a searchable project index,
+skills, education, Chicago, and the portfolio guide. Everything essential is
+available through headings and stable URLs.
 
 **Facade 2: The Atlas.** The explorable Chicago world: authored skyline, river,
 elevated lines as routes, and projects as stations. Progressive enhancement
@@ -34,7 +34,7 @@ peer.
 
 ```text
 content/     the content model (single source of truth)
-  site.json      owner, hero copy, impact figures with hedging, ask examples
+  site.json      introduction, featured slugs, experience, skills, education, impact, and guide examples
   projects.json  sanitized project records; build refuses unsafe ones
   atlas.json     Atlas geometry: landmarks, routes, stations, river, lights
   seasons.json   season boundaries and palettes
@@ -102,23 +102,39 @@ Figures follow their source hedging. The $4-10M figure is labeled a projection;
 hours-saved and report counts are labeled per their source. Nothing gets
 upgraded from "projected" to "achieved" in the UI copy.
 
+### Add a project to the Dispatch
+
+1. Add one record to `content/projects.json` with a unique lowercase slug and
+   the same fields as the other records. Use reviewed public wording. Keep
+   source labels descriptive and retain the kind on every figure. Set
+   `public_safe` to `true` after review. The required `line` value (`red` or
+   `blue`) supplies the portfolio's accent and works without a station.
+2. Leave `content/atlas.json` alone for a Dispatch-only project. The published
+   record automatically appears in the project index, at
+   `/portfolio/projects/<slug>/`, and in the guide. To feature it, replace one
+   slug in `content/site.json` under `featured_projects`.
+3. Run `python3 scripts/build.py` to refresh the rollback pages, discovery
+   files, and `api/portfolio.json`. Run the checks above and use the browser
+   smoke suite to find the project by title and open its detail page.
+
 ## Artwork pipeline
 
 Custom art, not stock imagery and not generated imagery.
 
-The first Atlas screen opens on the Chicago River. Start ride or scroll to guide
-the camera above the Loop subway. The route goes south on the Blue Line from
+The Atlas opens in Explore on the Chicago River. Start ride begins the guided
+camera tour above the Loop subway. The route goes south on the Blue Line from
 Clark/Lake through Washington and Monroe to Jackson, transfers between the two
 Jackson stations, then runs north on the Red Line through Monroe to Lake.
 Each of the seven stations opens a project card. A two-car train marks the
-rider's position, with a walking marker at the Jackson transfer. Drag the city
-with a mouse or use two fingers on touch to pan and zoom. A one-finger vertical
-swipe continues the ride. Resume ride returns to the selected tour stop or the
-position where the ride paused. Simple view opens the illustrated Atlas. The
-CTA subway toggle adds other downtown stops. [CTA Blue Line](https://www.transitchicago.com/blueline/)
+rider's position, with a walking marker at the Jackson transfer. In Explore,
+drag to pan, use the wheel or pinch to zoom, or switch to Orbit in Map view.
+Map view also offers landmark focus, tilt and reset. The guided camera follows
+page scrolling. Resume ride returns to the selected tour stop or the position
+where the ride paused. Simple view opens the illustrated Atlas. The CTA subway
+toggle adds other downtown stops. [CTA Blue Line](https://www.transitchicago.com/blueline/)
 · [CTA Red Line](https://www.transitchicago.com/redline/)
 
-The 499 KB compressed city mesh comes from an editable downtown
+The downtown city mesh comes from an editable downtown
 gen-map preset B export of OpenStreetMap data. Rebuild it with
 `python3 scripts/atlas-river-mesh.py /path/to/gen-map-export.zip`. The geometry
 uses a level river and simplified land grade, with approximate bridge decks
@@ -128,6 +144,27 @@ use architectural references. [OpenStreetMap attribution](https://www.openstreet
 · [USCG Light List](https://www.navcen.uscg.gov/sites/default/files/pdf/lightLists/LightList_V5_2024.pdf)
 · [Skydeck architecture guide](https://theskydeck.com/wp-content/uploads/2020/03/The-Hows-Whats-and-Wows-of-Willis-Tower-A-Guide-For-Teachers.pdf)
 · [Bertrand Goldberg's Marina City archive](https://bertrandgoldberg.org/projects/marina-city/)
+
+Explore also includes a two-area 3D pilot west and south of downtown. West Loop
+and Near South Side load separately as you pan toward them. The guided ride
+uses the downtown mesh. The pilot uses simplified OpenStreetMap streets and
+building footprints, estimated building heights, and the same level land and
+water datum. Elevation rasters and raw source features are excluded. The two
+preset B inputs come from the 2026-11-30 Illinois OpenStreetMap snapshot.
+
+| Pilot area | Source archive | Packed size | Triangles |
+| --- | --- | ---: | ---: |
+| West Loop | `chicago-r07-c06.zip` | 101,234 bytes | 7,996 |
+| Near South Side | `chicago-r06-c07.zip` | 98,584 bytes | 7,999 |
+
+Rebuild the pilot with
+`python3 scripts/atlas-neighborhood-mesh.py /path/to/Chicago-3D-genmap /path/to/original-downtown-export.zip`.
+Pass `--check` to compare a fresh export with the checked-in assets. The
+importer places both source grids in the downtown frame, clips surface
+triangles to adjoining bounds, and reserves downtown building IDs before
+selecting new footprints. The two pilot tiles cover only their published
+rectangles. Street density and available building detail vary between areas.
+[OpenStreetMap attribution and ODbL terms](https://www.openstreetmap.org/copyright)
 
 The inline scene uses Chicago time for the sun and moon, seasonal foliage
 estimates, and the latest available station observation from Chicago
@@ -205,7 +242,10 @@ Project connections are editorial navigation, not work-location claims.
 The geographic map progressively enhances the bundled flat SVG with MapLibre
 and an OpenFreeMap vector style after map entry. A style or WebGL failure keeps
 the local reference map, routes, stations, food places and feed controls usable,
-shows an explicit fallback message, and disables the 3D control.
+shows an explicit fallback message, and disables the 3D control. The citywide
+map offers Chicago and Loop presets, pan and zoom, 3D rotation and tilt, and a
+reset to the citywide view. The Citywide map button carries a selected downtown
+landmark into the larger map. Use the back arrow to return downtown.
 
 ### Browser validation
 

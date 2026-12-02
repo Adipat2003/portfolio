@@ -46,6 +46,8 @@ const bounds=vector.boundsFromBox([37,-4,66,79],projection);
 assert.ok(bounds[0][0]<bounds[1][0] && bounds[0][1]<bounds[1][1],"fit bounds are southwest/northeast");
 assert.deepEqual(vector.modeCamera("2d",true),{pitch:0,bearing:0,duration:0});
 assert.equal(vector.modeCamera("3d",false).pitch,55);
+assert.deepEqual(["Numpad4", "Numpad6", "Numpad8", "Numpad2", "Digit4"].map(vector.numpadArrow),
+ ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", undefined]);
 assert.equal(vector.mapStyleURL("http://unsafe.example/style"),vector.DEFAULT_MAP_STYLE);
 assert.equal(vector.mapStyleURL("not a url"),vector.DEFAULT_MAP_STYLE);
 assert.equal(typeof vector.isRecoverableMapError,"function","resource errors need classification before teardown");
@@ -107,7 +109,8 @@ assert.deepEqual(placeSource.data.features[0].geometry.coordinates,vector.coordi
 const mapCopy=readFileSync(new URL("../src/components/atlas/CtaRailMap.tsx",import.meta.url),"utf8");
 assert.match(mapCopy,/building heights[^.]*approximations[^.]*defaults/i,"map info must disclose derived OpenMapTiles height uncertainty");
 assert.match(mapCopy,/const visibleFoodPlaces\s*=\s*useMemo\(\(\)\s*=>\s*foodPoints\.filter\([\s\S]*?\),\s*\[foodLayers\]\)/,"the vector map's clustered places must retain identity across search renders");
-assert.match(mapCopy,/places=\{visibleFoodPlaces\}/,"the vector map must receive stable clustered places");
+assert.match(mapCopy,/const mappedPlaces\s*=\s*useMemo\(\(\)\s*=>\s*\[\.\.\.visibleFoodPlaces, \.\.\.landmarkPoints\],\s*\[visibleFoodPlaces\]\)/,"combining food places and landmarks preserves identity");
+assert.match(mapCopy,/places=\{mappedPlaces\}/,"the vector map must receive stable clustered places");
 assert.doesNotMatch(mapCopy,/unknown heights are not extruded|accurate building heights/i);
 // Exercise the component's real load/error callbacks with a controlled renderer boundary.
 const componentSource=readFileSync(new URL("../src/components/atlas/GeographicMap.tsx",import.meta.url),"utf8");

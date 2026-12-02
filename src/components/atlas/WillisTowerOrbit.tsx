@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { projectWillisTower, WILLIS_BANDS, WILLIS_BAY, WILLIS_FLOOR, WILLIS_ORBIT_MAX_ZOOM } from "@/content/willis-tower";
+import { numpadArrow } from "@/content/geographic-map";
 import type { OrbitView } from "@/content/willis-tower";
 import type { WillisLighting } from "@/content/willis-lighting";
 import { WillisLightingNote } from "@/components/chicago/WillisLighting";
@@ -23,13 +24,14 @@ const glazing = Array.from({ length: 36 }, (_, cell) => {
 
 export type PanView = (right: number, forward: number) => void;
 
-export function orbitKeys(event: KeyboardEvent<Element>, adjust: TowerOrbit["adjust"], pan?: PanView) {
+export function orbitKeys(event: KeyboardEvent<Element>, adjust: TowerOrbit["adjust"], pan?: PanView, alternatePan?: PanView) {
 	if (event.altKey || event.ctrlKey || event.metaKey) return;
-	switch (event.key) {
-		case "ArrowLeft": pan ? pan(-50, 0) : adjust(-15, 0); break;
-		case "ArrowRight": pan ? pan(50, 0) : adjust(15, 0); break;
-		case "ArrowUp": pan ? pan(0, 50) : adjust(0, 10); break;
-		case "ArrowDown": pan ? pan(0, -50) : adjust(0, -10); break;
+	const move = event.shiftKey ? (pan ? undefined : alternatePan) : pan;
+	switch (numpadArrow(event.code) ?? event.key) {
+		case "ArrowLeft": move ? move(-50, 0) : adjust(-15, 0); break;
+		case "ArrowRight": move ? move(50, 0) : adjust(15, 0); break;
+		case "ArrowUp": move ? move(0, 50) : adjust(0, 10); break;
+		case "ArrowDown": move ? move(0, -50) : adjust(0, -10); break;
 		case "+": case "=": adjust(0, 0, 1.2); break;
 		case "-": adjust(0, 0, 1 / 1.2); break;
 		default: return;
@@ -179,10 +181,10 @@ export default function WillisTowerOrbit({ view, adjust, lighting, close }: Towe
 	);
 }
 
-export function TowerOrbitControls({ view, adjust, reset, lighting, showLighting = true, pan }: TowerOrbit & { showLighting?: boolean; pan?: PanView }) {
+export function TowerOrbitControls({ view, adjust, reset, lighting, showLighting = true, pan, alternatePan }: TowerOrbit & { showLighting?: boolean; pan?: PanView; alternatePan?: PanView }) {
 	return (
-		<div className="tower-orbit-tools" onKeyDown={(event) => orbitKeys(event, adjust, pan)}>
-			<p id="atlas-tower-orbit-help">{pan ? "Drag or use the arrow keys to pan." : "Drag or use the arrow keys to orbit."}</p>
+		<div className="tower-orbit-tools" onKeyDown={(event) => orbitKeys(event, adjust, pan, alternatePan)}>
+			<p id="atlas-tower-orbit-help">{pan ? "Arrow keys pan. Shift + arrows orbit." : alternatePan ? "Arrow keys orbit. Shift + arrows pan." : "Drag or use the arrow keys to orbit."}</p>
 			<div className="tower-orbit-controls" role="group" aria-label="Tower view controls">
 				<button type="button" aria-label={pan ? "Pan left" : "Rotate left"} onClick={() => pan ? pan(-80, 0) : adjust(-30, 0)}>←</button>
 				<button type="button" aria-label={pan ? "Pan right" : "Rotate right"} onClick={() => pan ? pan(80, 0) : adjust(30, 0)}>→</button>
