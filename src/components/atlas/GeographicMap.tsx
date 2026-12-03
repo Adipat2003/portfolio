@@ -2,14 +2,16 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { Map as NativeMap, GeoJSONSource, MapMouseEvent } from "maplibre-gl";
+import type { Map as NativeMap, GeoJSONSource, MapMouseEvent, Tile } from "maplibre-gl";
 import type { FeatureCollection, Point as GeoPoint } from "geojson";
 import type { Point, RailNetwork } from "@/content/cta-geometry";
-import { boundsFromBox, buildingLayer, coordinateFromPoint, isRecoverableMapError, mapStyleURL, modeCamera, networkGeoJSON, normalizeStyleResources, numpadArrow, placeSource, type MapBox, type MapMode } from "@/content/geographic-map";
+import { BASE_BUILDING_LAYER_ID, CITY_BUILDING_LAYER_ID, CITY_BUILDING_SOURCE_ID, boundsFromBox, buildingLayer, cityBuildingLayer, cityBuildingSource, coordinateFromPoint, isRecoverableMapError, mapStyleURL, modeCamera, networkGeoJSON, normalizeStyleResources, numpadArrow, placeSource, type MapBox, type MapMode } from "@/content/geographic-map";
 import { drawTrainSprite, spriteBearing, spriteImageName, spriteImageSize, spriteTint, TRAIN_SPRITE_PIXEL_RATIO } from "@/content/train-sprite";
 
+export type GeographicCamera = { center: Point; zoom: number; bearing: number; pitch?: number };
 export type GeographicMapHandle = {
 	fit: (box: MapBox, animate: boolean, reset?: boolean) => void;
+	setCamera: (pose: GeographicCamera, animate?: boolean) => void;
 	zoom: (delta: number, animate: boolean) => void;
 	orient: (bearing: number | null, pitch: number, animate: boolean) => void;
 };
@@ -22,6 +24,11 @@ type Props = {
 };
 
 const emptyPoints: FeatureCollection<GeoPoint> = { type: "FeatureCollection", features: [] };
+const noPadding = { top: 0, bottom: 0, left: 0, right: 0 };
+
+function poseOptions(pose: GeographicCamera, mode: MapMode) {
+	return { ...pose, bearing: mode === "3d" ? pose.bearing : 0, pitch: mode === "3d" ? pose.pitch ?? 55 : 0 };
+}
 
 function cameraPadding(host: HTMLDivElement | null) {
 	const padding = { top: 36, bottom: 36, left: 36, right: 36 };
@@ -38,11 +45,14 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 	const host = useRef<HTMLDivElement>(null);
 	const map = useRef<NativeMap | null>(null);
 	const fitFrame = useRef(0);
+	const failedCityTiles = useRef(new Map<string, { x: number; y: number; z: number }>());
+	const pendingCamera = useRef<GeographicCamera | null>(null);
+	const cameraMode = useRef<MapMode | null>(null);
 	const latest = useRef(props);
 	latest.current = props;
 	const [state, setState] = useState<"loading" | "ready" | "unavailable">("loading");
 	const [attempt, setAttempt] = useState(0);
-	const [resourceError, setResourceError] = useState(false);
+	const [resourceError, setResourceError] = useState<"map" | "buildings" | null>(null);
 	const ready = state === "ready";
 	const [label, setLabel] = useState<{ x: number; y: number; name: string } | null>(null);
 	const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -51,6 +61,7 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 		fit(box, animate, reset = false) {
 			const engine = map.current;
 			if (!engine || !ready) return;
+			pendingCamera.current = null;
 			cancelAnimationFrame(fitFrame.current);
 			// Measure the newly committed detail panel, not the panel from the previous selection.
 			fitFrame.current = requestAnimationFrame(() => {
@@ -60,6 +71,18 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 					pitch: reset ? modeCamera(latest.current.mode, true).pitch : engine.getPitch(),
 					bearing: reset ? 0 : engine.getBearing(),
 				});
+			});
+		},
+		setCamera(pose, animate = false) {
+			pendingCamera.current = pose;
+			const engine = map.current;
+			if (!engine || !ready) return;
+			cancelAnimationFrame(fitFrame.current);
+			fitFrame.current = requestAnimationFrame(() => {
+				if (map.current !== engine) return;
+				cameraMode.current = latest.current.mode;
+				pendingCamera.current = null;
+				engine.easeTo({ ...poseOptions(pose, latest.current.mode), padding: noPadding, duration: animate && !reduced() ? 420 : 0 });
 			});
 		},
 		zoom(delta, animate) {
@@ -85,6 +108,9 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 		let canvas: HTMLCanvasElement | null = null;
 		let watchdog = 0;
 		let failed = false;
+		let cityBuildingsShown = false;
+		let buildingCountDirty = true;
+		let countedMode: MapMode | undefined;
 		const controller = new AbortController();
 		const stop = () => {
 			controller.abort(); window.clearTimeout(watchdog); cancelAnimationFrame(fitFrame.current); observer?.disconnect();
@@ -98,7 +124,8 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 			failed = true; setState("unavailable"); setLabel(null);
 			latest.current.onState("unavailable"); stop();
 		}
-		setState("loading"); setResourceError(false); latest.current.onState("loading");
+		failedCityTiles.current.clear();
+		setState("loading"); setResourceError(null); latest.current.onState("loading");
 		delete host.current.dataset.error;
 		watchdog = window.setTimeout(fail, 20_000);
 		(async () => {
@@ -113,10 +140,13 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 				if (disposed || failed) return;
 				// Replace provider extrusions to honor hide_3d and keep absent render_height at zero.
 				style.layers = style.layers.filter((layer: { type: string }) => layer.type !== "fill-extrusion");
+				const pose = pendingCamera.current;
 				engine = new lib.Map({
 					container: host.current!, style, attributionControl: false, maxZoom: 20, minZoom: 8,
-					bounds: boundsFromBox(latest.current.box, latest.current.network.projection), fitBoundsOptions: { padding: 36 },
-					pitch: 0, bearing: 0, maxPitch: 65, renderWorldCopies: false,
+					...(pose ? poseOptions(pose, latest.current.mode) : {
+						bounds: boundsFromBox(latest.current.box, latest.current.network.projection), fitBoundsOptions: { padding: 36 },
+					}),
+					maxPitch: 65, renderWorldCopies: false,
 					// Wheel needs a modifier, touch pan needs two fingers: page scroll remains available.
 					cooperativeGestures: true, canvasContextAttributes: { antialias: true },
 				});
@@ -126,22 +156,39 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 				canvas.addEventListener("webglcontextlost", fail);
 				engine.on("error", (event) => {
 					if (disposed || failed) return;
-					if (isRecoverableMapError(event)) {
+					const buildingError = "sourceId" in event && event.sourceId === CITY_BUILDING_SOURCE_ID;
+					const tile = buildingError && "tile" in event ? (event.tile as Tile | undefined)?.tileID.canonical : undefined;
+					if (tile) failedCityTiles.current.set(tile.key, tile);
+					if (buildingError || isRecoverableMapError(event)) {
 						if (host.current) host.current.dataset.error = event.error.message;
-						setResourceError(true);
+						setResourceError((before) => before === "map" || !buildingError ? "map" : "buildings");
 					} else fail(event.error);
 				});
 				observer = new ResizeObserver(() => { if (!disposed && !failed) engine?.resize(); });
 				observer.observe(host.current!);
 				engine.on("movestart", (event) => { if (event.originalEvent) latest.current.onGesture(); });
+				engine.on("moveend", () => { buildingCountDirty = true; });
+				engine.on("sourcedata", (event) => {
+					if (!engine || disposed || failed || event.sourceId !== CITY_BUILDING_SOURCE_ID || !event.tile) return;
+					buildingCountDirty = true;
+					if (cityBuildingsShown) return;
+					cityBuildingsShown = true;
+					engine.setPaintProperty(CITY_BUILDING_LAYER_ID, "fill-extrusion-opacity-transition", { duration: reduced() ? 0 : 220 });
+					engine.setPaintProperty(CITY_BUILDING_LAYER_ID, "fill-extrusion-opacity", .72);
+				});
 				engine.on("load", () => {
 					if (disposed || failed || !engine) return;
 					try {
 					const data = networkGeoJSON(latest.current.network, latest.current.colors);
 					const style = engine.getStyle();
 					const buildings = buildingLayer(style);
-					// Keep extrusions below provider labels, but CTA markers and trains above them.
-					if (buildings) engine.addLayer(buildings, style.layers.find((layer) => layer.type === "symbol")?.id);
+					// Load city buildings separately so delayed tiles leave the working basemap on screen.
+					// Some providers interleave labels with ground layers that would cover the roofs.
+					const lastGround = style.layers.findLastIndex((layer) => layer.type === "fill" || layer.type === "line" || layer.type === "raster");
+					const firstLabel = style.layers.find((layer, index) => index > lastGround && layer.type === "symbol")?.id;
+					if (buildings) engine.addLayer(buildings, firstLabel);
+					engine.addSource(CITY_BUILDING_SOURCE_ID, cityBuildingSource());
+					engine.addLayer(cityBuildingLayer(), firstLabel);
 					engine.addSource("atlas-routes", { type: "geojson", data: data.routes });
 					engine.addSource("atlas-stations", { type: "geojson", data: data.stations });
 					engine.addSource("atlas-places", placeSource(latest.current.places, latest.current.network.projection));
@@ -184,6 +231,7 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 						host.current.dataset.pitch = engine.getPitch().toFixed(2);
 						host.current.dataset.bearing = engine.getBearing().toFixed(2);
 						host.current.dataset.zoom = engine.getZoom().toFixed(3);
+						host.current.dataset.center = engine.getCenter().toArray().map((value) => value.toFixed(5)).join(",");
 						const station = latest.current.network.stations.find((entry) => entry.id === latest.current.selected);
 						if (!station) { setLabel((before) => before === null ? before : null); return; }
 						const point = engine.project(coordinateFromPoint(station.point, latest.current.network.projection));
@@ -192,13 +240,21 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 					engine.on("idle", () => {
 						if (host.current && engine && !failed) {
 							host.current.dataset.renderedRoutes = String(engine.queryRenderedFeatures({ layers: ["atlas-route"] }).length);
-							host.current.dataset.renderedBuildings = String(engine.getLayer("atlas-buildings") ? engine.queryRenderedFeatures({ layers: ["atlas-buildings"] }).length : 0);
+							if (buildingCountDirty || countedMode !== latest.current.mode) {
+								countedMode = latest.current.mode;
+								buildingCountDirty = false;
+								host.current.dataset.renderedBuildings = String(countedMode === "3d" ? engine.queryRenderedFeatures({ layers: [CITY_BUILDING_LAYER_ID] }).length : 0);
+							}
 						}
 					});
-					// Selection may have changed after construction while the initial tiles loaded.
-					engine.fitBounds(boundsFromBox(latest.current.box, latest.current.network.projection), {
+					// A selection or handoff can arrive while the initial tiles load.
+					const pending = pendingCamera.current;
+					if (pending) engine.jumpTo({ ...poseOptions(pending, latest.current.mode), padding: noPadding });
+					else engine.fitBounds(boundsFromBox(latest.current.box, latest.current.network.projection), {
 						padding: cameraPadding(host.current), duration: 0, maxZoom: 18, pitch: latest.current.mode === "3d" ? 55 : 0,
 					});
+					pendingCamera.current = null;
+					cameraMode.current = latest.current.mode;
 					window.clearTimeout(watchdog); setState("ready"); latest.current.onState("ready");
 					} catch (error) { fail(error); }
 				});
@@ -221,7 +277,10 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 
 	useEffect(() => {
 		const engine = map.current; if (!ready || !engine) return;
-		engine.easeTo(modeCamera(props.mode, reduced()));
+		if (cameraMode.current !== props.mode && !pendingCamera.current) {
+			engine.easeTo(modeCamera(props.mode, reduced()));
+			cameraMode.current = props.mode;
+		}
 		if (props.mode === "3d") {
 			engine.dragRotate.enable(); engine.touchZoomRotate.enableRotation();
 			engine.touchPitch.enable(); engine.keyboard.enableRotation();
@@ -229,7 +288,9 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 			engine.dragRotate.disable(); engine.touchZoomRotate.disableRotation();
 			engine.touchPitch.disable(); engine.keyboard.disableRotation();
 		}
-		if (engine.getLayer("atlas-buildings")) engine.setLayoutProperty("atlas-buildings", "visibility", props.mode === "3d" ? "visible" : "none");
+		for (const id of [CITY_BUILDING_LAYER_ID, BASE_BUILDING_LAYER_ID]) {
+			if (engine.getLayer(id)) engine.setLayoutProperty(id, "visibility", props.mode === "3d" ? "visible" : "none");
+		}
 	}, [ready, props.mode]);
 
 	function panKeypad(event: KeyboardEvent<HTMLDivElement>) {
@@ -249,8 +310,18 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 		}, { originalEvent: event.nativeEvent });
 	}
 
+	function retry() {
+		if (resourceError === "buildings" && map.current && host.current) {
+			setResourceError(null);
+			delete host.current.dataset.error;
+			const tiles = [...failedCityTiles.current.values()];
+			failedCityTiles.current.clear();
+			map.current.refreshTiles(CITY_BUILDING_SOURCE_ID, tiles);
+		} else setAttempt((before) => before + 1);
+	}
+
 	return <><div className="geographic-map" ref={host} data-state={state} data-mode={ready ? props.mode : "2d"} onKeyDownCapture={panKeypad}>
 		{ready && label ? <span className="geographic-selected-label" style={{ left: label.x, top: label.y }}>{label.name.replace(/ \(.*\)$/, "")}</span> : null}
-	</div>{state === "unavailable" || resourceError ? <button type="button" className="rail-map-alert" style={{ top: "auto", bottom: 82 }} onClick={() => setAttempt((before) => before + 1)}>{ready ? "Some map details failed to load. Retry map details" : "Retry vector map"}</button> : null}</>;
+	</div>{state === "unavailable" || resourceError ? <button type="button" className="rail-map-alert" style={{ top: "auto", bottom: 82 }} onClick={retry}>{ready ? "Some map details failed to load. Retry map details" : "Retry vector map"}</button> : null}</>;
 });
 export default GeographicMap;

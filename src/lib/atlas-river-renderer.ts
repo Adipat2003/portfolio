@@ -9,16 +9,18 @@ type Vec = readonly [number, number, number];
 export type RiverPan = readonly [east: number, south: number];
 export type RiverGuide = { point: RiverPan; progress: number; orbitOrigin?: OrbitView };
 export const RIVER_CENTER: RiverPan = [0, 0];
+export const CITYWIDE_ZOOM_THRESHOLD = .55;
 
 export const RIVER_WILLIS = riverLandmarks.willis.target;
 export const RIVER_MARINA = riverLandmarks.marina.target;
 const downtownFocusBounds = [-1380, 1350, -1360, 1580];
 const neighborhoodFocusBounds = neighborhoods.map(({ id, bounds: [west, east, north, south] }) =>
 	id === "west-loop" ? [west + 110, east, north + 110, south - 110] : [west + 110, east - 110, north, south - 110]);
+const [westPatch, southPatch] = neighborhoods.map(({ bounds }) => bounds);
 
 export function nearbyNeighborhoods(x: number, z: number) {
 	return neighborhoods.filter(({ bounds: [west, east, north, south] }) =>
-		x >= west - 325 && x <= east + 325 && z >= north - 325 && z <= south + 325);
+		x >= west - 810 && x <= east + 810 && z >= north - 810 && z <= south + 810);
 }
 
 export function riverCamera(view: OrbitView, target: Vec, aspect: number, pan: RiverPan = RIVER_CENTER, guide?: RiverGuide) {
@@ -60,7 +62,7 @@ export function riverCamera(view: OrbitView, target: Vec, aspect: number, pan: R
 	return { eye, right, up, back, focal, shift, project, depthOf, distance, focusX, focusZ, panWeight };
 }
 
-export function moveRiverPan(view: OrbitView, target: Vec, pan: RiverPan, rightMetres: number, forwardMetres: number, guide?: RiverGuide): RiverPan {
+export function moveRiverPan(view: OrbitView, target: Vec, pan: RiverPan, rightMetres: number, forwardMetres: number, guide?: RiverGuide) {
 	const { right, focusX, focusZ } = riverCamera(view, target, 1, RIVER_CENTER, guide);
 	const x = focusX + pan[0] + right[0] * rightMetres + right[2] * forwardMetres;
 	const z = focusZ + pan[1] + right[2] * rightMetres - right[0] * forwardMetres;
@@ -76,7 +78,15 @@ export function moveRiverPan(view: OrbitView, target: Vec, pan: RiverPan, rightM
 			result = [px - focusX, pz - focusZ];
 		}
 	}
-	return result;
+	const requested: RiverPan = [x - focusX, z - focusZ];
+	const overshoot = Math.sqrt(nearest);
+	const travel = Math.hypot(rightMetres, forwardMetres);
+	// Keep following smaller drags at the edge so a trackpad or touchscreen can cross it.
+	const handoff = overshoot >= Math.min(36, travel * .72) && travel > 0
+		? [result[0] + (requested[0] - result[0]) * Math.min(1, 140 / overshoot),
+			result[1] + (requested[1] - result[1]) * Math.min(1, 140 / overshoot)] as const
+		: null;
+	return { pan: result, handoff };
 }
 
 export function riverEntryZoom(elapsed: number): number {
@@ -140,6 +150,15 @@ vec3 atmosphere(vec3 ray) {
 	}
 	return color;
 }
+vec3 backdrop(vec3 ray, float altitude, float reflection) {
+	vec3 color = atmosphere(ray);
+	if (reflection < .5 && ray.y < -.0001) {
+		float distanceToGround = (-6.0-altitude)/ray.y;
+		vec3 distantGround = mix(vec3(.085,.120,.164),vec3(.53,.64,.68),uDay);
+		color = mix(distantGround,color,smoothstep(0.0,3600.0,distanceToGround));
+	}
+	return color;
+}
 `;
 
 const skyVertex = `
@@ -160,13 +179,7 @@ ${sky}
 void main() {
 	vec3 ray = normalize(uRight*(vScreen.x-uShift)*uFocal.x+uUp*vScreen.y*uFocal.y-uBack);
 	if (uReflection > .5) ray.y = -ray.y;
-	vec3 color = atmosphere(ray);
-	if (uReflection < .5 && ray.y < -.0001) {
-		float distanceToGround = (-6.0-uEye.y)/ray.y;
-		vec3 distantGround = mix(vec3(.085,.120,.164),vec3(.53,.64,.68),uDay);
-		color = mix(distantGround,color,smoothstep(0.0,3600.0,distanceToGround));
-	}
-	gl_FragColor = vec4(color,1.0);
+	gl_FragColor = vec4(backdrop(ray,uEye.y,uReflection),1.0);
 }
 `;
 
@@ -232,10 +245,28 @@ varying vec2 vStyle;
 uniform vec3 uEye, uMastLow, uMastHigh;
 uniform vec2 uResolution;
 uniform float uReflection, uNight, uVisibility, uWind, uTime, uWet, uSnow, uLeaf, uAutumn;
+uniform float uDetailAlpha;
+uniform vec4 uDowntownBounds, uWestBounds, uSouthBounds;
+uniform vec2 uCoverage;
 uniform sampler2D uMirror, uShadow;
 uniform vec2 uWindDirection;
 ${sky}
 ${shadowSpace}
+float inset(vec2 p, vec4 bounds) {
+	return min(min(p.x-bounds.x,bounds.y-p.x),min(p.y-bounds.z,bounds.w-p.y));
+}
+vec3 coveredColor(vec3 color) {
+	vec2 p = vPosition.xz;
+	float edge = max(inset(p,uDowntownBounds),
+		max(inset(p,uWestBounds)-530.0*(1.0-uCoverage.x),inset(p,uSouthBounds)-530.0*(1.0-uCoverage.y)));
+	float coverage = smoothstep(0.0,350.0,edge);
+	if (coverage >= 1.0) return color;
+	vec3 position = vPosition;
+	if (uReflection > .5) position.y = -10.0-position.y;
+	vec3 ray = normalize(position-uEye);
+	if (uReflection > .5) ray.y = -ray.y;
+	return mix(backdrop(ray,uEye.y,uReflection),color,coverage);
+}
 float sunshine(vec3 position, vec3 normal, float direct) {
 	if (uSun.y < .04 || direct < .035) return 0.0;
 	vec3 samplePoint = shadowSpace(position+normal*1.75,uSun);
@@ -331,6 +362,7 @@ float streetLamp(vec2 position, float bridge) {
 }
 
 void main() {
+	if (uDetailAlpha < 1.0 && hash(floor(gl_FragCoord.xy)) > uDetailAlpha) discard;
 	float mat = floor(vStyle.x+.5), seed = vStyle.y;
 	if (mat == 22.0) {
 		gl_FragColor = vec4(mix(vec3(.245,.30,.34),vec3(.87,.90,.89),seed),1.0);
@@ -376,7 +408,7 @@ void main() {
 		water = mix(water,reflected,clamp((.26+.59*grazing+.14*uWet)*broken,0.0,.92));
 		float sunTrail = pow(max(0.0,dot(reflect(eyeRay,vec3(wave*.045,1.0,small*.04)),uSun)),76.0);
 		water += vec3(.31,.23,.12)*sunTrail*uDay*(1.0-uClouds)*broken;
-		gl_FragColor = vec4(mix(water,air,haze),1.0);
+		gl_FragColor = vec4(coveredColor(mix(water,air,haze)),1.0);
 		return;
 	}
 	if (mat == 8.0 && uReflection > .5) discard;
@@ -455,7 +487,7 @@ void main() {
 	vec3 sunTint = mix(vec3(1.0,.91,.76),vec3(1.0,.67,.40),lowSun);
 	vec3 color = surface*(ambient+sunTint*sunshine(vPosition,normal,lit)*.82)+emit;
 
-	gl_FragColor = vec4(mix(color,air,haze),1.0);
+	gl_FragColor = vec4(coveredColor(mix(color,air,haze)),1.0);
 }
 `;
 
@@ -553,6 +585,7 @@ function shaderProgram(gl: WebGLRenderingContext, vertex: string, fragment: stri
 		value: (name: string, value: number) => gl.uniform1f(location(name), value),
 		pair: (name: string, value: readonly [number, number]) => gl.uniform2f(location(name), ...value),
 		vector: (name: string, value: Vec) => gl.uniform3f(location(name), ...value),
+		quad: (name: string, value: readonly [number, number, number, number]) => gl.uniform4f(location(name), ...value),
 		sampler: (name: string, unit = 0) => gl.uniform1i(location(name), unit),
 		attribute: (name: string, size: number, stride: number, offset: number) => {
 			const index = gl.getAttribLocation(program, name);
@@ -611,7 +644,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	gl.bufferData(gl.ARRAY_BUFFER, mesh.byteLength + landmarks.byteLength, gl.STATIC_DRAW);
 	gl.bufferSubData(gl.ARRAY_BUFFER, 0, mesh);
 	gl.bufferSubData(gl.ARRAY_BUFFER, mesh.byteLength, landmarks);
-	const details = new Map<string, { id: string; buffer: WebGLBuffer; count: number }>();
+	const details = new Map<string, { id: string; buffer: WebGLBuffer; count: number; fadeStart: number }>();
 	const birds = gl.createBuffer();
 	const flock = new Float32Array(gulls.length * 12 * 8);
 	const screen = gl.createBuffer();
@@ -644,7 +677,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shadowDepth);
 	let lastSun = "";
 
-	function draw(view: OrbitView, target: Vec, env: RiverEnvironment, palette: string[], time: number, snow: number, pan: RiverPan, guide?: RiverGuide, showDetails = false) {
+	function draw(view: OrbitView, target: Vec, env: RiverEnvironment, palette: string[], time: number, snow: number, pan: RiverPan, guide?: RiverGuide, reducedMotion = false) {
 		const cssWidth = Math.max(1, canvas.clientWidth), cssHeight = Math.max(1, canvas.clientHeight);
 		const pixelRatio = Math.min(devicePixelRatio || 1, 2, 2560 / cssWidth, Math.sqrt(3_200_000 / (cssWidth * cssHeight)));
 		const width = Math.max(1, Math.round(cssWidth * pixelRatio));
@@ -679,11 +712,12 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 		const lightRight: Vec = lateral > .001 ? [south / lateral, 0, -east / lateral] : [1, 0, 0];
 		const lightUp: Vec = [up * lightRight[2], lateral, -up * lightRight[0]];
 		const count = (mesh.length + landmarks.length) / 8;
-		const visibleDetails = showDetails && details.size
-			? nearbyNeighborhoods(camera.focusX + pan[0] * camera.panWeight, camera.focusZ + pan[1] * camera.panWeight)
-				.map(({ id }) => details.get(id)).filter((detail) => detail !== undefined)
-			: [];
-		const sunKey = env.sun.direction.join(",") + env.foliage.cover + visibleDetails.map(({ id }) => ":" + id).join("");
+		const now = performance.now();
+		const detailAlpha = (id: string) => {
+			const detail = details.get(id);
+			return detail ? (reducedMotion ? 1 : Math.min(1, (now - detail.fadeStart) / 320)) : 0;
+		};
+		const sunKey = env.sun.direction.join(",") + env.foliage.cover;
 		if (up > .04 && sunKey !== lastSun) {
 			gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo);
 			gl.viewport(0, 0, 1024, 1024);
@@ -699,12 +733,6 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			const position = shadowPass.attribute("aPosition", 3, 32, 0);
 			const style = shadowPass.attribute("aStyle", 2, 32, 24);
 			gl.drawArrays(gl.TRIANGLES, 0, count);
-			for (const detail of visibleDetails) {
-				gl.bindBuffer(gl.ARRAY_BUFFER, detail.buffer);
-				shadowPass.attribute("aPosition", 3, 32, 0);
-				shadowPass.attribute("aStyle", 2, 32, 24);
-				gl.drawArrays(gl.TRIANGLES, 0, detail.count);
-			}
 			gl.disableVertexAttribArray(position);
 			gl.disableVertexAttribArray(style);
 			lastSun = sunKey;
@@ -742,6 +770,12 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			world.use();
 			setView(world);
 			world.value("uReflection", Number(isReflection));
+			world.value("uDetailAlpha", 1);
+			world.quad("uDowntownBounds", [-1380, 1460, -1470, 1580]);
+			// Extend coverage across interior seams as each patch fades in.
+			world.quad("uWestBounds", [westPatch[0], westPatch[1] + 350, westPatch[2], westPatch[3]]);
+			world.quad("uSouthBounds", [southPatch[0], southPatch[1], southPatch[2] - 350, southPatch[3]]);
+			world.pair("uCoverage", [detailAlpha("west-loop"), detailAlpha("near-south-side")]);
 			world.value("uNight", Math.max(env.night, .64 * env.twilight));
 			world.value("uVisibility", Math.max(.01, Math.min(1, weatherVisibility / 19)));
 			world.value("uWind", wind);
@@ -769,13 +803,15 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 				world.attribute("aStyle", 2, 32, 24),
 			];
 			gl.drawArrays(gl.TRIANGLES, 0, count);
-			for (const detail of visibleDetails) {
+			for (const detail of details.values()) {
+				world.value("uDetailAlpha", detailAlpha(detail.id));
 				gl.bindBuffer(gl.ARRAY_BUFFER, detail.buffer);
 				world.attribute("aPosition", 3, 32, 0);
 				world.attribute("aNormal", 3, 32, 12);
 				world.attribute("aStyle", 2, 32, 24);
 				gl.drawArrays(gl.TRIANGLES, 0, detail.count);
 			}
+			world.value("uDetailAlpha", 1);
 			if (!isReflection && env.daylight > .9 && cloud < .24 && !precip && weatherVisibility > 8) {
 				writeGulls(flock, time);
 				gl.bindBuffer(gl.ARRAY_BUFFER, birds);
@@ -818,7 +854,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			if (!buffer) return;
 			gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
 			gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
-			details.set(id, { id, buffer, count: mesh.length / 8 });
+			details.set(id, { id, buffer, count: mesh.length / 8, fadeStart: performance.now() });
 		},
 		dispose() {
 			for (const { buffer } of details.values()) gl.deleteBuffer(buffer);

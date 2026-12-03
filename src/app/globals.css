@@ -668,6 +668,10 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
 
 /* A local vector backdrop gives the rail lines their Chicago context. */
 .rail-network{background:#111e25;--rail-rule:#354c59}
+.atlas-citywide-slot{min-height:max(480px,100svh);min-height:max(480px,100dvh)}
+.rail-network[data-handoff="fading"]{position:fixed;inset:0;z-index:40;pointer-events:none;animation:rail-handoff 240ms ease-out both}
+@keyframes rail-handoff{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.rail-network[data-handoff="fading"]{animation:none}}
 .rail-map-pane:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#111e25,transparent 7%,transparent 93%,#111e25)}
 .rail-geography path{vector-effect:non-scaling-stroke}
 .rail-geography .rail-parks path{fill:#1d382f;stroke:#2c4b3e;stroke-width:.5}

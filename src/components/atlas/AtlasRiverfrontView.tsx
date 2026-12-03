@@ -6,14 +6,15 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import { addWillisTower, WILLIS_ORBIT_DEFAULT } from "@/content/willis-tower";
 import { addMarinaCity } from "@/lib/atlas-marina-city";
-import { mountRiverRenderer, nearbyNeighborhoods, riverCamera, riverEntryZoom, RIVER_MARINA, RIVER_WILLIS } from "@/lib/atlas-river-renderer";
+import { CITYWIDE_ZOOM_THRESHOLD, mountRiverRenderer, nearbyNeighborhoods, riverCamera, riverEntryZoom, RIVER_MARINA, RIVER_WILLIS } from "@/lib/atlas-river-renderer";
 import type { getRiverEnvironment } from "@/lib/atlas-river-environment";
 import { projectRailcar } from "@/lib/atlas-railcar";
 import { orbitKeys } from "./WillisTowerOrbit";
 import { guidedPosition, guidedTrain, guidedTransfer } from "@/lib/atlas-guided-route";
-import { riverCtaRoutes, riverCtaStations } from "@/lib/atlas-river-cta";
+import { coordinateFromRiver, riverCtaRoutes, riverCtaStations } from "@/lib/atlas-river-cta";
 import type { RiverGuide, RiverPan } from "@/lib/atlas-river-renderer";
 import type { PanView, TowerOrbit } from "./WillisTowerOrbit";
+import type { GeographicCamera } from "./GeographicMap";
 
 type Props = {
 	orbit: TowerOrbit;
@@ -33,6 +34,8 @@ type Props = {
 	selectStop?: (id: string) => void;
 	selectOtherStop?: () => void;
 	pan: RiverPan;
+	edgePan?: RiverPan | null;
+	onHandoff?: (camera: GeographicCamera) => void;
 	movePan?: PanView;
 	alternatePan?: PanView;
 	close: () => void;
@@ -76,6 +79,7 @@ export default function AtlasRiverfrontView(props: Props) {
 	const entryFactor = useRef(1);
 	const redraw = useRef<(() => void) | null>(null);
 	const displayed = useRef<CameraPose | null>(null);
+	const handoffSent = useRef(false);
 	const flight = useRef<{ from: CameraPose; start: number } | null>(null);
 	const pointer = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null);
 	const { view, adjust } = props.orbit;
@@ -214,7 +218,7 @@ export default function AtlasRiverfrontView(props: Props) {
 			const requestedNeighborhoods = new Set<string>();
 			const loadedNeighborhoods = new Set<string>();
 			const paint = (time: number) => {
-				const { orbit, env, place, snow, pan, guided, guideProgress = 0, exploreGuide } = current.current;
+				const { orbit, env, place, snow, pan, guided, guideProgress = 0, exploreGuide, edgePan, onHandoff } = current.current;
 				const guide = guided && guideProgress > .02 ? { ...guidedPosition(guideProgress), progress: guideProgress } : undefined;
 				let cameraGuide = guided ? guide : exploreGuide;
 				entryFactor.current = entryFinished.current || reduced.matches ? 1 : riverEntryZoom(time - started);
@@ -241,10 +245,9 @@ export default function AtlasRiverfrontView(props: Props) {
 				const animating = inView && !document.hidden && !reduced.matches;
 				if (animating && ambientFrame !== undefined) ambientTime += Math.min(140, time - ambientFrame) / 1000;
 				ambientFrame = animating ? time : undefined;
-				const showDetails = !guided && Boolean(cameraPan[0] || cameraPan[1]);
 				const camera = renderer.draw(view, riverLandmarks[place].target,
-					env, scheduledColors, reduced.matches ? 0 : ambientTime, snow, cameraPan, cameraGuide, showDetails);
-				if (showDetails) {
+					env, scheduledColors, reduced.matches ? 0 : ambientTime, snow, cameraPan, cameraGuide, reduced.matches);
+				if (!guided) {
 					for (const { id } of nearbyNeighborhoods(camera.focusX + cameraPan[0] * camera.panWeight,
 						camera.focusZ + cameraPan[1] * camera.panWeight)) {
 						if (requestedNeighborhoods.has(id)) continue;
@@ -255,9 +258,23 @@ export default function AtlasRiverfrontView(props: Props) {
 							loadedNeighborhoods.add(id);
 							element.dataset.neighborhoods = [...loadedNeighborhoods].sort().join(",");
 							schedule();
-						}).catch(() => { /* Downtown remains available when optional detail fails. */ });
+						}).catch(() => { /* Optional detail can stay atmospheric when the mesh is unavailable. */ });
 					}
 				}
+				const crossing = !guided && (edgePan || (entryFinished.current && view.zoom <= CITYWIDE_ZOOM_THRESHOLD));
+				if (crossing && !handoffSent.current && onHandoff) {
+					handoffSent.current = true;
+					const [east, south] = edgePan ?? cameraPan;
+					const center = coordinateFromRiver(camera.focusX + east * camera.panWeight, camera.focusZ + south * camera.panWeight);
+					const degrees = 180 / Math.PI;
+					const circumference = 2 * Math.PI * 6378137 * Math.cos(center[1] / degrees);
+					onHandoff({
+						center,
+						zoom: Math.log2(circumference * element.clientHeight / (512 * camera.distance)),
+						bearing: Math.atan2(camera.right[2], camera.right[0]) * degrees,
+						pitch: Math.min(65, 90 - Math.asin(camera.back[1]) * degrees),
+					});
+				} else if (!crossing) handoffSent.current = false;
 				const target = riverLandmarks[place].target;
 				const [x] = target;
 				if (landmarkPin.current) {
