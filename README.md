@@ -231,49 +231,19 @@ Roadmap work is tracked as GitHub issues (1 through 6). Site changes land on
 only direct push. Verify the live Pages URL after any merge that changes the
 site.
 
-## CTA rail network
+## Atlas and CTA data
 
-Atlas opens with the scenic portfolio ride, followed by a full-screen, read-only rail
-network from CTA's published GTFS package. Station labels and details appear on
-selection; official disruptions and a sourced transit guide open on demand.
-Route filters, arrivals and real train positions share the Node proxy; the static network stays available when a feed fails.
-Project connections are editorial navigation, not work-location claims.
+The Atlas opens on the 3D Chicago riverfront. Explore the downtown pilot or
+start the portfolio ride, which follows the Blue and Red lines to the terminal.
+The terminal can show live CTA arrivals. Skip the ride and Finish the ride
+bring visitors to the Atlas footer. Older `#map` links open the riverfront.
 
-The geographic map progressively enhances the bundled flat SVG with MapLibre
-and an OpenFreeMap vector style after map entry. A style or WebGL failure keeps
-the local reference map, routes, stations, food places and feed controls usable,
-shows an explicit fallback message, and disables the 3D control. The citywide
-map offers Chicago and Loop presets, pan and zoom, 3D rotation and tilt, and a
-reset to the citywide view. The Citywide map button carries a selected downtown
-landmark into the larger map. Use the back arrow to return downtown.
+The separate citywide map is retired. Its CTA network data, Chicago reference
+layers, and generation tools are kept for future work. See
+`scripts/playwright/README.md` for the nine-viewport browser checks and local
+CTA arrival fixtures.
 
-### Browser validation
-
-`scripts/playwright/smoke.mjs` deliberately aborts OpenFreeMap requests,
-including the style request, and blocks the former OSM raster tile endpoint.
-It tests the local SVG fallback, its unavailable message and disabled 3D
-control without requesting public tiles. Existing geographic, food, viewport,
-interaction and live-feed checks run against that fallback. Successful vector
-rendering and 2D/3D behavior belong to the separate fixture-based vector test;
-a passing smoke suite alone does not verify the MapLibre success path.
-
-Build the site with a nonempty `NEXT_PUBLIC_SERVICE_URL` to exercise the
-existing transit fixtures. Without it, the application does not request the
-mocked alerts or guide endpoints, so those checks cannot pass. Use an already
-cached Playwright CLI on `PATH`, without installing dependencies:
-
-```sh
-BASE_URL=http://127.0.0.1:3000/portfolio/ \
-  SCREENSHOT_DIR=previews/map-smoke \
-  node scripts/playwright/smoke.mjs
-```
-
-Set `NETWORK_ONLY=1` for focused map checks. The unfiltered command remains the
-full validation path, including the nine-viewport ride matrix, keyboard,
-reduced-motion, no-JavaScript, Dispatch and phone touch checks. See
-`scripts/playwright/README.md` for the broader browser-check workflow.
-
-Regenerate the network from an official ZIP kept outside the repository:
+Regenerate the bundled network geometry from an official ZIP kept outside the repository:
 
 ```sh
 python3.14 scripts/build-cta-network.py /tmp/cta-google-transit.zip --retrieved-on 2026-10-27

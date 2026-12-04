@@ -12,7 +12,13 @@ export default function FacadeSwitch() {
   useEffect(() => {
     const syncFromHash = () => {
       if (typeof window === "undefined") return;
-      setFacade(["#atlas", "#atlas-ride", "#view-atlas", "#map"].includes(window.location.hash) ? "atlas" : "dispatch");
+      if (window.location.hash === "#map") {
+        const url = new URL(window.location.href);
+        url.hash = "#atlas";
+        window.history.replaceState(window.history.state, "", url);
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+      setFacade(["#atlas", "#atlas-ride", "#view-atlas"].includes(window.location.hash) ? "atlas" : "dispatch");
     };
 
     syncFromHash();

@@ -9,7 +9,6 @@ type Vec = readonly [number, number, number];
 export type RiverPan = readonly [east: number, south: number];
 export type RiverGuide = { point: RiverPan; progress: number; orbitOrigin?: OrbitView };
 export const RIVER_CENTER: RiverPan = [0, 0];
-export const CITYWIDE_ZOOM_THRESHOLD = .55;
 
 export const RIVER_WILLIS = riverLandmarks.willis.target;
 export const RIVER_MARINA = riverLandmarks.marina.target;
@@ -78,15 +77,7 @@ export function moveRiverPan(view: OrbitView, target: Vec, pan: RiverPan, rightM
 			result = [px - focusX, pz - focusZ];
 		}
 	}
-	const requested: RiverPan = [x - focusX, z - focusZ];
-	const overshoot = Math.sqrt(nearest);
-	const travel = Math.hypot(rightMetres, forwardMetres);
-	// Keep following smaller drags at the edge so a trackpad or touchscreen can cross it.
-	const handoff = overshoot >= Math.min(36, travel * .72) && travel > 0
-		? [result[0] + (requested[0] - result[0]) * Math.min(1, 140 / overshoot),
-			result[1] + (requested[1] - result[1]) * Math.min(1, 140 / overshoot)] as const
-		: null;
-	return { pan: result, handoff };
+	return result;
 }
 
 export function riverEntryZoom(elapsed: number): number {

@@ -39,8 +39,7 @@ BASE_URL=http://localhost:3001/portfolio/ npm exec --yes --package=playwright@1.
 For the full run against a Pages-format static build, set
 `NEXT_PUBLIC_SERVICE_URL` at build time to a local fixture URL, such as
 `http://localhost:3000/atlas-fixture`. The browser intercepts the service
-requests it tests. The production build also avoids the duplicate effect setup
-that Next.js uses in development, so the single-poll assertion is meaningful.
+arrival requests used in the terminal checks.
 
 The script checks keyboard focus visibility, the no-JavaScript Dispatch view,
 reduced-motion behavior, Atlas deep-link and facade state, all nine ride-stage
@@ -67,12 +66,9 @@ BASE_URL=https://adipat2003.github.io/portfolio/ SPOT_CHECK=1 npm exec --yes --p
 
 This uses the same geometry assertions at 1920x1080, 1280x600, and 390x844.
 
-The suite verifies scenic-first ordering and a full-screen CTA ending with eight
-routes and 143 stations. It checks station words are hidden until selection,
-route filtering, search, on-demand panels, 44 px controls, Escape/focus return,
-read-only official alerts and sourced transit-guide fixtures. Map geometry is
-checked at desktop, short-laptop, tablet, phone and 320x740 widths. The positions
-fixtures verify one poll, real-fix movement, reduced motion and honest fallback.
+Legacy `#map` links open the downtown Atlas. The suite checks that opening the
+Atlas, exploring landmarks, zooming out and skipping the ride leave no
+standalone map or train position and city tile requests.
 Skyline checks cover the authored silhouettes and inline WebGL riverfront.
 At all nine viewports the rendered landmark must clear the trip strip and
 controls and remain prominent. The opening scene is checked for automatic zoom, reduced-motion bypass,
@@ -92,25 +88,6 @@ and Midway responses verify the schedule and live conditions. The suite also
 exercises daylight, blue-hour, snow and fall previews, focuses Marina City,
 and forces the illustrated fallback with reduced motion.
 Desktop and phone captures also cover Dispatch sections and project details.
-
-To run only the map checks during development, set `NETWORK_ONLY=1` with the
-same command. Full validation still requires the unfiltered suite.
-
-The geographic-map checks also verify bundled water, park and street layers,
-interruptible camera movement, immediate keyboard and reduced-motion camera
-changes, and the absence of extra position polls during navigation.
-
-Street tile requests are always intercepted with local fixtures in automated
-checks, including production checks. Do not remove this interception to capture
-real tiles with headless pan/zoom runs. The OSM tile policy prohibits those scans.
-Review actual street coverage through a native browser during normal viewing.
-`#map` is the direct map entry. Public food source labels, clusters, selection,
-layer toggles and tile-failure fallback are checked alongside the CTA flows.
-
-Use `ATLAS_HANDOFF=1` to isolate the downtown-to-citywide checks. They cover
-wheel zoom, a touch drag past downtown, and keyboard zoom with a delayed
-vector style. The suite verifies position, scale, bearing, reduced motion and
-keyboard focus through the transition.
 
 Set `ATLAS_NEIGHBORHOODS=1` for the isolated West Loop and Near South Side
 pilot check. It verifies that Dispatch makes no mesh requests, loads each

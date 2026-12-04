@@ -1,5 +1,8 @@
 # Atlas Live CTA Network Plan
 
+This is a historical implementation plan. The standalone citywide map is
+retired. The Atlas now ends with the ride terminal and footer.
+
 Placement update, 2026-10-29: issue #70 follows Aditya's direction to show the
 scenic ride first and one redesigned CTA map afterward. This supersedes the
 original two-map placement described below.
