@@ -1,0 +1,15 @@
+Chicago building footprints and parts
+
+© OpenStreetMap contributors
+https://www.openstreetmap.org/copyright
+
+This building tile database is available under the Open Data Commons Open
+Database License (ODbL) 1.0.
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Download the complete database from the public repository, including each
+Mapbox Vector Tile, TileJSON, and the build provenance.
+https://github.com/Adipat2003/portfolio/tree/main/public/atlas-city/buildings
+
+Source and rebuild instructions
+https://github.com/Adipat2003/portfolio/blob/main/docs/chicago-building-tiles.md

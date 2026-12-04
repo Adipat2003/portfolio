@@ -107,6 +107,10 @@ Review actual street coverage through a native browser during normal viewing.
 `#map` is the direct map entry. Public food source labels, clusters, selection,
 layer toggles and tile-failure fallback are checked alongside the CTA flows.
 
+Use `ATLAS_HANDOFF=1` to isolate the downtown-to-citywide checks. They cover
+wheel zoom, a touch drag past downtown, and keyboard zoom with a delayed
+vector style. The suite verifies position, scale, bearing, reduced motion and
+keyboard focus through the transition.
 
 Set `ATLAS_NEIGHBORHOODS=1` for the isolated West Loop and Near South Side
 pilot check. It verifies that Dispatch makes no mesh requests, loads each

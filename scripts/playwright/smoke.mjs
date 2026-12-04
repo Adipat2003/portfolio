@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { existsSync, realpathSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { checkAtlasNeighborhoods, checkAtlasScenes } from "./atlas-scenes.mjs";
+import { checkAtlasHandoff, checkAtlasNeighborhoods, checkAtlasScenes } from "./atlas-scenes.mjs";
 
 const playwrightBinDir = process.env.PATH
 	?.split(path.delimiter)
@@ -408,6 +408,8 @@ async function checkLiveUpdates(browser) {
 	await page.waitForFunction(() => document.querySelector(".rail-feed-status")?.getAttribute("data-state") !== "loading");
 	if (!requests) { await page.close(); return; }
 	await page.locator('.rail-network .rail-feed-status[data-state="live"]').waitFor();
+	// Keep real browser wait time from advancing the feed between explicit clock steps.
+	await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
 	assert.equal(requests, 1, "camera and station changes do not duplicate the positions poll");
 	const networkExtent = await page.locator(".rail-map-svg").getAttribute("viewBox");
 	await page.getByRole("button", {name:"Loop",exact:true}).click();
@@ -471,6 +473,8 @@ const browser = sceneEngine === "webkit" ? await webkit.launch() :
 try {
 	if (process.env.ATLAS_NEIGHBORHOODS === "1") {
 		await checkAtlasNeighborhoods(browser, baseUrl, capture, mockStreetTiles);
+	} else if (process.env.ATLAS_HANDOFF === "1") {
+		await checkAtlasHandoff(browser, baseUrl, capture, mockStreetTiles);
 	} else if (process.env.ATLAS_SCENES === "1") {
 		await checkAtlasScenes(browser, baseUrl, capture, mockStreetTiles);
 	} else if (process.env.NETWORK_ONLY === "1") {
@@ -499,6 +503,7 @@ try {
 		console.log(JSON.stringify({ result: "passed", baseUrl: baseUrl.href, cacheDisabled: true, matrix, guidedMatrix }, null, 2));
 	} else {
 		await checkAtlasNeighborhoods(browser, baseUrl, capture, mockStreetTiles);
+		await checkAtlasHandoff(browser, baseUrl, capture, mockStreetTiles);
 		const keyboardPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 		await mockStreetTiles(keyboardPage);
 		keyboardPage.on("pageerror", (error) => errors.push(error.message));

@@ -10,6 +10,7 @@ import { WillisLightingNote } from "@/components/chicago/WillisLighting";
 
 export type TowerOrbit = {
 	view: OrbitView;
+	minZoom?: number;
 	lighting: WillisLighting | null;
 	adjust: (yaw: number, pitch: number, zoom?: number) => void;
 	reset: () => void;
@@ -181,7 +182,7 @@ export default function WillisTowerOrbit({ view, adjust, lighting, close }: Towe
 	);
 }
 
-export function TowerOrbitControls({ view, adjust, reset, lighting, showLighting = true, pan, alternatePan }: TowerOrbit & { showLighting?: boolean; pan?: PanView; alternatePan?: PanView }) {
+export function TowerOrbitControls({ view, adjust, reset, lighting, minZoom = .75, showLighting = true, pan, alternatePan }: TowerOrbit & { showLighting?: boolean; pan?: PanView; alternatePan?: PanView }) {
 	return (
 		<div className="tower-orbit-tools" onKeyDown={(event) => orbitKeys(event, adjust, pan, alternatePan)}>
 			<p id="atlas-tower-orbit-help">{pan ? "Arrow keys pan. Shift + arrows orbit." : alternatePan ? "Arrow keys orbit. Shift + arrows pan." : "Drag or use the arrow keys to orbit."}</p>
@@ -190,7 +191,7 @@ export function TowerOrbitControls({ view, adjust, reset, lighting, showLighting
 				<button type="button" aria-label={pan ? "Pan right" : "Rotate right"} onClick={() => pan ? pan(80, 0) : adjust(30, 0)}>→</button>
 				<button type="button" aria-label={pan ? "Pan forward" : "Tilt up"} disabled={!pan && view.pitch >= 78} onClick={() => pan ? pan(0, 80) : adjust(0, 15)}>↑</button>
 				<button type="button" aria-label={pan ? "Pan backward" : "Tilt down"} disabled={!pan && view.pitch <= 0} onClick={() => pan ? pan(0, -80) : adjust(0, -15)}>↓</button>
-				<button type="button" aria-label="Zoom out" disabled={view.zoom <= .75} onClick={() => adjust(0, 0, 1 / 1.2)}>−</button>
+				<button type="button" aria-label="Zoom out" disabled={view.zoom <= minZoom} onClick={() => adjust(0, 0, 1 / 1.2)}>−</button>
 				<button type="button" aria-label="Zoom in" disabled={view.zoom >= WILLIS_ORBIT_MAX_ZOOM} onClick={() => adjust(0, 0, 1.2)}>+</button>
 				<button type="button" aria-label="Reset view" onClick={reset}>↺</button>
 			</div>

@@ -4,9 +4,13 @@ import ts from "typescript";
 import { createExpression, featureFilter } from "@maplibre/maplibre-gl-style-spec";
 const load=(file)=>{
  const source=readFileSync(new URL(file,import.meta.url),"utf8");
- const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+ const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText;
  const module={exports:{}};
- new Function("require","module","exports",js)((path)=>path==="./cta-geometry"?load("../src/content/cta-geometry.ts"):null,module,module.exports);
+ new Function("require","module","exports",js)((path)=>{
+  if(path==="./cta-geometry")return load("../src/content/cta-geometry.ts");
+  if(path.endsWith(".json"))return JSON.parse(readFileSync(new URL(path,new URL(file,import.meta.url))));
+  return null;
+ },module,module.exports);
  return module.exports;
 };
 const {streetTiles}=load("../src/content/map-tiles.ts");
@@ -87,6 +91,16 @@ for(const url of ["http://insecure.example/sprite","javascript:alert(1)","https:
 const extrusion=vector.buildingLayer({version:8,sources:{tiles:{type:"vector",tiles:["https://test.invalid/{z}/{x}/{y}.pbf"]}},layers:[{id:"building",type:"fill",source:"tiles","source-layer":"building"}]});
 assert.equal(extrusion["source-layer"],"building");
 const buildingFilter=featureFilter(extrusion.filter,"layers.atlas-buildings.filter").filter;
+const building = (lon, lat, properties) => {
+ const z=14, scale=2**z;
+ const world = (lng, latitude) => [(lng+180)/360*scale, (1-Math.asinh(Math.tan(latitude*Math.PI/180))/Math.PI)/2*scale];
+ const [x,y]=world(lon,lat).map(Math.floor);
+ const ring=[[0,0],[.00005,0],[.00005,.00005],[0,.00005],[0,0]].map(([dx,dy])=>{
+  const [tx,ty]=world(lon+dx,lat+dy);
+  return {x:Math.round((tx-x)*8192),y:Math.round((ty-y)*8192)};
+ });
+ return buildingFilter({zoom:16},{type:3,properties,geometry:[ring]},{z,x,y});
+};
 for (const [properties, visible] of [
  [{render_height:24,hide_3d:true},false],
  [{render_height:24,hide_3d:"true"},false],
@@ -94,7 +108,19 @@ for (const [properties, visible] of [
  [{render_height:24,hide_3d:"false"},true],
  [{render_height:24},true],
  [{},false], [{render_height:0},false], [{render_height:-2},false],
-]) assert.equal(buildingFilter({zoom:16},{type:3,properties}),visible,`building visibility: ${JSON.stringify(properties)}`);
+]) assert.equal(building(-88,41.88,properties),visible,`provider building visibility outside the export: ${JSON.stringify(properties)}`);
+assert.equal(building(-87.63,41.88,{render_height:24}),false,"provider polygons cannot overlap city extrusions");
+assert.equal(building(-87.6,42.02,{render_height:24}),true,"provider polygons stay available inside tile bounds beyond the export cutline");
+const citySource=vector.cityBuildingSource();
+assert.equal(citySource.minzoom,14);
+assert.equal(citySource.maxzoom,14);
+assert.match(citySource.tiles[0],/^\/portfolio\/atlas-city\/buildings\/{z}\/{x}\/{y}\.pbf$/);
+const cityExtrusion=vector.cityBuildingLayer();
+assert.equal(cityExtrusion.source,vector.CITY_BUILDING_SOURCE_ID);
+assert.equal(cityExtrusion["source-layer"],"buildings");
+assert.equal(cityExtrusion.layout.visibility,"none","2D does not request city extrusions");
+const cityHeight=createExpression(cityExtrusion.paint["fill-extrusion-height"],"layers.atlas-buildings.paint.fill-extrusion-height");
+assert.equal(cityHeight.value.evaluate({zoom:16},{type:3,properties:{height:33}}),33,"city heights are in meters");
 const height=createExpression(extrusion.paint["fill-extrusion-height"],"layers.atlas-buildings.paint.fill-extrusion-height");
 assert.equal(height.result,"success");
 assert.equal(height.value.evaluate({zoom:16},{type:3,properties:{}}),0,"absent render_height stays zero");
@@ -107,7 +133,8 @@ assert.ok(placeSource.maxzoom > placeSource.clusterMaxZoom,"cluster ceiling must
 assert.equal(placeSource.data.features[0].properties.id,"food");
 assert.deepEqual(placeSource.data.features[0].geometry.coordinates,vector.coordinateFromPoint([0,0],projection));
 const mapCopy=readFileSync(new URL("../src/components/atlas/CtaRailMap.tsx",import.meta.url),"utf8");
-assert.match(mapCopy,/building heights[^.]*approximations[^.]*defaults/i,"map info must disclose derived OpenMapTiles height uncertainty");
+assert.match(mapCopy,/building tiles use OpenStreetMap footprints\. Heights may be estimates[^.]*mapped levels or building type\./i,"map info must disclose city building height uncertainty");
+assert.match(mapCopy,/\/portfolio\/atlas-city\/buildings\/ATTRIBUTION\.txt/,"map info links the original building data and its license");
 assert.match(mapCopy,/const visibleFoodPlaces\s*=\s*useMemo\(\(\)\s*=>\s*foodPoints\.filter\([\s\S]*?\),\s*\[foodLayers\]\)/,"the vector map's clustered places must retain identity across search renders");
 assert.match(mapCopy,/const mappedPlaces\s*=\s*useMemo\(\(\)\s*=>\s*\[\.\.\.visibleFoodPlaces, \.\.\.landmarkPoints\],\s*\[visibleFoodPlaces\]\)/,"combining food places and landmarks preserves identity");
 assert.match(mapCopy,/places=\{mappedPlaces\}/,"the vector map must receive stable clustered places");
@@ -117,8 +144,8 @@ const componentSource=readFileSync(new URL("../src/components/atlas/GeographicMa
 const componentJS=ts.transpileModule(componentSource.replaceAll("import.meta.url",JSON.stringify(import.meta.url)),{
  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.ReactJSX},
 }).outputText;
-const callbacks=new Map(), cameraFits=[], states=[], refs=[], effects=[], stateValues=[];
-let hook=0, stateHook=0, removed=false, engine;
+const callbacks=new Map(), cameraFits=[], cameraJumps=[], states=[], refs=[], effects=[], stateValues=[];
+let hook=0, stateHook=0, removed=false, engine, handle;
 const host={dataset:{},getBoundingClientRect:()=>({width:1440,height:900,right:1440,bottom:900}),closest:()=>null};
 const canvas={setAttribute(){},addEventListener(){},removeEventListener(){}};
 const context=new Proxy({}, {get:(_target,key)=>key==="getImageData"?()=>({}):()=>{}});
@@ -130,6 +157,7 @@ const lib={setWorkerUrl(){},Map:class {
  getStyle(){return {version:8,sources:{},layers:[]};}
  addSource(){} addLayer(){} addImage(){} resize(){}
  fitBounds(bounds,options){cameraFits.push({bounds,options});}
+ jumpTo(options){cameraJumps.push(options);}
  easeTo(){} getLayer(){return false;}
  remove(){removed=true;}
 }};
@@ -139,9 +167,9 @@ const react={
  useState:(initial)=>{
   const index=stateHook++;
   if(!(index in stateValues))stateValues[index]=initial;
-  return [stateValues[index],(value)=>{stateValues[index]=typeof value==="function"?value(stateValues[index]):value;if(typeof value==="string")states.push(value);}];
+  return [stateValues[index],(value)=>{stateValues[index]=typeof value==="function"?value(stateValues[index]):value;if(index===0)states.push(stateValues[index]);}];
  },
- useEffect:(effect,deps)=>effects.push({effect,deps}), useImperativeHandle(){},
+ useEffect:(effect,deps)=>effects.push({effect,deps}), useImperativeHandle(_ref,create){handle=create();},
 };
 const componentModule={exports:{}};
 new Function("require","module","exports",componentJS)((name)=>{
@@ -191,7 +219,11 @@ try {
  cleanup();cleanup=effects[0].effect();
  await new Promise((resolve)=>setImmediate(resolve));
  assert.notEqual(engine,firstEngine,"retry constructs a replacement renderer");
+ const pose={center:[-87.63,41.88],zoom:16,bearing:31,pitch:40};
+ render({...initialProps,mode:"3d"});
+ handle.setCamera(pose);
  callbacks.get("load")();
+ assert.deepEqual(cameraJumps.at(-1),{...pose,padding:{top:0,bottom:0,left:0,right:0}},"a handoff during style load restores the exact city camera");
  assert.equal(render({...initialProps,box:selectedBox}).props.children[1],null,"successful retry clears the resource warning");
  callbacks.get("error")({error:new Error("Invalid style")});
  assert.equal(removed,true,"fatal style error must dispose the renderer");

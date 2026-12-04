@@ -1,10 +1,15 @@
 import type { RailNetwork, Point } from "./cta-geometry";
-import type { FeatureCollection, LineString, Point as GeoPoint } from "geojson";
-import type { FillExtrusionLayerSpecification, GeoJSONSourceSpecification, StyleSpecification } from "maplibre-gl";
+import type { FeatureCollection, LineString, MultiPolygon, Point as GeoPoint, Polygon } from "geojson";
+import type { FillExtrusionLayerSpecification, GeoJSONSourceSpecification, StyleSpecification, VectorSourceSpecification } from "maplibre-gl";
+import coverage from "../../content/chicago-building-coverage.json" with { type: "json" };
+import tilejson from "../../public/atlas-city/buildings/tilejson.json" with { type: "json" };
 
 export type MapBox = [number, number, number, number];
 export type MapMode = "2d" | "3d";
 export const DEFAULT_MAP_STYLE = "https://tiles.openfreemap.org/styles/dark";
+export const CITY_BUILDING_SOURCE_ID = "atlas-city-buildings";
+export const CITY_BUILDING_LAYER_ID = "atlas-buildings";
+export const BASE_BUILDING_LAYER_ID = "atlas-base-buildings";
 
 /** Invert the local CTA equirectangular data, then let the engine project Mercator. */
 export function coordinateFromPoint(point: number[], projection: RailNetwork["projection"]): Point {
@@ -86,19 +91,38 @@ export function normalizeStyleResources(input: StyleSpecification, responseURL: 
 	return style;
 }
 
-/** OpenMapTiles derives render_height from height, levels * 3.66, or a 5 m default, rounded up.
- * A positive value is not proof of a surveyed height. Absent values stay at zero. */
+function extrusionPaint(height: string, base: string): FillExtrusionLayerSpecification["paint"] {
+	return {
+		"fill-extrusion-color": "#59788a", "fill-extrusion-opacity": .72,
+		"fill-extrusion-height": ["max", 0, ["to-number", ["get", height], 0]],
+		"fill-extrusion-base": ["max", 0, ["to-number", ["get", base], 0]],
+	};
+}
+
+export function cityBuildingSource(): VectorSourceSpecification {
+	return {
+		type: "vector", tiles: ["/portfolio/atlas-city/buildings/{z}/{x}/{y}.pbf"],
+		bounds: tilejson.bounds as [number, number, number, number],
+		minzoom: tilejson.minzoom, maxzoom: tilejson.maxzoom, attribution: tilejson.attribution,
+	};
+}
+
+export function cityBuildingLayer(): FillExtrusionLayerSpecification {
+	return {
+		id: CITY_BUILDING_LAYER_ID, type: "fill-extrusion", source: CITY_BUILDING_SOURCE_ID, "source-layer": "buildings", minzoom: tilejson.minzoom,
+		layout: { visibility: "none" }, paint: { ...extrusionPaint("height", "min_height"), "fill-extrusion-opacity": 0 },
+	};
+}
+
+/** Keep provider extrusions outside the export coverage and flat footprints everywhere. */
 export function buildingLayer(style: StyleSpecification): FillExtrusionLayerSpecification | null {
 	const footprint = style.layers.find((layer) => "source-layer" in layer && layer["source-layer"] === "building" && "source" in layer && style.sources[layer.source]?.type === "vector");
 	if (!footprint || !("source" in footprint)) return null;
 	return {
-		id: "atlas-buildings", type: "fill-extrusion", source: footprint.source, "source-layer": "building", minzoom: 14,
-		filter: ["all", ["!=", ["to-string", ["get", "hide_3d"]], "true"], ["has", "render_height"], [">", ["to-number", ["get", "render_height"], 0], 0]],
+		id: BASE_BUILDING_LAYER_ID, type: "fill-extrusion", source: footprint.source, "source-layer": "building", minzoom: 14,
+		filter: ["all", ["!=", ["to-string", ["get", "hide_3d"]], "true"], ["has", "render_height"], [">", ["to-number", ["get", "render_height"], 0], 0],
+			[">", ["distance", coverage.geometry as Polygon | MultiPolygon], 0]],
 		layout: { visibility: "none" },
-		paint: {
-			"fill-extrusion-color": "#59788a", "fill-extrusion-opacity": .72,
-			"fill-extrusion-height": ["max", 0, ["to-number", ["get", "render_height"], 0]],
-			"fill-extrusion-base": ["max", 0, ["to-number", ["get", "render_min_height"], 0]],
-		},
+		paint: extrusionPaint("render_height", "render_min_height"),
 	};
 }

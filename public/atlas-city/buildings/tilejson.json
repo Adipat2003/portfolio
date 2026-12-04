@@ -1,0 +1,29 @@
+{
+  "tilejson": "3.0.0",
+  "name": "Chicago building footprints",
+  "scheme": "xyz",
+  "bounds": [
+    -87.96671049596681,
+    41.62465422187494,
+    -87.49463089727116,
+    42.04744797812506
+  ],
+  "minzoom": 14,
+  "maxzoom": 14,
+  "attribution": "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap contributors</a>",
+  "tiles": [
+    "https://adipat2003.github.io/portfolio/atlas-city/buildings/{z}/{x}/{y}.pbf"
+  ],
+  "vector_layers": [
+    {
+      "id": "buildings",
+      "minzoom": 14,
+      "maxzoom": 14,
+      "fields": {
+        "height": "Number",
+        "min_height": "Number",
+        "measured": "Boolean"
+      }
+    }
+  ]
+}

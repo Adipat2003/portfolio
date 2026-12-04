@@ -15,9 +15,10 @@ const sprite = (() => {
 const network = JSON.parse(read("../content/cta-network.json"));
 const projection = network.projection;
 const vector = (() => {
-  const js = ts.transpileModule(read("../src/content/geographic-map.ts"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+  const js = ts.transpileModule(read("../src/content/geographic-map.ts"), { compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText;
   const module = { exports: {} };
   new Function("require", "module", "exports", js)((path) => {
+    if (path.endsWith(".json")) return JSON.parse(readFileSync(new URL(path, root("../src/content/geographic-map.ts"))));
     if (path === "./cta-geometry") {
       const geometry = ts.transpileModule(read("../src/content/cta-geometry.ts"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
       const nested = { exports: {} };
@@ -203,7 +204,9 @@ const lib = {
     getCanvas() { return canvas; }
     on(name, callback) { callbacks.set(name, callback); }
     getStyle() { return { version: 8, sources: { basemap: { type: "vector" } }, layers: [
+      { id: "water-label", type: "symbol", source: "basemap", "source-layer": "water_name" },
       { id: "base-building", type: "fill", source: "basemap", "source-layer": "building" },
+      { id: "base-road", type: "line", source: "basemap", "source-layer": "transportation" },
       { id: "base-label", type: "symbol", source: "basemap", "source-layer": "place" },
     ] }; }
     addLayer(spec, beforeId) { layers.push(spec); layerInsertions.push({ id: spec.id, beforeId }); }
@@ -248,7 +251,7 @@ try {
   await new Promise((resolve) => setImmediate(resolve));
   assert.ok(engine, "the controlled renderer must construct");
   callbacks.get("load")();
-  assert.equal(layerInsertions.find((entry) => entry.id === "atlas-buildings")?.beforeId, "base-label", "3D buildings must paint beneath the basemap's first text label");
+  assert.equal(layerInsertions.find((entry) => entry.id === "atlas-buildings")?.beforeId, "base-label", "3D buildings must paint over the ground stack and under late labels");
   const registered = new Set(images.map((image) => image.id));
   for (const route of network.routes) assert.ok(registered.has(sprite.spriteImageName(route.id)), `sprite registered for ${route.id}`);
   assert.ok(registered.has(sprite.spriteImageName("")), "the neutral fallback sprite is registered");

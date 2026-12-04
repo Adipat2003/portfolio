@@ -6,13 +6,14 @@ import { riverPreview } from "@/lib/atlas-river-preview";
 import type { RiverTime, RiverWeatherMode, RiverSeason } from "@/lib/atlas-river-preview";
 import type { RiverObservation } from "@/lib/atlas-river-environment";
 import { guidedPosition, guidedStops } from "@/lib/atlas-guided-route";
-import { moveRiverPan, RIVER_CENTER, RIVER_MARINA, RIVER_WILLIS } from "@/lib/atlas-river-renderer";
+import { moveRiverPan, RIVER_CENTER } from "@/lib/atlas-river-renderer";
 import type { RiverPan } from "@/lib/atlas-river-renderer";
 import AtlasRiverfrontView from "./AtlasRiverfrontView";
 import { atlas, landmarkNote } from "@/content/load";
 import { WILLIS_ORBIT_DEFAULT, WILLIS_TOWER } from "@/content/willis-tower";
 import WillisTowerOrbit, { TowerOrbitControls } from "./WillisTowerOrbit";
 import type { TowerOrbit } from "./WillisTowerOrbit";
+import type { GeographicCamera } from "./GeographicMap";
 
 const skyline = atlas.buildings.filter((building) => building.name !== WILLIS_TOWER);
 const willis = atlas.buildings.find((building) => building.name === WILLIS_TOWER)!;
@@ -124,7 +125,7 @@ function closeDisclosure(event: KeyboardEvent<HTMLDetailsElement>) {
 
 export default function WillisRiverfront({
 	orbit, entry = false, active, close, showSimple, guided = false, guideProgress = 0,
-	guideStop, explore, resume, skip, returnLandmark, onStation, stationDetails, onFallback, children,
+	guideStop, explore, resume, skip, returnLandmark, onStation, stationDetails, onFallback, onHandoff, children,
 }: {
 	orbit: TowerOrbit;
 	entry?: boolean;
@@ -141,12 +142,15 @@ export default function WillisRiverfront({
 	onStation?: (id: string | null) => void;
 	stationDetails?: (id: string) => ReactNode;
 	onFallback?: () => void;
+	onHandoff?: (camera: GeographicCamera) => void;
 	children?: ReactNode;
 }) {
 	const [renderer, setRenderer] = useState<"loading" | "ready" | "fallback">("loading");
 	const [place, setPlace] = useState<RiverLandmark>("willis");
 	const [dragMode, setDragMode] = useState<"pan" | "orbit">(entry ? "pan" : "orbit");
-	const [pan, setPan] = useState<RiverPan>(RIVER_CENTER);
+	const [pan, setPanState] = useState<RiverPan>(RIVER_CENTER);
+	const position = useRef<RiverPan>(RIVER_CENTER);
+	const [edgePan, setEdgePan] = useState<RiverPan | null>(null);
 	const [exploreProgress, setExploreProgress] = useState(0);
 	const [selection, setSelection] = useState<{ kind: "station"; id: string } | { kind: "landmark" } | null>(null);
 	const exploreStation = selection?.kind === "station" ? selection.id : null;
@@ -188,8 +192,15 @@ export default function WillisRiverfront({
 	const exploreGuide = exploreProgress > .02
 		? { ...guidedPosition(exploreProgress), progress: exploreProgress, orbitOrigin: WILLIS_ORBIT_DEFAULT }
 		: undefined;
-	const movePan = (right: number, forward: number) =>
-		setPan((position) => moveRiverPan(orbit.view, target, position, right, forward, exploreGuide));
+	function setPan(pan: RiverPan, edge: RiverPan | null = null) {
+		position.current = pan;
+		setPanState(pan);
+		setEdgePan(edge);
+	}
+	const movePan = (right: number, forward: number) => {
+		const next = moveRiverPan(orbit.view, target, position.current, right, forward, exploreGuide);
+		setPan(next.pan, next.handoff);
+	};
 	const resetView = () => {
 		setExploreProgress(0);
 		setPan(RIVER_CENTER);
@@ -199,10 +210,11 @@ export default function WillisRiverfront({
 		setExploreProgress(guideProgress);
 		if (guideProgress > .02) {
 			const guide = { ...guidedPosition(guideProgress), progress: guideProgress, orbitOrigin: WILLIS_ORBIT_DEFAULT };
-			setPan(moveRiverPan(WILLIS_ORBIT_DEFAULT, target, RIVER_CENTER, right, forward, guide));
+			const next = moveRiverPan(WILLIS_ORBIT_DEFAULT, target, RIVER_CENTER, right, forward, guide);
+			setPan(next.pan, next.handoff);
 			orbit.reset();
 		} else if (right || forward) {
-			setPan((position) => moveRiverPan(orbit.view, target, position, right, forward));
+			movePan(right, forward);
 		}
 		if (right || forward) setDragMode("pan");
 		explore?.();
@@ -343,6 +355,7 @@ export default function WillisRiverfront({
 							onStation?.(null);
 						} : undefined}
 						exploreGuide={exploreGuide} exploreOnDrag={entry && guided ? exploreFromRoute : undefined}
+						edgePan={edgePan} onHandoff={onHandoff}
 						snow={snow} />
 					{renderer === "ready" ? <a className="riverfront-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> : null}
 				</div>}

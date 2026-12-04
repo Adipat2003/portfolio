@@ -139,11 +139,11 @@ export const WILLIS_ORBIT_DEFAULT = { yaw: -28, pitch: 13, zoom: 1 };
 export const WILLIS_ORBIT_MAX_ZOOM = 1.2;
 export type OrbitView = typeof WILLIS_ORBIT_DEFAULT;
 
-export function moveOrbit(view: OrbitView, yaw: number, pitch: number, zoom = 1): OrbitView {
+export function moveOrbit(view: OrbitView, yaw: number, pitch: number, zoom = 1, minZoom = .75): OrbitView {
 	return {
 		yaw: ((view.yaw + yaw + 180) % 360 + 360) % 360 - 180,
 		pitch: Math.max(0, Math.min(78, view.pitch + pitch)),
-		zoom: Math.max(.75, Math.min(WILLIS_ORBIT_MAX_ZOOM, view.zoom * zoom)),
+		zoom: Math.max(minZoom, Math.min(WILLIS_ORBIT_MAX_ZOOM, view.zoom * zoom)),
 	};
 }
 

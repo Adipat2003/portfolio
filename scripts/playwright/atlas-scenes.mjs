@@ -185,6 +185,13 @@ export async function checkAtlasNeighborhoods(browser, baseUrl, capture, mockStr
 		const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 500, reducedMotion: "reduce" });
 		try {
 			const requests = [];
+			let releaseMesh;
+			const meshGate = new Promise((resolve) => { releaseMesh = resolve; });
+			const delayed = id === "west-loop" && width === 1440;
+			if (delayed) await page.route("**/atlas-river/west-loop.bin.gz", async (route) => {
+				await meshGate;
+				await route.continue();
+			});
 			page.on("request", (request) => {
 				const mesh = new URL(request.url()).pathname.match(/\/atlas-river\/([^/]+)\.bin\.gz$/);
 				if (mesh) requests.push(mesh[1]);
@@ -201,6 +208,11 @@ export async function checkAtlasNeighborhoods(browser, baseUrl, capture, mockStr
 			assert.deepEqual(requests, ["riverfront"], "initial downtown requests only its own mesh");
 			if (presses) {
 				for (let index = 0; index < presses; index++) await canvas.press(key);
+				if (delayed) {
+					assert.equal(await canvas.getAttribute("data-neighborhoods"), null, "the downtown camera remains usable while nearby detail loads");
+					assert.ok(Number((await canvas.getAttribute("data-pan")).split(",")[0]) < -1100, "the delayed chunk does not block panning across the cutline");
+					releaseMesh();
+				}
 				await scene.locator(`canvas[data-neighborhoods="${id}"]`).waitFor();
 				assert.deepEqual(requests, ["riverfront", id], "free Explore fetches only the nearby neighborhood once");
 				const [east, south] = (await canvas.getAttribute("data-pan")).split(",").map(Number);
@@ -223,4 +235,95 @@ export async function checkAtlasNeighborhoods(browser, baseUrl, capture, mockStr
 	}
 	console.log("Atlas neighborhood browser checks passed");
 	if (profile) console.log(JSON.stringify(timings, null, 2));
+}
+
+export async function checkAtlasHandoff(browser, baseUrl, capture, mockStreetTiles) {
+	for (const scenario of ["wheel", "touch", "delayed"]) {
+		const phone = scenario === "touch";
+		const reduced = scenario !== "wheel";
+		const clockStart = Date.parse("2026-07-15T18:00:00Z");
+		const viewport = phone ? { width: 390, height: 844 } : { width: 1440, height: 900 };
+		const page = await browser.newPage({ viewport, hasTouch: phone, reducedMotion: reduced ? "reduce" : "no-preference" });
+		try {
+			let release;
+			const styleGate = new Promise((resolve) => { release = resolve; });
+			await mockStreetTiles(page);
+			await page.route("https://tiles.openfreemap.org/styles/**", async (route) => {
+				if (scenario === "delayed") await styleGate;
+				await route.fulfill({ json: { version: 8, sources: {}, layers: [
+					{ id: "background", type: "background", paint: { "background-color": "#11232d" } },
+				] } });
+			});
+			if (scenario === "delayed") await page.clock.install({ time: clockStart });
+			await page.goto(new URL("#atlas", baseUrl).href, { waitUntil: "domcontentloaded" });
+			const city = page.locator(".rail-network");
+			const canvas = page.locator(".willis-riverfront[data-renderer=ready] canvas");
+			await canvas.waitFor();
+			await page.locator('.riverfront-canvas[data-render-zoom="1.0000"]').waitFor();
+			await page.evaluate(() => {
+				const city = document.querySelector(".rail-network");
+				window.atlasHandoffAnimations = [];
+				city.addEventListener("animationstart", (event) => window.atlasHandoffAnimations.push(event.animationName));
+			});
+			if (phone) {
+				const touch = await page.context().newCDPSession(page);
+				for (let index = 0; index < 14 && (await city.getAttribute("data-entered")) !== "true"; index++) {
+					const y = 340;
+					await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 35, y }] });
+					for (const x of [90, 160, 230, 300, 350]) {
+						await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y }] });
+					}
+					await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+				}
+				await touch.detach();
+			} else {
+				await canvas.press("Shift+ArrowRight");
+				await canvas.press("ArrowLeft");
+				if (scenario === "wheel") {
+					await page.mouse.move(600, 440);
+					await page.mouse.wheel(0, 300);
+					await page.waitForFunction(() => Number(document.querySelector(".riverfront-canvas")?.dataset.zoom) < .7);
+					await page.mouse.wheel(0, 300);
+				} else {
+					await page.clock.pauseAt(clockStart + 60_000);
+					for (let index = 0; index < 4; index++) await canvas.press("-");
+					await page.clock.runFor(50);
+				}
+			}
+			if (scenario === "delayed") {
+				await city.locator(".rail-map-pane[data-renderer=local]").waitFor();
+				await page.locator('.rail-network[data-handoff="waiting"]').waitFor();
+				assert.ok(await canvas.isVisible(), "the downtown canvas remains in view while the city style loads");
+				const scroll = await page.evaluate(() => scrollY);
+				await canvas.press("Escape");
+				await page.locator(".rail-network:not([data-handoff])").waitFor();
+				assert.equal(await page.evaluate(() => scrollY), scroll, "Escape cancels the handoff and stays downtown");
+				await canvas.press("+");
+				await page.clock.runFor(50);
+				assert.ok(Number(await canvas.getAttribute("data-render-zoom")) > .55, "zooming back in resets the handoff");
+				await canvas.press("-");
+				await page.clock.runFor(1250);
+				await page.clock.resume();
+			}
+			await page.locator('.rail-network[data-ready="true"]:not([data-handoff])').waitFor();
+			if (scenario === "delayed") {
+				assert.equal(await page.evaluate(() => document.activeElement.classList.contains("rail-map-svg")), true, "the SVG fallback opens with keyboard focus");
+				release();
+			}
+			await city.locator('.rail-map-pane[data-renderer=vector]').waitFor();
+			const map = city.locator(".geographic-map");
+			assert.ok(Number(await map.getAttribute("data-zoom")) > 14, "the map inherits a neighborhood scale");
+			const [lon, lat] = (await map.getAttribute("data-center")).split(",").map(Number);
+			assert.ok(lat > 41.87 && lat < 41.885, "the same part of the city stays centered");
+			assert.ok(phone ? lon > -87.683 && lon < -87.677 : lon > -87.64 && lon < -87.634, "departure position stays in view");
+			assert.ok(Math.abs(Number(await map.getAttribute("data-bearing")) - (phone ? 0 : -15)) < 1, "the heading carries through");
+			await page.waitForFunction(() => document.activeElement.classList.contains("maplibregl-canvas"));
+			const animations = await page.evaluate(() => window.atlasHandoffAnimations);
+			assert.equal(animations.includes("rail-handoff"), !reduced, "only the motion-enabled handoff fades");
+			await capture(page, `atlas-handoff-${scenario}`);
+		} finally {
+			await page.close();
+		}
+	}
+	console.log("Atlas handoff browser checks passed");
 }

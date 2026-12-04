@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { landmarkKeys, riverLandmarks, type RiverLandmark } from "@/content/river-landmarks";
 import { atlas } from "@/content/load";
 import { coordinateFromRiver } from "@/lib/atlas-river-cta";
@@ -9,7 +9,7 @@ import { stations as portfolioStations } from "@/content/load";
 import { positionOnRoute, projectCoordinate, type RailNetwork, type RailStation, type RailRoute, type Point } from "@/content/cta-geometry";
 import CtaLive from "./CtaLive";
 import RailBasemap from "./RailBasemap";
-import GeographicMap, { type GeographicMapHandle } from "./GeographicMap";
+import GeographicMap, { type GeographicCamera, type GeographicMapHandle } from "./GeographicMap";
 import TrainSprite from "./TrainSprite";
 import { spriteBearing } from "@/content/train-sprite";
 import { numpadArrow, type MapMode } from "@/content/geographic-map";
@@ -55,6 +55,14 @@ function useCtaNetwork() {
 
 type Box = [number, number, number, number];
 const cityBox: Box = [-220, -230, 420, 540];
+export type CitywideHandoff = { camera: GeographicCamera; arrive: () => void };
+
+function cameraBox({ center: [lon, lat], zoom }: GeographicCamera, width: number, height: number): Box {
+	const [x, y] = projectCoordinate(lat, lon, network.projection);
+	const metresPerPixel = 2 * Math.PI * 6378137 * Math.cos(lat * Math.PI / 180) / (512 * 2 ** zoom);
+	const scale = metresPerPixel / network.projection.metresPerUnit;
+	return [x - width * scale / 2, y - height * scale / 2, width * scale, height * scale];
+}
 const landmarkPoints = landmarkKeys.map((id) => {
 	const { target, name, building } = riverLandmarks[id];
 	const [lon, lat] = coordinateFromRiver(target[0], target[2]);
@@ -99,7 +107,7 @@ function TrainMarker({ train, point, route, size }: { train: Train; point: Point
 }
 
 export default function CtaRailMap({ destination, onDowntown }: {
-	destination?: { key: RiverLandmark | null };
+	destination?: { key: RiverLandmark | null; handoff?: CitywideHandoff };
 	onDowntown: (key: RiverLandmark | null) => void;
 }) {
 	const [landmark, setLandmark] = useState<typeof landmarkPoints[number] | null>(null);
@@ -136,6 +144,78 @@ export default function CtaRailMap({ destination, onDowntown }: {
 	const keyboard = useRef(false);
 	const [moving, setMoving] = useState(false);
 	const [entered, setEntered] = useState(false);
+	const [handoffStage, setHandoffStage] = useState<"waiting" | "fading" | null>(null);
+	const focusAfterHandoff = useRef(false);
+	useLayoutEffect(() => {
+		const handoff = destination?.handoff;
+		const pane = paneRef.current;
+		if (!handoff || !pane) {
+			setHandoffStage(null);
+			return;
+		}
+		const deadline = window.setTimeout(() => setHandoffStage((stage) => stage === "waiting" ? "fading" : stage), 1100);
+		cancelAnimationFrame(cameraFrame.current);
+		setMoving(false);
+		setCameraPreset("");
+		setMode("3d");
+		setEntered(true);
+		setHandoffStage("waiting");
+		setSheet(null);
+		setSelectedId("");
+		setSelectedPlace(null);
+		currentBox.current = cameraBox(handoff.camera, pane.clientWidth, pane.clientHeight);
+		setBox(currentBox.current);
+		vectorRef.current?.setCamera(handoff.camera);
+		return () => window.clearTimeout(deadline);
+	}, [destination]);
+	useLayoutEffect(() => {
+		if (!handoffStage) return;
+		const scrollStart = window.scrollY;
+		const cancelOnScroll = () => { if (Math.abs(window.scrollY - scrollStart) > 2) setHandoffStage(null); };
+		const cancelOnEscape = (event: KeyboardEvent) => {
+			if (event.key !== "Escape") return;
+			event.preventDefault();
+			event.stopPropagation();
+			setHandoffStage(null);
+		};
+		window.addEventListener("scroll", cancelOnScroll, { passive: true });
+		window.addEventListener("keydown", cancelOnEscape, true);
+		return () => {
+			window.removeEventListener("scroll", cancelOnScroll);
+			window.removeEventListener("keydown", cancelOnEscape, true);
+		};
+	}, [handoffStage]);
+	useLayoutEffect(() => {
+		if (handoffStage === "waiting" && (tileState === "ready" || tileState === "unavailable")) setHandoffStage("fading");
+		if (!handoffStage && focusAfterHandoff.current) {
+			focusAfterHandoff.current = false;
+			const selector = tileState === "ready" ? ".maplibregl-canvas" : ".rail-map-svg";
+			paneRef.current?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+		}
+	}, [handoffStage, tileState]);
+	useLayoutEffect(() => {
+		const handoff = destination?.handoff;
+		if (handoffStage !== "fading" || !handoff) return;
+		const arrive = () => {
+			handoff.arrive();
+			paneRef.current?.closest(".atlas-citywide-slot")?.scrollIntoView({ block: "start", behavior: "instant" });
+			focusAfterHandoff.current = true;
+			setHandoffStage(null);
+		};
+		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) arrive();
+		else {
+			const section = paneRef.current?.closest(".rail-network");
+			const finish = (event: Event) => {
+				if (event.target === section && (event as AnimationEvent).animationName === "rail-handoff") arrive();
+			};
+			section?.addEventListener("animationend", finish);
+			const timer = window.setTimeout(arrive, 800);
+			return () => {
+				section?.removeEventListener("animationend", finish);
+				window.clearTimeout(timer);
+			};
+		}
+	}, [destination, handoffStage]);
 	useEffect(() => {
 		const section = paneRef.current?.closest(".rail-network");
 		if (!section) return;
@@ -299,7 +379,7 @@ export default function CtaRailMap({ destination, onDowntown }: {
 		moveCamera([item.point[0]-9, item.point[1]-9, 18, 18], false);
 	}
 	useEffect(() => {
-		if (!destination) return;
+		if (!destination || destination.handoff) return;
 		const item = landmarkPoints.find(({ id }) => id === destination.key);
 		if (item) selectLandmark(item);
 		else paneRef.current?.closest("section")?.querySelector<HTMLInputElement>("input[type=search]")?.focus({ preventScroll: true });
@@ -309,11 +389,18 @@ export default function CtaRailMap({ destination, onDowntown }: {
 		setSelectedPlace(place);setSelectedId("");setQuery("");openSheet("place");
 		moveCamera([place.point[0]-20,place.point[1]-(window.matchMedia("(max-width:760px)").matches?12:25),40,50]);
 	}
+	function setRendererState(state: string) {
+		const focusedLocalMap = document.activeElement === svgRef.current;
+		setTileState(state);
+		if (state === "unavailable") setMode("2d");
+		if (state === "ready" && focusedLocalMap) requestAnimationFrame(() =>
+			paneRef.current?.querySelector<HTMLCanvasElement>(".maplibregl-canvas")?.focus({ preventScroll: true }));
+	}
 	const statusText = feed.kind === "live" ? `${feed.trains.length} trains reporting` : feed.kind === "loading" ? "Connecting to CTA" : feed.kind === "empty" ? "No trains reported" : "Live feed unavailable";
 	return (
-		<section className="rail-network" id="cta-network" data-ready={mapReady} data-entered={entered} data-camera={moving ? "moving" : "idle"} data-input={keyboard.current ? "keyboard" : "pointer"} onKeyDownCapture={() => { keyboard.current = true; }} onPointerDownCapture={() => { keyboard.current = false; }} aria-labelledby={`${id}-title`} onKeyDown={(event) => { if (event.key === "Escape" && sheet) { event.preventDefault(); closeSheet(); } }}>
+		<section className="rail-network" id="cta-network" data-ready={mapReady} data-entered={entered} data-handoff={handoffStage ?? undefined} inert={handoffStage === "fading"} data-camera={moving ? "moving" : "idle"} data-input={keyboard.current ? "keyboard" : "pointer"} onKeyDownCapture={() => { keyboard.current = true; }} onPointerDownCapture={() => { keyboard.current = false; }} aria-labelledby={`${id}-title`} onKeyDown={(event) => { if (event.key === "Escape" && sheet) { event.preventDefault(); closeSheet(); } }}>
 			<div className="rail-map-pane" ref={paneRef} data-renderer={tileState === "ready" ? "vector" : "local"}>
-				<GeographicMap ref={vectorRef} active={entered} network={network} colors={routeColors} box={box} route={routeId} selected={selectedId} places={mappedPlaces} trains={trains} mode={mode} onState={(state) => { setTileState(state); if (state === "unavailable") setMode("2d"); }} onStation={(stationId) => { const target = network.stations.find((entry) => entry.id === stationId); if (target) selectStation(target); }} onPlace={(placeId) => { const building = landmarkPoints.find((item) => item.id === placeId); if (building) { selectLandmark(building); return; } const target = foodPoints.find((entry) => entry.id === placeId); if (target) selectPlace(target); }} onGesture={() => setCameraPreset("")} />
+				<GeographicMap ref={vectorRef} active={entered} network={network} colors={routeColors} box={box} route={routeId} selected={selectedId} places={mappedPlaces} trains={trains} mode={mode} onState={setRendererState} onStation={(stationId) => { const target = network.stations.find((entry) => entry.id === stationId); if (target) selectStation(target); }} onPlace={(placeId) => { const building = landmarkPoints.find((item) => item.id === placeId); if (building) { selectLandmark(building); return; } const target = foodPoints.find((entry) => entry.id === placeId); if (target) selectPlace(target); }} onGesture={() => setCameraPreset("")} />
 						<svg ref={svgRef} style={{ display: tileState === "ready" ? "none" : undefined }} className={`rail-map-svg${routeId === "all" && box[2] >= 180 ? " rail-overview" : " rail-map-detail"}`} viewBox={box.join(" ")} role="group" tabIndex={0} aria-label="Local geographic CTA rail network. Use arrow keys to pan." onKeyDown={(event) => {
 							if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey) return;
 							const current = currentBox.current;
@@ -426,7 +513,11 @@ export default function CtaRailMap({ destination, onDowntown }: {
 					<p>Train symbols are spaced for clarity; they use reported coordinates snapped to the matching route within 500 metres, not invented positions.</p>
 					<details className="rail-station-browser"><summary>Browse all stations</summary>{availableStations.map((entry) => <button key={entry.id} type="button" onClick={() => selectStation(entry)}>{entry.name}</button>)}</details>
 					<details className="rail-train-list"><summary>{trains.length} trains reporting</summary><ul>{trains.map((train) => <li key={train.id}>{network.routes.find((line) => line.id === train.route)!.name} · {train.destination}<span>Next: {train.nextStation}{train.isDelayed ? " · Delay flagged" : ""}</span></li>)}</ul></details>
-					<p>Vector streets: <a href="https://openfreemap.org/">OpenFreeMap</a>, <a href="https://openmaptiles.org/">OpenMapTiles</a> and <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. External tiles and fonts load after map entry and disclose your IP address to those providers. Source detail limits still apply at high zoom. 3D building heights are derived from OpenMapTiles and may be approximations or defaults, not surveyed measurements. Buildings without render_height stay flat. Rotate with a right-button drag or two fingers. Hold Ctrl or ⌘ to wheel-zoom. Use two fingers to move the map on touch devices.</p><p>Geographic context: <a href="https://data.cityofchicago.org/">City of Chicago Data Portal ↗</a> ({geography.metadata.retrievedOn}). The local flat fallback includes simplified waterways, major streets and park boundaries. Park and street snapshots date to 2016; this backdrop is not navigation data.</p><ul className="rail-source-list">{geography.metadata.sources.map((source) => <li key={source.layer}><a href={source.url}>{source.layer} source ↗</a></li>)}</ul>
+					<p>Zoom in to see neighborhood streets. Choose 3D to see buildings. On a mouse, right-drag to rotate and hold Ctrl or ⌘ to wheel-zoom. On touchscreens, use two fingers to move, zoom or rotate.</p>
+					<p>The Chicago building tiles use OpenStreetMap footprints. Heights may be estimates from OpenStreetMap, mapped levels or building type. <a href="/portfolio/atlas-city/buildings/ATTRIBUTION.txt">Building data, download and license</a>.</p>
+					<p>Vector streets use <a href="https://openfreemap.org/">OpenFreeMap</a>, <a href="https://openmaptiles.org/">OpenMapTiles</a> and <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. External tiles and fonts load after map entry and disclose your IP address to those providers.</p>
+					<p>The local fallback includes simplified waterways, major streets and parks from the <a href="https://data.cityofchicago.org/">City of Chicago Data Portal</a>. The street and park snapshots date to 2016.</p>
+					<ul className="rail-source-list">{geography.metadata.sources.map((source) => <li key={source.layer}><a href={source.url}>{source.layer} source ↗</a></li>)}</ul>
 					<p>CTA Train Tracker data. Geographic network: <a href={network.metadata.source}>CTA GTFS ↗</a>. No CTA endorsement. Predictions and conditions can change.</p><p><a href="https://www.transitchicago.com/alerts/">Official CTA service information ↗</a></p>
 				</div>}
 			</aside> : null}

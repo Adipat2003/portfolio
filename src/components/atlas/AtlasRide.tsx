@@ -7,6 +7,7 @@ import AtlasMap from "@/components/atlas/AtlasMap";
 import AtlasScene from "@/components/atlas/AtlasScene";
 import TrainSprite from "@/components/atlas/TrainSprite";
 import WillisRiverfront from "@/components/atlas/WillisRiverfront";
+import type { CitywideHandoff } from "@/components/atlas/CtaRailMap";
 import type { TowerOrbit } from "@/components/atlas/WillisTowerOrbit";
 import { guidedStops } from "@/lib/atlas-guided-route";
 import { useWillisLighting } from "@/components/chicago/WillisLighting";
@@ -182,7 +183,7 @@ function RideCard({ stop, landmark, guided }: {
 
 export default function AtlasRide({ destination, onCitywide }: {
 	destination?: { key: RiverLandmark | null };
-	onCitywide: (key: RiverLandmark | null) => void;
+	onCitywide: (key: RiverLandmark | null, handoff?: CitywideHandoff) => void;
 }) {
 	const rideRef = useRef<HTMLDivElement>(null);
 	const stageRef = useRef<HTMLDivElement>(null);
@@ -241,7 +242,8 @@ export default function AtlasRide({ destination, onCitywide }: {
 	const cityOrbit: TowerOrbit = {
 		view: cityView,
 		lighting,
-		adjust: (yaw, pitch, zoom) => setCityView((current) => moveOrbit(current, yaw, pitch, zoom)),
+		minZoom: .48,
+		adjust: (yaw, pitch, zoom) => setCityView((current) => moveOrbit(current, yaw, pitch, zoom, .48)),
 		reset: () => setCityView(WILLIS_ORBIT_DEFAULT),
 	};
 
@@ -711,15 +713,19 @@ export default function AtlasRide({ destination, onCitywide }: {
 		jumpToPhase(index + 1);
 	}
 
-	function skipRide() {
+	function leaveRide() {
 		if (entryRef.current) {
 			interruptSnap.current?.();
 			setExplore(false);
 		} else selectLandmark(null);
+		directJump.current = true;
+	}
+
+	function skipRide() {
+		leaveRide();
 		const ride = rideRef.current;
 		if (!ride) return;
 		const rideTop = ride.getBoundingClientRect().top + window.scrollY;
-		directJump.current = true;
 		jumpInstantly(rideSkipOffset({ rideTop, rideHeight: ride.offsetHeight }), window.scrollTo.bind(window));
 	}
 
@@ -812,6 +818,7 @@ export default function AtlasRide({ destination, onCitywide }: {
 						<WillisRiverfront key="city" orbit={cityOrbit} active={entryOpen && stageVisible} entry close={openProjects}
 							guided={guided} guideProgress={guideProgress} guideStop={guideStop}
 							returnLandmark={destination} explore={exploreCity} resume={resumeRide} skip={(key) => { skipRide(); onCitywide(key); }} onStation={selectGuidedStop} stationDetails={stationDetails}
+							onHandoff={(camera) => onCitywide(null, { camera, arrive: leaveRide })}
 							onFallback={dismissEntry}
 							showSimple={() => { simpleFocus.current = true; dismissEntry(); }}>
 							{guided && phase > 0 ? (

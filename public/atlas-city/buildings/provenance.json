@@ -1,0 +1,371 @@
+{
+  "snapshot": "2026-11-30T21:26:17Z",
+  "source": "https://download.geofabrik.de/north-america/us/illinois/illinois-261130.osm.pbf",
+  "inputs": [
+    {
+      "name": "chicago-r00-c06.zip.json",
+      "sha256": "66303145858df56d5e9c2444885fc4cfa20db36b57be80337e0925e87cc32cca",
+      "candidates": 10671
+    },
+    {
+      "name": "chicago-r00-c07.zip.json",
+      "sha256": "ffd3871b5bb1109219d08388cc657e2320bf44ad7f4c00831b3b1d63c7d186d0",
+      "candidates": 13022
+    },
+    {
+      "name": "chicago-r00-c08.zip.json",
+      "sha256": "103af44f2185484273a01167ca833633d06c3b92d8c3dd0876128da32b6da0e0",
+      "candidates": 11305
+    },
+    {
+      "name": "chicago-r00-c09.zip.json",
+      "sha256": "276942a5af2142b4cf5bdb6d7e7ed50b92c52761763affc2a09375cd0639c622",
+      "candidates": 4219
+    },
+    {
+      "name": "chicago-r01-c04.zip.json",
+      "sha256": "600d0632e447a36b40b5bc6880c5e482260c2b835e8103b024d45cabf06233c0",
+      "candidates": 9741
+    },
+    {
+      "name": "chicago-r01-c05.zip.json",
+      "sha256": "8040613ced1a3691a39cdfa89f45755980b4343c17b0a972749a6a864f1229c6",
+      "candidates": 19993
+    },
+    {
+      "name": "chicago-r01-c06.zip.json",
+      "sha256": "fd7f771424942c0cbf3d16840427f0a7d80830ce6e110f23df26fac01ebe4afc",
+      "candidates": 27525
+    },
+    {
+      "name": "chicago-r01-c07.zip.json",
+      "sha256": "e064c6a4f50c2a0e9579f9a6cfc5ccb6f13e582bbafcc266b09c6f2d7faea6c4",
+      "candidates": 18579
+    },
+    {
+      "name": "chicago-r01-c08.zip.json",
+      "sha256": "369f467c9c6d4d4f3575f6bf04f4bfafe2c2ed68c261ca0f30f3ecb17c274b70",
+      "candidates": 2625
+    },
+    {
+      "name": "chicago-r01-c09.zip.json",
+      "sha256": "5edbee1e00c810b99c58a65eed4a445b4d985d2c0bad4e3e7bbc42af40ec2ffa",
+      "candidates": 5882
+    },
+    {
+      "name": "chicago-r02-c05.zip.json",
+      "sha256": "3911b16a0d77210c8c73176a9cac6f1718d2cf8b5c4efe036f6861c5f8bfa7f4",
+      "candidates": 27069
+    },
+    {
+      "name": "chicago-r02-c06.zip.json",
+      "sha256": "32fd3524e2f133873260e003b4a31d6bdff2c38366da6c37aca1834cb012679b",
+      "candidates": 34128
+    },
+    {
+      "name": "chicago-r02-c07.zip.json",
+      "sha256": "44398adfbfe84fdda46da17102fd9e594a24970e4ba638dc82c482f98dbb6dfb",
+      "candidates": 29545
+    },
+    {
+      "name": "chicago-r02-c08.zip.json",
+      "sha256": "3bc626d084c32c5a1398c7afb258ff29518fa493e3ababf6c46dc7260e79fcee",
+      "candidates": 17069
+    },
+    {
+      "name": "chicago-r02-c09.zip.json",
+      "sha256": "4d9de87d683bd7c8ad1837bb8b66e8e278e6a216cdcf5987cd0155385cf6c2f6",
+      "candidates": 8960
+    },
+    {
+      "name": "chicago-r03-c04.zip.json",
+      "sha256": "ddd29eecd72492a8f31dc71d9caa587c7c913dba2da975e9c3f0eefe2dcbb79a",
+      "candidates": 18324
+    },
+    {
+      "name": "chicago-r03-c05.zip.json",
+      "sha256": "d41bcdda339415f344b7889fd56ddd9e7860c551fd204b38dd15d2ff2515c1fe",
+      "candidates": 32108
+    },
+    {
+      "name": "chicago-r03-c06.zip.json",
+      "sha256": "4c4b8a3ef01ee92b283445960f4e81aba5c48848d3ad012d0fd4e621d47829b3",
+      "candidates": 33024
+    },
+    {
+      "name": "chicago-r03-c07.zip.json",
+      "sha256": "20837152854a38126f81cd27291fb8bee62388de1b4cdd6bd299717ee90dd64d",
+      "candidates": 30645
+    },
+    {
+      "name": "chicago-r03-c08.zip.json",
+      "sha256": "0b6bef43f8724776295f252aa0c9d0364fa1bdcd1f76747975fd12a2f09b063b",
+      "candidates": 31131
+    },
+    {
+      "name": "chicago-r03-c09.zip.json",
+      "sha256": "1aa6941cd706c80552f37ea6315db52e34d3181fcb20defc768dfb5e7d99e54b",
+      "candidates": 1189
+    },
+    {
+      "name": "chicago-r04-c03.zip.json",
+      "sha256": "33bbd96c1bb0175e9fa396888b0ba1dcbdd5af46c823632f7daf7bed921ea119",
+      "candidates": 21642
+    },
+    {
+      "name": "chicago-r04-c04.zip.json",
+      "sha256": "98c553096c38d03bc72622ea3feed83532bb954df75658128264c43603f4f2ca",
+      "candidates": 29423
+    },
+    {
+      "name": "chicago-r04-c05.zip.json",
+      "sha256": "50e938fd50b781b23882795a620d7cfa0fcb0f09b7b16cccd124433f0d5a8edf",
+      "candidates": 46745
+    },
+    {
+      "name": "chicago-r04-c06.zip.json",
+      "sha256": "edb59deab3cdeff11d7f254ca32b5a8d7955ff74e8054aba4c3266f4e50df108",
+      "candidates": 26276
+    },
+    {
+      "name": "chicago-r04-c07.zip.json",
+      "sha256": "b9e770c7a5da36fe3d9dc8b9c1e80ca9bcc55f94744701ae5accd68b09c5e129",
+      "candidates": 15127
+    },
+    {
+      "name": "chicago-r04-c08.zip.json",
+      "sha256": "34f0711f3ec765c33ca1f2572357a1ecf86671ea534bdcee9a2fd1fa5474af24",
+      "candidates": 5033
+    },
+    {
+      "name": "chicago-r05-c04.zip.json",
+      "sha256": "c5f7afe7964359befb04a75e5a8e4e30afcdabd07cb0ab9c04bc379e0561207c",
+      "candidates": 19439
+    },
+    {
+      "name": "chicago-r05-c05.zip.json",
+      "sha256": "61d9019fbde1eeca8b80aa65ce242cfb4dac39fb843a1ad3e383a41c51addfa9",
+      "candidates": 26033
+    },
+    {
+      "name": "chicago-r05-c06.zip.json",
+      "sha256": "fd91e20810ecee9309ce2830a3567c129a09f6bd01af67ed0ae870ee466a4a54",
+      "candidates": 26236
+    },
+    {
+      "name": "chicago-r05-c07.zip.json",
+      "sha256": "ad0ce6c3b552fe7d9ebe281e2664e21f99b080025f781d6088efde009425396e",
+      "candidates": 13865
+    },
+    {
+      "name": "chicago-r05-c08.zip.json",
+      "sha256": "a4c4420d85988a328fe1b1174d884f3c316cf4f41a3832e988c86c841dae5308",
+      "candidates": 719
+    },
+    {
+      "name": "chicago-r06-c04.zip.json",
+      "sha256": "21d789d588a99e6cf95879e564fa67c9dc539bf4fe296ae07a3f4eb18dc68f6f",
+      "candidates": 28665
+    },
+    {
+      "name": "chicago-r06-c05.zip.json",
+      "sha256": "ce06e239d430c0b301a0eea64f4be4b653a9ee3588cbd0064fdbbdeec60845bb",
+      "candidates": 28686
+    },
+    {
+      "name": "chicago-r06-c06.zip.json",
+      "sha256": "ddc6a31d59f1f0ceda1f7070f1164a41625f68f79a70194f4d9a312bc34afd18",
+      "candidates": 22391
+    },
+    {
+      "name": "chicago-r06-c07.zip.json",
+      "sha256": "bc488a24822da4be70ea5458484f3b9fab04425c0eec0a094d7673c21691da59",
+      "candidates": 6649
+    },
+    {
+      "name": "chicago-r07-c04.zip.json",
+      "sha256": "32857a2d0179b2814e191c617607947df3fb9158fb1e56df197c120109b1c816",
+      "candidates": 29931
+    },
+    {
+      "name": "chicago-r07-c05.zip.json",
+      "sha256": "5554015b28d29de301fc3b10845f151faabe1929d3ca5ea8aa80cc9f877b5408",
+      "candidates": 26215
+    },
+    {
+      "name": "chicago-r07-c06.zip.json",
+      "sha256": "3db5082e89bc3a7058369b41913e413622feed47424d9cb6527b48dfc5a7a2e6",
+      "candidates": 20045
+    },
+    {
+      "name": "chicago-r07-c07.zip.json",
+      "sha256": "30136717c1eda6ef57a3a496351f9d0345b4d1971f35d0b89368c813d93d1f24",
+      "candidates": 4570
+    },
+    {
+      "name": "chicago-r08-c02.zip.json",
+      "sha256": "d501bb8a9320d2ce474de5646773acd5443a67e693d465bc17e88ab6e06c4ac6",
+      "candidates": 14752
+    },
+    {
+      "name": "chicago-r08-c03.zip.json",
+      "sha256": "495aaaeecdb3bd9c2588adb3a22d4a20e5fcc885dbffa51361b9447ef1c6a79f",
+      "candidates": 40636
+    },
+    {
+      "name": "chicago-r08-c04.zip.json",
+      "sha256": "881d159dc21738ee7cebcb0241333788d38808d28f099a32bf5e5742503cc0e3",
+      "candidates": 45407
+    },
+    {
+      "name": "chicago-r08-c05.zip.json",
+      "sha256": "302c06cebeb4812cf04afea548e3d26bce1e7ca161bb35690860ab33c36cb91f",
+      "candidates": 44180
+    },
+    {
+      "name": "chicago-r08-c06.zip.json",
+      "sha256": "b51a470f1ba708d59b09d22ec66251933870d7f8810bfb250df3bf1953d323c4",
+      "candidates": 34596
+    },
+    {
+      "name": "chicago-r08-c07.zip.json",
+      "sha256": "67f9153e79a0e7b55d24ca53ffbce60b46e67d2b0c0ff04fd18c576e336b7d0d",
+      "candidates": 3418
+    },
+    {
+      "name": "chicago-r09-c00.zip.json",
+      "sha256": "d25d8e9840c3b4abd0c3ac82e59164078fda04079a43c16c5e9c54b29d080b2b",
+      "candidates": 6338
+    },
+    {
+      "name": "chicago-r09-c01.zip.json",
+      "sha256": "cae0cdebe511a3cf62df84d67e18350c078bdc2f0ebbd26d11d1d180a0fc2a8a",
+      "candidates": 5704
+    },
+    {
+      "name": "chicago-r09-c02.zip.json",
+      "sha256": "2b9e2d7ffe6187d36e65eb9691763bf34905739631db0d838b11f11e7c39714f",
+      "candidates": 17939
+    },
+    {
+      "name": "chicago-r09-c03.zip.json",
+      "sha256": "756c4f00794f29bbf66404a6d1bf34cceb60feff7d7e0c3a74f2f74aa50cd35c",
+      "candidates": 43731
+    },
+    {
+      "name": "chicago-r09-c04.zip.json",
+      "sha256": "ee7fb86939dfb9ecb5839a5506d2445687133eceea51cdd1b40182f3c51114a5",
+      "candidates": 45231
+    },
+    {
+      "name": "chicago-r09-c05.zip.json",
+      "sha256": "db9fc1f790b815ce87487f4875b43d53d58e5500e24d8c6a3d924204c352820a",
+      "candidates": 41286
+    },
+    {
+      "name": "chicago-r09-c06.zip.json",
+      "sha256": "684c1c9e060d74fdd9807066c7bcd11bf57bfab27965445c438e3e990ec4cc4d",
+      "candidates": 29657
+    },
+    {
+      "name": "chicago-r09-c07.zip.json",
+      "sha256": "aeecb3698260ea00eeacf0e6971a9894c1c2f4075649f0b947160a51f688c6b3",
+      "candidates": 106
+    },
+    {
+      "name": "chicago-r10-c00.zip.json",
+      "sha256": "cdf841fe391a929e141c59fa868f071e0be5c44a4e66289fb9d4240cf477368c",
+      "candidates": 893
+    },
+    {
+      "name": "chicago-r10-c01.zip.json",
+      "sha256": "89ce07cb90cb8e6241eeca20d30571af6e16969557e1cf8b1a507c661e20f5b5",
+      "candidates": 2347
+    },
+    {
+      "name": "chicago-r10-c02.zip.json",
+      "sha256": "ca6df8a2b7690e8c8f475b32c7453e7fd9974df55b359aedaf941084ba4307cb",
+      "candidates": 13355
+    },
+    {
+      "name": "chicago-r10-c03.zip.json",
+      "sha256": "5da49b7d9fc24f2eec77ac1a08defdacc62823a3a1c6deaf715e75e370af44b1",
+      "candidates": 33598
+    },
+    {
+      "name": "chicago-r10-c04.zip.json",
+      "sha256": "ffad5a1083b7375c922c46992146ac0e66985f437047e18909e5c8b11e6e96aa",
+      "candidates": 21495
+    },
+    {
+      "name": "chicago-r10-c05.zip.json",
+      "sha256": "d36f776d99f9948bf67c38aff44990f411b38e48f22d62417fac4339da15cea0",
+      "candidates": 24457
+    },
+    {
+      "name": "chicago-r10-c06.zip.json",
+      "sha256": "245a5f2640041cf7da7649e6cd0229ad8c7df6d83bd32a75dd4eac20a9c4a385",
+      "candidates": 16051
+    },
+    {
+      "name": "chicago-r11-c03.zip.json",
+      "sha256": "8489dcdb87d8cc80b79c88932b8e0e2d1fc3c3eb58c16afc9bb16d56acaa95eb",
+      "candidates": 17902
+    },
+    {
+      "name": "chicago-r11-c04.zip.json",
+      "sha256": "5c0a935c5db743fc7eda6fdd77509d7e4bffe622f199ec35e1122624676f1d09",
+      "candidates": 11954
+    },
+    {
+      "name": "chicago-r11-c05.zip.json",
+      "sha256": "984f507d45fac67c8b4a12b07e0db263b0b8dd79716a1d29b168f29838b3b7b6",
+      "candidates": 14468
+    },
+    {
+      "name": "chicago-r11-c06.zip.json",
+      "sha256": "7f9590767afbab7c62381086aea9b23f9a301d59bc687257c5be5b2d86527932",
+      "candidates": 6505
+    }
+  ],
+  "sourcePolygons": 1026476,
+  "duplicateOutlines": 5,
+  "nonPolygonWaysOrRelations": 0,
+  "tiles": {
+    "files": 598,
+    "empty": 286,
+    "bytes": 35611508,
+    "medianPopulatedBytes": 106244,
+    "p95Bytes": 249999,
+    "largest": [
+      {
+        "name": "14/4199/6095.pbf",
+        "bytes": 335059
+      },
+      {
+        "name": "14/4197/6085.pbf",
+        "bytes": 329890
+      },
+      {
+        "name": "14/4200/6095.pbf",
+        "bytes": 319133
+      },
+      {
+        "name": "14/4195/6085.pbf",
+        "bytes": 309477
+      },
+      {
+        "name": "14/4197/6086.pbf",
+        "bytes": 301560
+      }
+    ],
+    "maxTileFeatures": 10539,
+    "buildings": 1026463,
+    "measured": 967,
+    "sampleFeatures": {
+      "ohare": 230,
+      "loop": 1494
+    },
+    "sha256": "2819f8a5ba7188356a2fbd97e1fd9801720f0ad6f69c15cf1ca76e72faea3434"
+  }
+}
