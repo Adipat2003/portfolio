@@ -508,9 +508,9 @@ and the hosted-feed spot check are recorded in the interface PR after publish.
 
 ## Scenic-first Atlas redesign, 2026-10-29
 
-Issue #70 supersedes the two-map placement from October 27. Atlas now starts
-with the scenic portfolio ride and has one live CTA map afterward. The opening
-ride is the page's primary heading; Skip to the live map goes straight to CTA.
+In this release, issue #70 replaced the October 27 two-map placement with a
+scenic portfolio ride followed by a live CTA map. The separate citywide map
+was later retired, and the ride now ends at the Atlas footer.
 On phones the introductory skyline sits lower in the stage, and project phases
 leave a smaller empty gap above their cards.
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { existsSync, realpathSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { checkAtlasHandoff, checkAtlasNeighborhoods, checkAtlasScenes } from "./atlas-scenes.mjs";
+import { checkAtlasNeighborhoods, checkAtlasScenes } from "./atlas-scenes.mjs";
 
 const playwrightBinDir = process.env.PATH
 	?.split(path.delimiter)
@@ -19,16 +19,9 @@ const requireFromPlaywright = createRequire(playwrightCli);
 const { chromium, webkit } = requireFromPlaywright("playwright");
 const baseUrl = new URL(process.env.BASE_URL ?? "http://localhost:3000/portfolio/");
 const errors = [];
-// Exercise the local SVG fallback without contacting public map providers.
-async function mockStreetTiles(page) {
-	await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
-	await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
-}
 const screenshotDir = process.env.SCREENSHOT_DIR;
 async function capture(page, name) {
 	if (!screenshotDir) return;
-	await page.waitForFunction(() => document.querySelector(".rail-network")?.getAttribute("data-camera") !== "moving");
-	await page.evaluate(() => Promise.allSettled(Array.from(document.querySelectorAll(".rail-sheet,.rail-paths path,.rail-route-reveal")).flatMap((element) => element.getAnimations().map((animation) => animation.finished))));
 	mkdirSync(screenshotDir, { recursive: true });
 	if (page.context().browser().browserType().name() === "webkit") {
 		await page.screenshot({ path: path.join(screenshotDir, `${name}.jpg`), type: "jpeg", quality: 88 });
@@ -226,243 +219,37 @@ async function checkMatrix(page, viewports, guided = false) {
 	return matrix;
 }
 
-async function checkNetwork(page) {
-	const map = page.locator(".rail-network");
-	assert.equal(await map.count(), 1);
-	assert.ok(await page.evaluate(() => document.querySelector(".ride").compareDocumentPosition(document.querySelector(".rail-network")) & Node.DOCUMENT_POSITION_FOLLOWING), "scenic route comes first");
-	await map.evaluate((element) => element.scrollIntoView({ block: "start" }));
-	assert.equal(await map.locator(".rail-paths path").count(), 8);
-	assert.equal(await map.locator(".rail-station").count(), 143);
-	assert.equal(await map.locator(".rail-sheet").count(), 0, "map opens without a word-heavy panel");
-	assert.equal(await map.locator(".rail-station text").count(), 0, "station words appear only after selection");
-	await page.waitForFunction(() => document.querySelector(".rail-feed-status")?.getAttribute("data-state") !== "loading", null, {timeout:25000});
-	await page.waitForTimeout(1100);
-	assert.ok(await map.locator(".rail-water path").count() > 100, "real water geometry replaces the illustrative shoreline");
-	assert.ok(await map.locator(".rail-parks path").count() > 100, "local park geometry is available without tile requests");
-	assert.equal(await map.locator(".rail-streets path").count(),3);
-	await map.getByText("Vector map unavailable. Local flat reference map shown.", { exact: true }).waitFor();
-	assert.equal(await map.locator(".rail-map-pane").getAttribute("data-renderer"), "local", "failed vector style selects the local SVG renderer");
-	assert.ok(await map.locator(".rail-map-svg").isVisible(), "the local map remains visible without public tiles");
-	assert.ok(await map.getByRole("button", { name: "3D tilted map", exact: true }).isDisabled(), "3D is unavailable in the flat SVG fallback");
-	assert.ok(await map.getByRole("link",{name:"© OpenStreetMap contributors",exact:true}).isVisible());
-	assert.equal(await map.locator(".rail-food-places [role=button]").evaluateAll((elements)=>elements.reduce((sum,e)=>sum+Number(e.dataset.placeCount),0)),10,"both public lists appear directly on the map");
-	await map.getByRole("button",{name:"Food places and layers"}).click();
-	assert.ok(await map.getByRole("button",{name:/Beli × Resy top-rated/}).count());
-	assert.ok(await map.getByRole("button",{name:/OpenTable weekly most-booked/}).count());
-	await map.getByRole("button",{name:/OpenTable weekly most-booked/}).click();
-	assert.equal(await map.locator(".rail-food-places [role=button]").evaluateAll((elements)=>elements.reduce((sum,e)=>sum+Number(e.dataset.placeCount),0)),5,"food sources toggle independently");
-	await map.getByRole("button",{name:/OpenTable weekly most-booked/}).click();
-	await capture(page,"food-lists-desktop");
-	await map.getByRole("button",{name:/Bavette/}).click();
-	assert.match(await map.locator(".rail-sheet").innerText(),/temporary closure/);
-	await map.getByRole("button",{name:"Close map details"}).click();
-	await map.getByRole("button",{name:"Chicago",exact:true}).click();
-	await capture(page, "network-desktop");
-	await map.getByRole("combobox", { name: "Choose a CTA line" }).selectOption("brn");
-	assert.ok(await map.locator(".rail-station").count() < 143);
-	await map.getByRole("searchbox").fill("Kimball");
-	await map.getByRole("group", { name: "Matching stations" }).getByRole("button", { name: "Kimball" }).click();
-	assert.match(await map.locator(".rail-sheet-heading h3").innerText(), /Kimball/);
-	if (await map.locator(".transit-board").count()) await page.waitForFunction(() => document.querySelector(".rail-network .transit-board")?.getAttribute("data-state") !== "loading", null, { timeout:25_000 });
-	const stationFocus = await map.locator('.rail-station[aria-pressed="true"]').evaluate((element) => ({ outline:getComputedStyle(element).outlineStyle, width:element.querySelector(".rail-stop-dot").getBoundingClientRect().width }));
-	assert.equal(stationFocus.outline, "none", "SVG stations have no scaled native focus ring");
-	assert.ok(stationFocus.width <= 12, "selected station marker stays screen-sized");
-	await map.getByRole("button", { name: "Close map details" }).click();
-	await map.getByRole("combobox", { name: "Choose a CTA line" }).selectOption("all");
-	await map.getByRole("searchbox").fill("ohare");
-	assert.ok(await map.getByRole("group", { name: "Matching stations" }).getByRole("button", { name: "O'Hare" }).count(),"station search tolerates omitted punctuation");
-	await map.getByRole("searchbox").fill("Clark");
-	await map.getByRole("group", { name: "Matching stations" }).getByRole("button").first().press("Escape");
-	assert.equal(await map.getByRole("group", { name: "Matching stations" }).count(), 0);
-	await map.getByRole("searchbox").fill("Clark/Lake");
-	await map.getByRole("group", { name: "Matching stations" }).getByRole("button", { name: "Clark/Lake" }).click();
-	assert.ok(await map.locator('.rail-projects a[href$="offline-sync-engine/"]').count());
-	await capture(page, "network-station");
-	await map.getByRole("button", { name: "Close map details" }).click();
-	await map.getByRole("button", { name: "Loop", exact:true }).click();
-	await page.waitForFunction(() => document.querySelector(".rail-network")?.getAttribute("data-camera") === "idle");
-	assert.equal(await map.getByRole("button", { name: "Loop", exact:true }).getAttribute("aria-pressed"), "true");
-	assert.ok(await map.locator(".rail-station text").count() <= 1, "zoom does not bring back label clutter");
-	await capture(page, "network-loop");
-	await map.getByRole("button", { name: "Chicago", exact:true }).click();
-	for (const size of [{ width:1920,height:1080 }, { width:1280,height:600 }, { width:820,height:1180 }, { width:390,height:844 }, { width:320,height:740 }]) {
-		await page.setViewportSize(size);
-		await map.evaluate((element) => element.scrollIntoView({ block:"start" }));
-		await page.waitForTimeout(500);
-		const geometry = await map.evaluate((element) => {
-			const r=element.getBoundingClientRect(), toolbar=element.querySelector(".rail-topbar").getBoundingClientRect(), header=document.querySelector(".concept-bar").getBoundingClientRect();
-			return { height:r.height, top:r.top, toolbar:toolbar.top, header:header.bottom, overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth };
-		});
-		assert.equal(geometry.height,size.height,"network fills the screen");
-		assert.ok(Math.abs(geometry.top)<=1 && geometry.toolbar>=geometry.header && geometry.overflow<=0,"full-screen controls clear the real header without overflow");
-		assert.ok(await map.evaluate((element) => {
-			const svg=element.querySelector(".rail-map-svg").getBoundingClientRect(),label=element.querySelector(".rail-lake-name")?.getBoundingClientRect();
-			return !label || (label.left>=svg.left && label.right<=svg.right && label.top>=svg.top && label.bottom<=svg.bottom);
-		}),"water label is hidden when it cannot fit on screen");
-		const controls = await map.locator("button,select,input").evaluateAll((elements) => elements.filter((e) => e.getBoundingClientRect().height>0).map((e) => e.getBoundingClientRect().height));
-		assert.ok(controls.every((height)=>height>=44));
-		assert.ok(await map.evaluate((element) => {
-			const notice=element.querySelector("p.rail-map-alert")?.getBoundingClientRect(), tools=element.querySelector(".rail-dimension-tools").getBoundingClientRect();
-			return !notice || notice.right <= tools.left || notice.left >= tools.right || notice.bottom <= tools.top || notice.top >= tools.bottom;
-		}), `fallback notice clears the dimension dock at ${size.width}`);
-		const clearance = await map.evaluate((element) => ({tools:element.querySelector(".rail-map-tools").getBoundingClientRect().right,credit:element.querySelector(".rail-map-credit").getBoundingClientRect().left}));
-		assert.ok(clearance.tools <= clearance.credit,`map controls and attribution never overlap at ${size.width}: ${JSON.stringify(clearance)}`);
-		const clutter = await map.locator(".rail-live-train").evaluateAll((elements)=>elements.map((e)=>{const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};}));
-		for(let i=0;i<clutter.length;i++)for(let k=i+1;k<clutter.length;k++)assert.ok(Math.hypot(clutter[i].x-clutter[k].x,clutter[i].y-clutter[k].y)>=35);
-		await capture(page, `network-${size.width}x${size.height}`);
-	}
-	await page.route("**/disruptions",(route)=>route.fulfill({ headers:{"access-control-allow-origin":baseUrl.origin},contentType:"application/json",body:JSON.stringify({available:true,as_of:new Date().toISOString(),alerts:[{id:"1",headline:"Fixture station closure",description:"Use the adjacent station.",url:"https://www.transitchicago.com/alerts/"}]}) }));
-	await map.getByRole("button",{name:"Alerts",exact:true}).click();
-	await map.getByText("Fixture station closure",{exact:true}).waitFor();
-	await map.getByText("Fixture station closure",{exact:true}).click();
-	assert.ok(await map.getByText("Use the adjacent station.").isVisible());
-	await map.getByRole("button",{name:"Close map details"}).press("Escape");
-	await page.route("**/ask-transit",(route)=>route.fulfill({headers:{"access-control-allow-origin":baseUrl.origin},contentType:"application/json",body:JSON.stringify({answer:"Blue Line: 12 trains reporting positions.\n\n" + Array(6).fill("Fixture service context for a long sourced answer. Conditions can change; use the linked official notice for the full details.").join("\n\n"),evidence:[{id:"r1",source:"https://www.transitchicago.com/traintracker/",as_of:new Date().toISOString()}]})}));
-	await map.getByRole("button",{name:"Ask CTA",exact:true}).click();
-	await map.getByRole("textbox",{name:"Your question"}).fill("Where are Blue Line trains?");
-	await map.locator(".transit-guide form").getByRole("button",{name:"Ask CTA",exact:true}).click();
-	await map.locator(".transit-guide-answer p").waitFor();
-	assert.match(await map.locator(".transit-guide-answer p").innerText(), /^Blue Line: 12/);
-	assert.ok(await map.getByRole("link",{name:"CTA source ↗"}).isVisible());
-	await map.locator(".rail-sheet").evaluate((element)=>{element.scrollTop=element.scrollHeight;});
-	const dismiss = await map.getByRole("button",{name:"Close map details"}).evaluate((button)=>{
-		const r=button.getBoundingClientRect(),panel=button.closest(".rail-sheet").getBoundingClientRect();return r.top>=panel.top && r.bottom<=panel.bottom;
-	});
-	assert.ok(dismiss,"long answers keep the close control on screen");
-	await capture(page,"network-guide-phone");
-	await map.getByRole("button",{name:"Close map details"}).click();
-	await map.getByRole("button",{name:"Food places and layers"}).click();
-	await capture(page,"food-lists-phone");
-	await map.getByRole("button",{name:"Close map details"}).click();
-	await page.setViewportSize({width:1440,height:900});
-	for(let step=0;step<3;step++){await map.getByRole("button",{name:"Zoom out",exact:true}).click();await page.waitForTimeout(320);}
-	assert.equal(await map.locator(".rail-map-pane").getAttribute("data-renderer"), "local", "zooming preserves the local SVG fallback");
-	assert.equal(await map.locator(".rail-geography").evaluate((element)=>getComputedStyle(element).visibility),"visible","vector style failure retains the local geography");
-	assert.ok(await map.getByText("Vector map unavailable. Local flat reference map shown.", { exact: true }).isVisible());
-	assert.ok(await map.getByRole("button", { name: "3D tilted map", exact: true }).isDisabled());
-	assert.equal(await map.locator(".rail-paths path").count(),8);
-	const atlasEnd = page.locator(".atlas-end");
-	await atlasEnd.scrollIntoViewIfNeeded();
-	assert.ok(await atlasEnd.isVisible(), "the map ends with a visible portfolio closing section");
-	assert.ok(await atlasEnd.getByRole("link", { name: "Read the Dispatch" }).isVisible());
-	assert.ok(await atlasEnd.getByRole("link", { name: "GitHub profile" }).isVisible());
-	assert.ok(await atlasEnd.evaluate((footer) => footer.getBoundingClientRect().bottom <= innerHeight + 2 && document.documentElement.scrollWidth <= innerWidth), "the Atlas closing section fits without horizontal overflow");
-	await atlasEnd.getByRole("link", { name: "Read the Dispatch" }).click();
-	await page.waitForFunction(() => document.title.includes("The Dispatch") && scrollY <= 1);
-	await page.goto(new URL("#atlas", baseUrl).href, { waitUntil: "domcontentloaded" });
-	await map.waitFor();
-	await map.scrollIntoViewIfNeeded();
-	await map.getByRole("button",{name:"Ask CTA",exact:true}).click();
-	await map.getByRole("link",{name:"Back to downtown Chicago"}).click();
-	assert.equal(await map.locator(".rail-sheet").count(),0,"leaving the map closes its guide panel");
-	await page.evaluate(()=>window.scrollTo(0,0));
-}
-
-async function checkLandmarkJourney(browser) {
+async function checkAtlasEntry(browser) {
 	const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
 	try {
-		await mockStreetTiles(page);
-		await page.goto(new URL("#atlas", baseUrl).href);
+		const requests = [];
+		await page.route((url) => url.hostname === "tiles.openfreemap.org" ||
+			url.hostname === "tile.openstreetmap.org" ||
+			/\/(?:positions|atlas-city)(?:\/|$)/.test(url.pathname), async (route) => {
+			requests.push(route.request().url());
+			await route.abort();
+		});
+		await page.goto(new URL("#map", baseUrl).href);
 		const scene = page.locator(".willis-riverfront[data-renderer=ready]");
+		const canvas = scene.locator(".riverfront-canvas");
+		await canvas.waitFor();
+		assert.equal(new URL(page.url()).hash, "#atlas", "legacy map links open downtown");
 		assert.equal(await scene.getAttribute("data-guided"), "false");
+		assert.ok(await page.evaluate(() => scrollY <= 1), "legacy links start at the top");
+		for (let i = 0; i < 4; i++) await canvas.press("-");
+		await page.waitForFunction(() => Number(document.querySelector(".riverfront-canvas")?.dataset.renderZoom) < .55);
+		assert.ok(await page.evaluate(() => scrollY <= 1), "zooming out stays downtown");
 		await scene.locator('summary:has-text("Map view")').click();
 		await scene.getByLabel("Landmark", { exact: true }).selectOption("marina");
 		await scene.getByRole("heading", { name: "Marina City" }).waitFor();
 		await scene.locator('summary:has-text("Map view")').click();
-		await scene.getByRole("button", { name: "Citywide map" }).click();
-		const map = page.locator(".rail-network");
-		await map.getByRole("heading", { name: "Marina City" }).waitFor();
-		await map.getByRole("button", { name: "Close map details" }).click();
-		await map.getByRole("searchbox").fill("Bavette");
-		await map.locator(".rail-search-results button").first().click();
-		await map.getByRole("heading", { name: /Bavette/ }).waitFor();
-		await map.getByRole("link", { name: "Back to downtown Chicago" }).click();
-		await scene.getByRole("heading", { name: "Marina City" }).waitFor().catch(async (error) => {
-			console.error("Landmark handoff", await page.evaluate(() => ({
-				hash: location.hash,
-				scroll: scrollY,
-				scene: { ...document.querySelector(".willis-riverfront")?.dataset },
-				heading: document.querySelector(".willis-details :is(h1,h2)")?.textContent,
-				frame: document.querySelector(".riverfront-canvas")?.dataset.frame,
-			})));
-			throw error;
-		});
-	} finally { await page.close(); }
-}
-
-async function checkLiveUpdates(browser) {
-	const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-	await mockStreetTiles(page);
-	page.on("pageerror", (error) => errors.push(error.message));
-	await page.clock.install();
-	await page.route("**/transit-alerts", (route) => route.fulfill({ headers: { "access-control-allow-origin": baseUrl.origin }, contentType: "application/json", body: JSON.stringify({ available: true, routes: [{ route: "p", status: "Normal Service" }, { route: "pexp", status: "Planned Work" }] }) }));
-	let requests = 0;
-	await page.route("**/positions", async (route) => {
-		requests++;
-		const train = { id: "blue-123", route: "blue", lat: requests === 1 ? 41.901 : requests === 2 ? 41.902 : 41.9033, lon: -87.6643, heading: 180, destination: "Forest Park", nextStation: "Washington", nextStationId: "40370", isDelayed: false };
-		await route.fulfill({ headers: { "access-control-allow-origin": baseUrl.origin }, contentType: "application/json", body: JSON.stringify({ available: requests !== 4,
-			trains: requests === 6 ? [] : [train], as_of: new Date(await page.evaluate(() => Date.now()) + (requests === 7 ? 180_000 : requests === 5 ? -180_000 : 0)).toISOString() }) });
-	});
-	await page.goto(new URL("#atlas", baseUrl).href, { waitUntil: "domcontentloaded" });
-	await page.waitForSelector(".rail-network");
-	await page.waitForFunction(() => document.querySelector(".rail-feed-status")?.getAttribute("data-state") !== "loading");
-	if (!requests) { await page.close(); return; }
-	await page.locator('.rail-network .rail-feed-status[data-state="live"]').waitFor();
-	// Keep real browser wait time from advancing the feed between explicit clock steps.
-	await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
-	assert.equal(requests, 1, "camera and station changes do not duplicate the positions poll");
-	const networkExtent = await page.locator(".rail-map-svg").getAttribute("viewBox");
-	await page.getByRole("button", {name:"Loop",exact:true}).click();
-	await page.clock.runFor(120);
-	assert.equal(await page.getByRole("button", {name:"Loop",exact:true}).getAttribute("aria-pressed"),"true","Loop target is selected during camera travel");
-	await page.getByRole("button", {name:"Chicago",exact:true}).click();
-	await page.clock.runFor(320);
-	assert.equal(await page.locator(".rail-network").getAttribute("data-camera"),"idle","camera can be interrupted and settles on the latest target");
-	assert.equal(await page.locator(".rail-map-svg").getAttribute("viewBox"),networkExtent);
-	await page.emulateMedia({reducedMotion:"reduce"});
-	await page.getByRole("button", {name:"Loop",exact:true}).click();
-	assert.equal(await page.locator(".rail-network").getAttribute("data-camera"),"idle","reduced-motion camera changes are immediate");
-	assert.equal(await page.locator(".rail-sheet").count(),0);
-	await page.emulateMedia({reducedMotion:"no-preference"});
-	await page.getByRole("button", {name:"Chicago",exact:true}).focus();
-	await page.keyboard.press("Enter");
-	assert.equal(await page.locator(".rail-network").getAttribute("data-camera"),"idle","keyboard navigation never waits for camera motion");
-	assert.equal(await page.getByRole("button", {name:"Chicago",exact:true}).getAttribute("aria-pressed"),"true");
-
-	assert.equal(await page.locator('.rail-live-train[data-train="blue-123"]').count(), 1);
-	const marker = page.locator('.rail-network .rail-live-train').first();
-	const firstPosition = await marker.getAttribute("transform");
-	for (const tick of [2, 3, 4, 5, 6, 7]) {
-		if (tick === 3) await page.emulateMedia({ reducedMotion: "reduce" });
-		const response = page.waitForResponse((result) => result.url().endsWith("/positions"));
-		await page.clock.fastForward(15_000);
-		await response;
-		await page.clock.runFor(tick === 2 ? 1100 : 60);
-		assert.equal(requests, tick);
-		if (tick === 2) assert.notEqual(await marker.getAttribute("transform"), firstPosition, "marker moves when its real fix changes");
-		if (tick === 3) assert.equal(await marker.evaluate((element) => getComputedStyle(element).transitionDuration), "0s", "reduced-motion fixes do not interpolate with CSS");
-		if (tick >= 4) {
-			await page.locator(`.rail-network .rail-feed-status[data-state="${tick === 6 ? "empty" : "offline"}"]`).waitFor();
-			assert.equal(await page.locator(".rail-live-train").count(), 0, "empty/stale/unavailable feeds never leave fake moving trains");
-			assert.equal(await page.locator(".rail-paths path").count(), 8, "static network survives feed failure");
-		}
+		await scene.getByRole("button", { name: "Skip the ride" }).click();
+		await page.locator(".atlas-end a").first().waitFor();
+		assert.equal(await page.locator(".rail-network, .atlas-citywide-slot").count(), 0, "the Atlas has no standalone CTA map");
+		assert.deepEqual(requests, [], "opening, exploring, and skipping the Atlas do not request city tiles or positions");
+	} finally {
+		await page.close();
 	}
-	await page.close();
-}
-
-async function checkMapDeepLink(browser) {
-	const page=await browser.newPage({viewport:{width:390,height:844}});
-	await mockStreetTiles(page);
-	await page.goto(new URL("#map",baseUrl).href,{waitUntil:"domcontentloaded"});
-	await page.locator('.rail-network[data-ready="true"]').waitFor();
-	assert.equal(await page.title(),"Aditya Patel: The Atlas");
-	assert.ok(Math.abs(await page.locator(".rail-network").evaluate((element)=>element.getBoundingClientRect().top))<=1,"direct map links enter at the complete city view");
-	await capture(page,"map-deep-link-phone");
-	await page.getByRole("link", { name: "Back to downtown Chicago" }).click();
-	await page.locator('.willis-riverfront[data-entry="true"][data-renderer="ready"]').waitFor();
-	assert.equal(new URL(page.url()).hash, "#atlas", "returning from a direct citywide link opens downtown");
-	assert.ok(await page.evaluate(() => scrollY <= 1), "downtown return restores the top of the Atlas");
-	await page.close();
 }
 
 const sceneEngine = process.env.ATLAS_SCENES === "1" || process.env.ATLAS_NEIGHBORHOODS === "1"
@@ -472,25 +259,11 @@ const browser = sceneEngine === "webkit" ? await webkit.launch() :
 		{ headless: true, args: ["--enable-unsafe-swiftshader"] });
 try {
 	if (process.env.ATLAS_NEIGHBORHOODS === "1") {
-		await checkAtlasNeighborhoods(browser, baseUrl, capture, mockStreetTiles);
-	} else if (process.env.ATLAS_HANDOFF === "1") {
-		await checkAtlasHandoff(browser, baseUrl, capture, mockStreetTiles);
+		await checkAtlasNeighborhoods(browser, baseUrl, capture);
 	} else if (process.env.ATLAS_SCENES === "1") {
-		await checkAtlasScenes(browser, baseUrl, capture, mockStreetTiles);
-	} else if (process.env.NETWORK_ONLY === "1") {
-		const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-		await mockStreetTiles(page);
-		await page.goto(new URL("#atlas", baseUrl).href, { waitUntil: "domcontentloaded" });
-		await page.waitForSelector("#view-atlas");
-		await capture(page, "atlas-intro-desktop");
-		await checkNetwork(page);
-		await checkLiveUpdates(browser);
-		await checkMapDeepLink(browser);
-		await checkLandmarkJourney(browser);
-		console.log("Network browser checks passed");
+		await checkAtlasScenes(browser, baseUrl, capture);
 	} else if (process.env.SPOT_CHECK === "1") {
 		const page = await browser.newPage();
-		await mockStreetTiles(page);
 		const session = await page.context().newCDPSession(page);
 		await session.send("Network.enable");
 		await session.send("Network.setCacheDisabled", { cacheDisabled: true });
@@ -502,10 +275,8 @@ try {
 		const matrix = await checkMatrix(page, spotViewports);
 		console.log(JSON.stringify({ result: "passed", baseUrl: baseUrl.href, cacheDisabled: true, matrix, guidedMatrix }, null, 2));
 	} else {
-		await checkAtlasNeighborhoods(browser, baseUrl, capture, mockStreetTiles);
-		await checkAtlasHandoff(browser, baseUrl, capture, mockStreetTiles);
+		await checkAtlasNeighborhoods(browser, baseUrl, capture);
 		const keyboardPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-		await mockStreetTiles(keyboardPage);
 		keyboardPage.on("pageerror", (error) => errors.push(error.message));
 		await keyboardPage.goto(baseUrl.href, { waitUntil: "domcontentloaded" });
 		await keyboardPage.keyboard.press("Tab");
@@ -523,7 +294,6 @@ try {
 			viewport: { width: 1440, height: 900 },
 		});
 		const noJsPage = await noJsContext.newPage();
-		await mockStreetTiles(noJsPage);
 		await noJsPage.goto(baseUrl.href, { waitUntil: "domcontentloaded" });
 		assert.match(await noJsPage.locator("h1").innerText(), /I build systems that keep working/);
 		assert.ok(await noJsPage.locator(".project-card").count(), "static project content renders without JavaScript");
@@ -548,7 +318,6 @@ try {
 
 		const motionPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 		await motionPage.route("**/atlas-river/riverfront.bin.gz", (route) => route.abort());
-		await mockStreetTiles(motionPage);
 		motionPage.on("pageerror", (error) => errors.push(error.message));
 		await motionPage.emulateMedia({ reducedMotion: "reduce" });
 		await motionPage.goto(new URL("#atlas", baseUrl).href, { waitUntil: "domcontentloaded" });
@@ -569,7 +338,6 @@ try {
 		await motionPage.close();
 
 		const stillOpening = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
-		await mockStreetTiles(stillOpening);
 		await stillOpening.goto(new URL("#atlas", baseUrl).href, { waitUntil: "domcontentloaded" });
 		const stillCanvas = stillOpening.locator(".willis-riverfront[data-entry=true][data-renderer=ready] .riverfront-canvas");
 		await stillCanvas.waitFor();
@@ -577,7 +345,6 @@ try {
 		await stillOpening.close();
 
 		const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-		await mockStreetTiles(page);
 		const lightingDate = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", dateStyle: "long" }).format(new Date());
 		await page.route("**/willis-lighting", (route) => route.fulfill({
 			json: { lighting: { date: lightingDate, colors: "Red & Black", palette: ["#e24353", "#33333b"] } },
@@ -602,10 +369,7 @@ try {
 		await page.waitForFunction(() => document.title.includes("The Atlas"));
 		assert.equal(await page.locator("#btn-atlas").getAttribute("aria-pressed"), "true");
 		assert.equal(await page.locator(".mosaics").count(), 0, "Atlas has no detached impact-number mosaics");
-		await checkNetwork(page);
-		await checkLiveUpdates(browser);
-		await checkMapDeepLink(browser);
-		await checkLandmarkJourney(browser);
+		await checkAtlasEntry(browser);
 		await page.locator("#btn-dispatch").click();
 		await page.waitForFunction(() => document.title.includes("The Dispatch"));
 		assert.equal(new URL(page.url()).hash, "");
@@ -810,22 +574,15 @@ try {
 		await opening.locator('a[href="/portfolio/projects/supervised-automation/"]').waitFor();
 		assert.equal(await opening.getAttribute("data-guide-stop"), "40560", "resuming restores the last project station");
 		await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-		await opening.getByRole("button", { name: "Citywide map" }).click();
-		await page.waitForFunction(() => window.scrollY > 1000);
-		assert.ok(await page.locator(".rail-network").evaluate((element) => { const top = element.getBoundingClientRect().top; return top <= 1 && top >= -10; }), "Skip the ride places the full-screen network in view before the closing footer");
-		await opening.waitFor({ state: "detached" });
+
+		await opening.getByRole("button", { name: "Skip the ride" }).click();
+		const footer = page.locator(".atlas-end");
+		assert.ok(await footer.evaluate((element) => {
+			const { top, bottom } = element.getBoundingClientRect();
+			return top >= 0 && bottom <= innerHeight + 2 && element.contains(document.activeElement);
+		}), "Skip the ride brings the footer into view and moves keyboard focus there");
 		await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-		await opening.getByRole("button", { name: "Start ride" }).waitFor().catch(async (error) => {
-			console.error("Atlas after returning from the live map", await page.evaluate(() => ({
-				y: scrollY,
-				title: document.querySelector(".willis-details h1, .willis-details h2")?.textContent,
-				mode: document.querySelector(".willis-riverfront")?.dataset.guided,
-				renderer: document.querySelector(".willis-riverfront")?.dataset.renderer,
-				buttons: [...document.querySelectorAll(".willis-details button")].map((button) => button.textContent),
-				stage: document.querySelector(".ride-stage")?.getBoundingClientRect().top,
-			})));
-			throw error;
-		});
+		await opening.getByRole("button", { name: "Start ride" }).waitFor();
 
 		const guidedMatrix = await checkMatrix(page, viewports, true);
 		await opening.getByRole("button", { name: "Simple view" }).click();
@@ -1175,7 +932,6 @@ try {
 			hasTouch: true,
 		});
 		const touchPage = await touchContext.newPage();
-		await mockStreetTiles(touchPage);
 		touchPage.on("pageerror", (error) => errors.push(error.message));
 		await touchPage.goto(new URL("#atlas", baseUrl).href, { waitUntil: "domcontentloaded" });
 		await touchPage.waitForSelector("#view-atlas");
@@ -1403,41 +1159,8 @@ try {
 			const overlay = button.closest(".terminal-overlay").getBoundingClientRect();
 			return control.top >= overlay.top && control.bottom <= overlay.bottom && control.bottom <= innerHeight;
 		}), "the phone's exit control is visible after reading the terminal");
-		await touchPage.getByRole("button", { name: "Continue to live map" }).click();
-		await touchPage.waitForFunction(() => {
-			const bounds = document.querySelector(".rail-network")?.getBoundingClientRect();
-			return bounds && bounds.top < innerHeight && bounds.bottom > 0;
-		});
-		await touchPage.locator(".rail-network").evaluate((element)=>element.scrollIntoView({block:"start"}));
-		await touchPage.locator('.rail-network[data-ready="true"][data-entered="true"][data-camera="idle"]').waitFor();
-		await touchPage.locator(".rail-map-svg").evaluate((svg) => {
-			const y = svg.getBoundingClientRect().top;
-			return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => {
-				resolve(y === svg.getBoundingClientRect().top);
-			})));
-		});
-		const beforePan = await touchPage.locator(".rail-map-svg").getAttribute("viewBox");
-		const panOrigin = await touchPage.locator(".rail-map-svg").evaluate((svg)=>{
-			const r=svg.getBoundingClientRect();
-			for(const [dx,dy] of [[65,r.height-100],[r.width-65,r.height-100],[65,100]]){
-				const x=r.x+dx,y=r.y+dy,hit=document.elementFromPoint(x,y);
-				if(hit?.closest("svg")===svg && !hit.closest('[role="button"]'))return {x,y};
-			}
-			throw new Error("No clear map canvas for the touch gesture");
-		});
-		const scrollBeforePan=await touchPage.evaluate(()=>scrollY);
-		await touchSession.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:2,x:panOrigin.x,y:panOrigin.y}]});
-		for (const distance of [1 / 3, 2 / 3, 1]) {
-			await touchSession.send("Input.dispatchTouchEvent", {
-				type: "touchMove", touchPoints: [{ id: 2, x: panOrigin.x - 45 * distance, y: panOrigin.y - 55 * distance }],
-			});
-			await touchPage.waitForTimeout(40);
-		}
-		await touchSession.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
-		await touchPage.waitForFunction((before) => document.querySelector(".rail-map-svg")?.getAttribute("viewBox") !== before, beforePan, { timeout: 3000 });
-		assert.equal(await touchPage.evaluate(()=>scrollY),scrollBeforePan,"map drag does not move the page");
-		await capture(touchPage, "network-end-phone");
-		await touchPage.locator(".atlas-end").scrollIntoViewIfNeeded();
+		await touchPage.getByRole("button", { name: "Finish the ride" }).click();
+		await capture(touchPage, "atlas-end-phone");
 		assert.ok(await touchPage.locator(".atlas-end").evaluate((footer) => {
 			const bounds = footer.getBoundingClientRect();
 			return bounds.top >= 0 && bounds.bottom <= innerHeight + 2 && document.documentElement.scrollWidth <= innerWidth &&

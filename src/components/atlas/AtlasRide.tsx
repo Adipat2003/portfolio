@@ -1,13 +1,11 @@
 "use client";
 
-import type { RiverLandmark } from "@/content/river-landmarks";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import AtlasMap from "@/components/atlas/AtlasMap";
 import AtlasScene from "@/components/atlas/AtlasScene";
 import TrainSprite from "@/components/atlas/TrainSprite";
 import WillisRiverfront from "@/components/atlas/WillisRiverfront";
-import type { CitywideHandoff } from "@/components/atlas/CtaRailMap";
 import type { TowerOrbit } from "@/components/atlas/WillisTowerOrbit";
 import { guidedStops } from "@/lib/atlas-guided-route";
 import { useWillisLighting } from "@/components/chicago/WillisLighting";
@@ -181,10 +179,7 @@ function RideCard({ stop, landmark, guided }: {
 	);
 }
 
-export default function AtlasRide({ destination, onCitywide }: {
-	destination?: { key: RiverLandmark | null };
-	onCitywide: (key: RiverLandmark | null, handoff?: CitywideHandoff) => void;
-}) {
+export default function AtlasRide() {
 	const rideRef = useRef<HTMLDivElement>(null);
 	const stageRef = useRef<HTMLDivElement>(null);
 	const stripRef = useRef<HTMLDivElement>(null);
@@ -195,11 +190,10 @@ export default function AtlasRide({ destination, onCitywide }: {
 	const wakeScene = useRef<(() => void) | null>(null);
 	const interruptSnap = useRef<(() => void) | null>(null);
 	const directJump = useRef(false);
-	const returningDowntown = useRef(false);
 
 	const [phase, setPhase] = useState(0);
 	const [entryOpen, setEntryOpen] = useState(() =>
-		typeof window !== "undefined" && !["#map", "#atlas-ride"].includes(window.location.hash));
+		typeof window !== "undefined" && window.location.hash !== "#atlas-ride");
 	const entryRef = useRef(entryOpen);
 	const [entryVisited, setEntryVisited] = useState(entryOpen);
 	const [exploring, setExploring] = useState(entryOpen);
@@ -257,14 +251,6 @@ export default function AtlasRide({ destination, onCitywide }: {
 		setEntryVisited(true);
 		setEntryOpen(true);
 	}
-
-	useEffect(() => {
-		if (!destination) return;
-		returningDowntown.current = true;
-		openCity();
-		window.scrollTo({ top: 0, behavior: "instant" });
-		requestAnimationFrame(() => stageRef.current?.querySelector<HTMLElement>(".riverfront-canvas")?.focus({ preventScroll: true }));
-	}, [destination]);
 
 	function openProjects() {
 		projectFocus.current = lastProject.current;
@@ -541,9 +527,7 @@ export default function AtlasRide({ destination, onCitywide }: {
 		const onScroll = () => {
 			const before = lastScrollY;
 			lastScrollY = window.scrollY;
-			const handoff = returningDowntown.current && lastScrollY <= 1;
-			returningDowntown.current = false;
-			if (before !== lastScrollY && exploringRef.current && !handoff) {
+			if (before !== lastScrollY && exploringRef.current) {
 				const extent = layout ??= measure();
 				const stop = resumeStop.current;
 				setExplore(false);
@@ -713,20 +697,17 @@ export default function AtlasRide({ destination, onCitywide }: {
 		jumpToPhase(index + 1);
 	}
 
-	function leaveRide() {
+	function skipRide() {
 		if (entryRef.current) {
 			interruptSnap.current?.();
 			setExplore(false);
 		} else selectLandmark(null);
 		directJump.current = true;
-	}
-
-	function skipRide() {
-		leaveRide();
 		const ride = rideRef.current;
 		if (!ride) return;
 		const rideTop = ride.getBoundingClientRect().top + window.scrollY;
 		jumpInstantly(rideSkipOffset({ rideTop, rideHeight: ride.offsetHeight }), window.scrollTo.bind(window));
+		document.querySelector<HTMLAnchorElement>("#atlas-end a")?.focus({ preventScroll: true });
 	}
 
 	const activeStationSlug = stop && stop.kind === "station" ? stop.slug : null;
@@ -737,7 +718,7 @@ export default function AtlasRide({ destination, onCitywide }: {
 		<div className="chi-card terminal-card" key="terminal">
 			<CtaLive />
 			<AskBox variant="panel" examples={site.ask_examples} headingId="ride-ask" heading="Ask the agent" />
-			<button type="button" className="terminal-continue" onClick={skipRide}>Continue to live map</button>
+			<button type="button" className="terminal-continue" onClick={skipRide}>Finish the ride</button>
 		</div>
 	) : <RideCard stop={landmark ? null : projectStop} landmark={landmark} guided={guided} />;
 
@@ -802,7 +783,7 @@ export default function AtlasRide({ destination, onCitywide }: {
 								Explore the riverfront in 3D
 							</button>
 							<button type="button" className="skip-ride" onClick={skipRide}>
-								Skip to the live map
+								Skip the ride
 							</button>
 						</div>
 					</div>
@@ -817,8 +798,7 @@ export default function AtlasRide({ destination, onCitywide }: {
 					{entryVisited ? (
 						<WillisRiverfront key="city" orbit={cityOrbit} active={entryOpen && stageVisible} entry close={openProjects}
 							guided={guided} guideProgress={guideProgress} guideStop={guideStop}
-							returnLandmark={destination} explore={exploreCity} resume={resumeRide} skip={(key) => { skipRide(); onCitywide(key); }} onStation={selectGuidedStop} stationDetails={stationDetails}
-							onHandoff={(camera) => onCitywide(null, { camera, arrive: leaveRide })}
+							explore={exploreCity} resume={resumeRide} skip={skipRide} onStation={selectGuidedStop} stationDetails={stationDetails}
 							onFallback={dismissEntry}
 							showSimple={() => { simpleFocus.current = true; dismissEntry(); }}>
 							{guided && phase > 0 ? (

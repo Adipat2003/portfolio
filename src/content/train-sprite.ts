@@ -1,10 +1,8 @@
 /**
- * Bespoke train sprite, authored geometry for both map renderers.
+ * Bespoke train sprite with shared SVG and canvas geometry.
  *
- * One module describes the sprite: the MapLibre vector path and the local SVG
- * fallback in CtaRailMap both read these shapes, so the two can never drift
- * apart. Nothing here is fetched, generated, or stock imagery; every shape is
- * hand-authored below.
+ * The scenic ride draws the SVG sprite from these authored shapes. The same
+ * shapes also support the canvas renderer.
  *
  * The grid is 24 by 12 units centred on (0,0) with the nose pointing +x
  * (east), so a reported heading of 0 (north) rotates the sprite by -90
