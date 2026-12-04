@@ -759,3 +759,44 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
  .rail-map-tools{gap:6px}
  .rail-network .rail-map-tools .rail-view-switch button{padding-inline:9px}
 }
+
+/* Seasonal atlas theming: SVG fallback colors, map container background, weather overlay, reduced motion. */
+.rail-geography path{transition:fill .6s ease,stroke .6s ease}
+.geographic-map{transition:background-color .6s ease}
+.geographic-selected-label{color:var(--accent)}
+.rail-map-alert{border-color:var(--accent)}
+html[data-season='winter'] .rail-geography .rail-parks path{fill:#1a2836}
+html[data-season='winter'] .rail-geography .rail-water path{fill:#2b5876}
+html[data-season='winter'] .rail-geography .rail-streets path[data-road-class='1']{stroke:#47617a}
+html[data-season='winter'] .rail-geography .rail-streets path[data-road-class='2']{stroke:#2e4054}
+html[data-season='winter'] .rail-geography .rail-streets path[data-road-class='3']{stroke:#0a101a}
+html[data-season='winter'] .geographic-map,html[data-season='winter'] .geographic-map[data-state='loading']{background:#0b111c}
+html[data-season='spring'] .rail-geography .rail-parks path{fill:#2a5236}
+html[data-season='spring'] .rail-geography .rail-water path{fill:#2f6f63}
+html[data-season='spring'] .rail-geography .rail-streets path[data-road-class='1']{stroke:#4a6b52}
+html[data-season='spring'] .rail-geography .rail-streets path[data-road-class='2']{stroke:#2e4438}
+html[data-season='spring'] .rail-geography .rail-streets path[data-road-class='3']{stroke:#0a120d}
+html[data-season='spring'] .geographic-map,html[data-season='spring'] .geographic-map[data-state='loading']{background:#0b1410}
+html[data-season='summer'] .rail-geography .rail-parks path{fill:#1f4034}
+html[data-season='summer'] .rail-geography .rail-water path{fill:#1e88a8}
+html[data-season='summer'] .rail-geography .rail-streets path[data-road-class='1']{stroke:#5a5f8a}
+html[data-season='summer'] .rail-geography .rail-streets path[data-road-class='2']{stroke:#33395c}
+html[data-season='summer'] .rail-geography .rail-streets path[data-road-class='3']{stroke:#0a0c18}
+html[data-season='summer'] .geographic-map,html[data-season='summer'] .geographic-map[data-state='loading']{background:#0d0f1e}
+html[data-season='fall'] .rail-geography .rail-parks path{fill:#5a3a22}
+html[data-season='fall'] .rail-geography .rail-water path{fill:#3d5568}
+html[data-season='fall'] .rail-geography .rail-streets path[data-road-class='1']{stroke:#6b5236}
+html[data-season='fall'] .rail-geography .rail-streets path[data-road-class='2']{stroke:#4a3a28}
+html[data-season='fall'] .rail-geography .rail-streets path[data-road-class='3']{stroke:#120d07}
+html[data-season='fall'] .geographic-map,html[data-season='fall'] .geographic-map[data-state='loading']{background:#161009}
+.atlas-overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+.atlas-overlay[data-overlay='snow']{background-image:radial-gradient(circle,rgba(255,255,255,.95) 1.5px,transparent 2.5px),radial-gradient(circle,rgba(255,255,255,.7) 2px,transparent 3px),radial-gradient(circle,rgba(255,255,255,.5) 1px,transparent 2px);background-size:110px 110px,170px 170px,80px 80px;background-position:0 0,40px 60px,20px 30px;animation:atlas-snow 9s linear infinite}
+.atlas-overlay[data-overlay='petals']{background-image:radial-gradient(ellipse 6px 4px at 50% 50%,rgba(255,190,210,.85),transparent 70%),radial-gradient(ellipse 5px 3px at 50% 50%,rgba(255,170,200,.6),transparent 70%),radial-gradient(ellipse 4px 3px at 50% 50%,var(--accent),transparent 70%);background-size:130px 130px,100px 100px,180px 180px;background-position:0 0,30px 40px,60px 20px;animation:atlas-petals 12s linear infinite}
+.atlas-overlay[data-overlay='haze']{background-image:radial-gradient(closest-side,var(--accent),transparent 72%),radial-gradient(closest-side,rgba(255,179,71,.5),transparent 70%),radial-gradient(closest-side,var(--accent),transparent 75%);background-size:60% 60%,45% 45%,80% 80%;background-position:10% 20%,70% 60%,40% 80%;animation:atlas-haze-drift 26s linear infinite alternate,atlas-haze-pulse 8s ease-in-out infinite alternate}
+.atlas-overlay[data-overlay='leaves']{background-image:radial-gradient(circle,var(--accent) 2px,transparent 3px),radial-gradient(circle,#e07b39 2.5px,transparent 3.5px),radial-gradient(circle,rgba(224,123,57,.7) 1.5px,transparent 2.5px);background-size:120px 120px,90px 90px,160px 160px;background-position:0 0,50px 40px,25px 70px;animation:atlas-leaves 11s linear infinite}
+@keyframes atlas-snow{from{background-position:0 0,40px 60px,20px 30px}to{background-position:24px 260px,8px 260px,-16px 260px}}
+@keyframes atlas-petals{from{background-position:0 0,30px 40px,60px 20px}to{background-position:120px 240px,90px 240px,150px 240px}}
+@keyframes atlas-haze-drift{from{background-position:10% 20%,70% 60%,40% 80%}to{background-position:60% 70%,20% 30%,80% 20%}}
+@keyframes atlas-haze-pulse{from{opacity:.45}to{opacity:.85}}
+@keyframes atlas-leaves{from{background-position:0 0,50px 40px,25px 70px}to{background-position:-30px 280px,20px 280px,10px 280px}}
+@media (prefers-reduced-motion:reduce){.atlas-overlay,.atlas-overlay *{animation:none}}
