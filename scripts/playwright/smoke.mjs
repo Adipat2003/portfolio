@@ -408,6 +408,8 @@ async function checkLiveUpdates(browser) {
 	await page.waitForFunction(() => document.querySelector(".rail-feed-status")?.getAttribute("data-state") !== "loading");
 	if (!requests) { await page.close(); return; }
 	await page.locator('.rail-network .rail-feed-status[data-state="live"]').waitFor();
+	// Keep real browser wait time from advancing the feed between explicit clock steps.
+	await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
 	assert.equal(requests, 1, "camera and station changes do not duplicate the positions poll");
 	const networkExtent = await page.locator(".rail-map-svg").getAttribute("viewBox");
 	await page.getByRole("button", {name:"Loop",exact:true}).click();

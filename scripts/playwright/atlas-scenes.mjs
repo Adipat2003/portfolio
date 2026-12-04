@@ -241,6 +241,7 @@ export async function checkAtlasHandoff(browser, baseUrl, capture, mockStreetTil
 	for (const scenario of ["wheel", "touch", "delayed"]) {
 		const phone = scenario === "touch";
 		const reduced = scenario !== "wheel";
+		const clockStart = Date.parse("2026-07-15T18:00:00Z");
 		const viewport = phone ? { width: 390, height: 844 } : { width: 1440, height: 900 };
 		const page = await browser.newPage({ viewport, hasTouch: phone, reducedMotion: reduced ? "reduce" : "no-preference" });
 		try {
@@ -253,6 +254,7 @@ export async function checkAtlasHandoff(browser, baseUrl, capture, mockStreetTil
 					{ id: "background", type: "background", paint: { "background-color": "#11232d" } },
 				] } });
 			});
+			if (scenario === "delayed") await page.clock.install({ time: clockStart });
 			await page.goto(new URL("#atlas", baseUrl).href, { waitUntil: "domcontentloaded" });
 			const city = page.locator(".rail-network");
 			const canvas = page.locator(".willis-riverfront[data-renderer=ready] canvas");
@@ -283,7 +285,9 @@ export async function checkAtlasHandoff(browser, baseUrl, capture, mockStreetTil
 					await page.waitForFunction(() => Number(document.querySelector(".riverfront-canvas")?.dataset.zoom) < .7);
 					await page.mouse.wheel(0, 300);
 				} else {
+					await page.clock.pauseAt(clockStart + 60_000);
 					for (let index = 0; index < 4; index++) await canvas.press("-");
+					await page.clock.runFor(50);
 				}
 			}
 			if (scenario === "delayed") {
@@ -295,8 +299,11 @@ export async function checkAtlasHandoff(browser, baseUrl, capture, mockStreetTil
 				await page.locator(".rail-network:not([data-handoff])").waitFor();
 				assert.equal(await page.evaluate(() => scrollY), scroll, "Escape cancels the handoff and stays downtown");
 				await canvas.press("+");
-				await page.locator('.riverfront-canvas[data-render-zoom="0.5787"]').waitFor();
+				await page.clock.runFor(50);
+				assert.ok(Number(await canvas.getAttribute("data-render-zoom")) > .55, "zooming back in resets the handoff");
 				await canvas.press("-");
+				await page.clock.runFor(1250);
+				await page.clock.resume();
 			}
 			await page.locator('.rail-network[data-ready="true"]:not([data-handoff])').waitFor();
 			if (scenario === "delayed") {

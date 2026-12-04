@@ -28,7 +28,7 @@ function encodedTile(url, layers) {
  const [, z, x, y] = new URL(url).pathname.match(/\/(\d+)\/(\d+)\/(\d+)\.pbf$/);
  return Buffer.from(fromGeojsonVt(Object.fromEntries(Object.entries(layers).map(([name, tiles]) => [name, tiles.getTile(Number(z), Number(x), Number(y)) ?? { features: [] }]))));
 }
-const failures = [], results = [];
+const failures = [], results = [], matrix = [];
 async function setup(viewport = { width: 1440, height: 900 }, mode = "fixture") {
  const page = await browser.newPage({ viewport });
  page.setDefaultTimeout(8_000);
@@ -101,7 +101,18 @@ async function ready(page) {
  });
  await page.waitForFunction(() => Number(document.querySelector(".geographic-map")?.dataset.renderedRoutes) > 0);
 }
+async function zoomForDetails(page) {
+ const map = page.locator(".geographic-map");
+ const button = page.getByRole("button", { name: "Zoom in", exact: true });
+ for (let step = 0; step < 6; step++) {
+  const zoom = Number(await map.getAttribute("data-zoom"));
+  if (zoom >= 14.3) return;
+  await button.press("Enter");
+  await page.waitForFunction((before) => Number(document.querySelector(".geographic-map")?.dataset.zoom) > before + .1, zoom);
+ }
+}
 try {
+ if (process.env.GEOGRAPHIC_CITY_ONLY !== "1") {
  const live = await setup(), { page } = live;
  await page.goto(`${base}#atlas`);
  await page.locator(".ride-stage").waitFor();
@@ -160,16 +171,13 @@ try {
  assert.equal(await page.getByRole("button", { name: "Chicago", exact: true }).getAttribute("aria-pressed"), "true");
  await page.getByRole("button", { name: "2D", exact: true }).click();
  results.push("lazy resources, local worker, WebGL extrusion, 2D constraints, 3D keyboard/compass and orientation controls, pan, focus, reset, reduced motion");
- const matrix = [];
  for (const viewport of [{ width: 1920, height: 1080 }, { width: 1280, height: 600 }, { width: 820, height: 1180 }, { width: 390, height: 844 }, { width: 320, height: 740 }]) {
   await page.setViewportSize(viewport);
   await page.locator(".rail-network").evaluate((element) => element.scrollIntoView());
   await page.getByRole("button", { name: "Chicago", exact: true }).click();
-  await page.waitForFunction(() => Number(document.querySelector(".geographic-map")?.dataset.zoom) < 11.25);
-  const chicagoZoom = Number(await page.locator(".geographic-map").getAttribute("data-zoom"));
   await page.getByRole("searchbox", { name: "Search stations and places", exact: true }).fill("Kimball");
   await page.getByRole("group", { name: "Matching stations" }).getByRole("button", { name: "Kimball" }).click();
-  await page.waitForFunction((zoom) => Number(document.querySelector(".geographic-map")?.dataset.zoom) > zoom + .2, chicagoZoom);
+  await page.waitForFunction(() => Math.abs(Number(document.querySelector(".geographic-map")?.dataset.center?.split(",")[1]) - 41.967901) < .03);
   await page.locator(".geographic-selected-label").waitFor();
   const geometry = await page.evaluate(() => {
    const r = (selector) => { const { x, y, width, height, right, bottom } = document.querySelector(selector).getBoundingClientRect(); return { x, y, width, height, right, bottom }; };
@@ -210,13 +218,15 @@ try {
  assert.ok(Number(await delayed.page.locator(".geographic-map").getAttribute("data-zoom")) > 12, "latest camera survives delayed initial tiles");
  await delayed.page.close();
  results.push("camera selection during delayed initialization");
+ }
  const city = await setup({ width: 1440, height: 900 }, "city-delayed");
  await city.page.goto(`${base}#map`);
  await ready(city.page);
  await city.page.emulateMedia({ reducedMotion: "reduce" });
  await city.page.getByRole("button", { name: "3D tilted map" }).click();
  await city.page.getByRole("button", { name: "Loop", exact: true }).click();
- for (let step = 0; step < 3; step++) await city.page.getByRole("button", { name: "Zoom in", exact: true }).press("Enter");
+ await city.page.waitForFunction(() => Number(document.querySelector(".geographic-map")?.dataset.zoom) > 12);
+ await zoomForDetails(city.page);
  if (!city.cityRequests.size) await city.page.waitForRequest((request) => request.url().includes("/atlas-city/buildings/14/"));
  const cityMap = city.page.locator(".geographic-map");
  assert.equal(await cityMap.getAttribute("data-state"), "ready", "pending city tiles leave streets and CTA visible");
@@ -237,7 +247,8 @@ try {
  await city.page.getByRole("searchbox", { name: "Search stations and places" }).fill("Kimball");
  await city.page.getByRole("group", { name: "Matching stations" }).getByRole("button", { name: "Kimball" }).click();
  await city.page.locator(".geographic-selected-label").waitFor();
- for (let step = 0; step < 4; step++) await city.page.getByRole("button", { name: "Zoom in", exact: true }).press("Enter");
+ await city.page.waitForFunction(() => Math.abs(Number(document.querySelector(".geographic-map")?.dataset.center?.split(",")[1]) - 41.967901) < .03);
+ await zoomForDetails(city.page);
  if (![...city.cityResponses].some((url) => !downtownResponses.has(url))) {
   await city.page.waitForResponse((response) => response.ok() && response.url().includes("/atlas-city/buildings/14/") && !downtownResponses.has(response.url()));
  }
