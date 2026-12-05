@@ -63,7 +63,7 @@ function cameraPadding(host: HTMLDivElement | null) {
 	return padding;
 }
 
-/** Applies seasonal paint without a style swap so the tile cache and camera survive the change. */
+/** Warm the lazy renderer once without requesting vector tiles. */
 let warmedVectorMap: Promise<{ lib: typeof import("maplibre-gl"); style: StyleSpecification }> | null = null;
 
 /** Warms the module and normalized style only. Tile requests stay with the map engine. */
@@ -80,6 +80,7 @@ export async function prewarmVectorMap(): Promise<{ lib: typeof import("maplibre
   return warmedVectorMap;
 }
 
+/** Applies seasonal paint without a style swap so the tile cache and camera survive the change. */
 function applySeasonPaints(engine: NativeMap, theme?: SeasonalPaint) {
 	if (!theme) return;
 	const style = engine.getStyle();
