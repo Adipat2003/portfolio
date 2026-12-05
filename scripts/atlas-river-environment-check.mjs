@@ -157,11 +157,13 @@ console.log("atlas-river-environment-check: river mesh, water level, streets, si
 
 const rendererImports = registerHooks({
   resolve(specifier, context, next) {
-    return next(specifier === "../content/river-landmarks" ? `${specifier}.ts` : specifier, context);
+    return next(["../content/river-landmarks", "./atlas-city"].includes(specifier) ? `${specifier}.ts` : specifier, context);
   },
 });
-const { moveRiverPan, nearbyNeighborhoods, riverCamera, riverEntryZoom, RIVER_WILLIS } = await import("../src/lib/atlas-river-renderer.ts");
+const { moveRiverPan, riverCamera, riverEntryZoom, RIVER_WILLIS } = await import("../src/lib/atlas-river-renderer.ts");
 rendererImports.deregister();
+const { CITY_DESTINATIONS, CITY_EDGE_MARGIN, CITY_GPU_TILES, CITY_MIN_ZOOM, CITY_OVERVIEW, cityDetailOpacity,
+  cityOverviewCenter, nearbyCityDetails } = await import("../src/lib/atlas-city.ts");
 const defaultView = { yaw: -28, pitch: 13, zoom: 1 };
 const initial = riverCamera(defaultView, RIVER_WILLIS, 1.5);
 assert.deepEqual(moveRiverPan(defaultView, RIVER_WILLIS, [0, 0], 70, 40), [70, -40]);
@@ -169,18 +171,40 @@ const moved = riverCamera(defaultView, RIVER_WILLIS, 1.5, [70, -40]);
 near(moved.eye[0] - initial.eye[0], 70, 0.001, "pan east");
 near(moved.eye[2] - initial.eye[2], -40, 0.001, "pan north");
 assert.deepEqual(moved.back, initial.back, "panning does not rotate the city");
+const [cityWest, cityEast, cityNorth, citySouth] = CITY_OVERVIEW.bounds;
 const clamped = moveRiverPan(defaultView, RIVER_WILLIS, [0, 0], 1e6, -1e6);
-near(RIVER_WILLIS[0] + clamped[0], 1350, 0.001, "east mesh edge");
-near(RIVER_WILLIS[2] + clamped[1], 5190, 0.001, "south pilot edge");
+near(RIVER_WILLIS[0] + clamped[0], cityEast - CITY_EDGE_MARGIN, 0.001, "east city edge");
+near(RIVER_WILLIS[2] + clamped[1], citySouth - CITY_EDGE_MARGIN, 0.001, "south city edge");
 const outerWest = moveRiverPan(defaultView, RIVER_WILLIS, [0, 0], -1e6, 0);
-near(RIVER_WILLIS[0] + outerWest[0], -3760, 0.001, "west pilot edge");
-assert.deepEqual(moveRiverPan(defaultView, RIVER_WILLIS, outerWest, -120, 0), outerWest, "continued outward movement stays at the pilot edge");
-assert.deepEqual(moveRiverPan(defaultView, RIVER_WILLIS, outerWest, 50, 0), [outerWest[0] + 50, outerWest[1]], "inward movement returns into the pilot");
-assert.deepEqual(nearbyNeighborhoods(0, 0), []);
-assert.deepEqual(nearbyNeighborhoods(-650, 500).map(({ id }) => id), ["west-loop"], "preloads detail well before the cutline");
-assert.deepEqual(nearbyNeighborhoods(-1370, 500).map(({ id }) => id), ["west-loop"]);
-assert.deepEqual(nearbyNeighborhoods(100, 1570).map(({ id }) => id), ["near-south-side"]);
-
+near(RIVER_WILLIS[0] + outerWest[0], cityWest + CITY_EDGE_MARGIN, 0.001, "west city edge");
+assert.deepEqual(moveRiverPan(defaultView, RIVER_WILLIS, outerWest, -120, 0), outerWest);
+assert.deepEqual(moveRiverPan(defaultView, RIVER_WILLIS, outerWest, 50, 0), [outerWest[0] + 50, outerWest[1]]);
+assert.deepEqual(nearbyCityDetails(0, 0, 740), []);
+assert.deepEqual(nearbyCityDetails(-650, 500, 740), ["west-loop"], "preloads detail before the downtown cutline");
+assert.deepEqual(nearbyCityDetails(100, 1570, 740), ["near-south-side"]);
+assert.equal(cityDetailOpacity("west-loop", -1800, 500, 740), 1);
+assert.ok(cityDetailOpacity("west-loop", -850, 500, 740) > 0 && cityDetailOpacity("west-loop", -850, 500, 740) < 1);
+assert.equal(cityDetailOpacity("west-loop", 0, 500, 740), 0);
+const [centerX, centerZ] = cityOverviewCenter();
+const cityPan = [centerX - RIVER_WILLIS[0], centerZ - RIVER_WILLIS[2]];
+for (const aspect of [1920 / 1080, 1280 / 600, 390 / 844]) {
+  const camera = riverCamera({ ...defaultView, zoom: CITY_MIN_ZOOM }, RIVER_WILLIS, aspect, cityPan);
+  for (const x of [cityWest, cityEast]) {
+    for (const z of [cityNorth, citySouth]) {
+      const [u, v] = camera.project([x, 0, z]);
+      assert.ok(u > .04 && u < .96 && v > .04 && v < .96, `Chicago bounds fit aspect ${aspect}`);
+    }
+  }
+  assert.deepEqual(nearbyCityDetails(centerX, centerZ, camera.distance), [], "overview skips street-scale tiles");
+}
+for (const { name, point } of CITY_DESTINATIONS) {
+  const ids = nearbyCityDetails(...point, 1500);
+  assert.ok(ids.length > 0 && ids.length <= CITY_GPU_TILES, `${name} streams bounded street detail`);
+  const pan = [point[0] - RIVER_WILLIS[0], point[1] - RIVER_WILLIS[2]];
+  const camera = riverCamera({ ...defaultView, zoom: .5 }, RIVER_WILLIS, 390 / 844, pan);
+  const [u, v] = camera.project([point[0], 0, point[1]]);
+  assert.ok(u > .3 && u < .7 && v > .3 && v < .7, `${name} stays centered at street scale`);
+}
 const { default: neighborhoods } = await import("../content/atlas-neighborhoods.json", { with: { type: "json" } });
 const usedBounds = [[-1380, 1460, -1470, 1580]];
 function seamStreets(mesh, offset, edge) {

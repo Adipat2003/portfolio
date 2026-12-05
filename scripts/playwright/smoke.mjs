@@ -238,7 +238,7 @@ async function checkAtlasEntry(browser) {
 		assert.ok(await page.evaluate(() => scrollY <= 1), "legacy links start at the top");
 		for (let i = 0; i < 4; i++) await canvas.press("-");
 		await page.waitForFunction(() => Number(document.querySelector(".riverfront-canvas")?.dataset.renderZoom) < .55);
-		assert.ok(await page.evaluate(() => scrollY <= 1), "zooming out stays downtown");
+		assert.ok(await page.evaluate(() => scrollY <= 1), "zooming out stays on the Atlas scene");
 		await scene.locator('summary:has-text("Map view")').click();
 		await scene.getByLabel("Landmark", { exact: true }).selectOption("marina");
 		await scene.getByRole("heading", { name: "Marina City" }).waitFor();
@@ -246,7 +246,7 @@ async function checkAtlasEntry(browser) {
 		await scene.getByRole("button", { name: "Skip the ride" }).click();
 		await page.locator(".atlas-end a").first().waitFor();
 		assert.equal(await page.locator(".rail-network, .atlas-citywide-slot").count(), 0, "the Atlas has no standalone CTA map");
-		assert.deepEqual(requests, [], "opening, exploring, and skipping the Atlas do not request city tiles or positions");
+		assert.deepEqual(requests, [], "the 3D Atlas does not request standalone map tiles or train positions");
 	} finally {
 		await page.close();
 	}
