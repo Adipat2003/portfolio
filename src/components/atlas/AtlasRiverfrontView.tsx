@@ -6,7 +6,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import { addWillisTower, WILLIS_ORBIT_DEFAULT } from "@/content/willis-tower";
 import { addMarinaCity } from "@/lib/atlas-marina-city";
-import { mountRiverRenderer, nearbyNeighborhoods, riverCamera, riverEntryZoom, RIVER_MARINA, RIVER_WILLIS } from "@/lib/atlas-river-renderer";
+import { mountRiverRenderer, riverCamera, riverEntryZoom, RIVER_MARINA, RIVER_WILLIS } from "@/lib/atlas-river-renderer";
+import { CITY_CPU_TILES, CITY_DESTINATIONS, CITY_MIN_ZOOM, CITY_OVERVIEW, nearbyCityDetails } from "@/lib/atlas-city";
 import type { getRiverEnvironment } from "@/lib/atlas-river-environment";
 import { projectRailcar } from "@/lib/atlas-railcar";
 import { orbitKeys } from "./WillisTowerOrbit";
@@ -23,6 +24,7 @@ type Props = {
 	snow: number;
 	entry: boolean;
 	autoZoom: boolean;
+	onCityReady?: () => void;
 	showCta: boolean;
 	guided?: boolean;
 	guideProgress?: number;
@@ -42,30 +44,45 @@ type Props = {
 type CameraPose = { view: TowerOrbit["view"]; pan: RiverPan; guide?: RiverGuide; place: Props["place"] };
 
 const meshPromises = new Map<string, Promise<Float32Array>>();
+const tilePromises = new Map<string, Promise<Float32Array>>();
+const cityLabels = [
+	...CITY_DESTINATIONS.filter(({ name }) => name !== "West Loop"),
+	{ name: "Downtown", point: [0, 0] },
+	{ name: "Lake Michigan", point: [14600, 3600] },
+] as const;
 
 function loadMesh(id: string) {
-	const cached = meshPromises.get(id);
-	if (cached) return cached;
+	const permanent = id === "riverfront" || id === CITY_OVERVIEW.id;
+	const cache = permanent ? meshPromises : tilePromises;
+	const cached = cache.get(id);
+	if (cached) {
+		cache.delete(id);
+		cache.set(id, cached);
+		return cached;
+	}
 	const promise = fetch(`/portfolio/atlas-river/${id}.bin.gz`).then(async (response) => {
 		if (!response.ok || !response.body || typeof DecompressionStream === "undefined") {
 			throw Error("Riverfront mesh unavailable");
 		}
 		const bytes = await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-		if (!bytes.byteLength || bytes.byteLength % 96 || (id !== "riverfront" && bytes.byteLength > 800_000)) {
+		const budget = id === "riverfront" ? 5_000_000 : id === CITY_OVERVIEW.id ? CITY_OVERVIEW.triangles * 96 : 2_000_000;
+		if (!bytes.byteLength || bytes.byteLength % 96 || bytes.byteLength > budget) {
 			throw Error("Invalid riverfront mesh");
 		}
 		return new Float32Array(bytes);
 	}).catch((error) => {
-		meshPromises.delete(id);
+		if (cache.get(id) === promise) cache.delete(id);
 		throw error;
 	});
-	meshPromises.set(id, promise);
+	cache.set(id, promise);
+	if (!permanent && cache.size > CITY_CPU_TILES) cache.delete(cache.keys().next().value!);
 	return promise;
 }
 
 export default function AtlasRiverfrontView(props: Props) {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const landmarkPin = useRef<HTMLSpanElement>(null);
+	const cityPins = useRef<(HTMLSpanElement | null)[]>([]);
 	const interaction = useRef<HTMLDivElement>(null);
 	const trainMarker = useRef<SVGGElement>(null);
 	const ctaLayer = useRef<SVGSVGElement>(null);
@@ -79,6 +96,10 @@ export default function AtlasRiverfrontView(props: Props) {
 	const flight = useRef<{ from: CameraPose; start: number } | null>(null);
 	const pointer = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null);
 	const { view, adjust } = props.orbit;
+	const scaleKeyPan = (pan?: PanView): PanView | undefined => pan && ((right, forward) => {
+		const scale = Math.max(1, .45 / view.zoom);
+		pan(right * scale, forward * scale);
+	});
 	const progress = props.guideProgress ?? 0;
 	const train = useMemo(() => guidedTrain(progress), [progress]);
 	const shownTrain = props.entry && (props.showCta || progress > .25);
@@ -211,16 +232,28 @@ export default function AtlasRiverfrontView(props: Props) {
 			let ambientTime = 0;
 			let ambientFrame: number | undefined;
 			const started = performance.now();
-			const requestedNeighborhoods = new Set<string>();
-			const loadedNeighborhoods = new Set<string>();
+			const pending = new Set<string>();
+			const failed = new Set<string>();
+			let wanted: string[] = [];
+			let overviewRetry: ReturnType<typeof setTimeout> | undefined;
+			function loadOverview(retry = true) {
+				loadMesh(CITY_OVERVIEW.id).then((mesh) => {
+					if (stopped || !renderer?.addOverview(mesh)) return;
+					element!.dataset.cityOverview = "ready";
+					current.current.onCityReady?.();
+					schedule();
+				}).catch(() => {
+					if (!stopped && retry) overviewRetry = setTimeout(() => loadOverview(false), 1500);
+				});
+			}
 			const paint = (time: number) => {
 				const { orbit, env, place, snow, pan, guided, guideProgress = 0, exploreGuide } = current.current;
 				const guide = guided && guideProgress > .02 ? { ...guidedPosition(guideProgress), progress: guideProgress } : undefined;
 				let cameraGuide = guided ? guide : exploreGuide;
 				entryFactor.current = entryFinished.current || reduced.matches ? 1 : riverEntryZoom(time - started);
 				entryFinished.current ||= entryFactor.current >= 1;
-				const baseView = guide ? WILLIS_ORBIT_DEFAULT : orbit.view;
-				let cameraPan = guide ? [0, 0] as const : pan;
+				const baseView = guided ? WILLIS_ORBIT_DEFAULT : orbit.view;
+				let cameraPan = guided ? [0, 0] as const : pan;
 				let view = { ...baseView, zoom: baseView.zoom * entryFactor.current };
 				const selecting = flight.current;
 				if (selecting && !reduced.matches && cameraGuide && time - selecting.start < 280) {
@@ -243,19 +276,31 @@ export default function AtlasRiverfrontView(props: Props) {
 				ambientFrame = animating ? time : undefined;
 				const camera = renderer.draw(view, riverLandmarks[place].target,
 					env, scheduledColors, reduced.matches ? 0 : ambientTime, snow, cameraPan, cameraGuide, reduced.matches);
-				if (!guided) {
-					for (const { id } of nearbyNeighborhoods(camera.focusX + cameraPan[0] * camera.panWeight,
-						camera.focusZ + cameraPan[1] * camera.panWeight)) {
-						if (requestedNeighborhoods.has(id)) continue;
-						requestedNeighborhoods.add(id);
-						loadMesh(id).then((detail) => {
-							if (stopped) return;
-							renderer.addDetail(id, detail);
-							loadedNeighborhoods.add(id);
-							element.dataset.neighborhoods = [...loadedNeighborhoods].sort().join(",");
-							schedule();
-						}).catch(() => { /* Optional detail can stay atmospheric when the mesh is unavailable. */ });
-					}
+				wanted = guided ? [] : nearbyCityDetails(...camera.center, camera.distance);
+				renderer.keepDetails(wanted);
+				const resident = renderer.detailIds;
+				for (const id of failed) if (!wanted.includes(id)) failed.delete(id);
+				for (const id of wanted) {
+					if (pending.size >= 3) break;
+					if (pending.has(id) || resident.includes(id) || failed.has(id)) continue;
+					pending.add(id);
+					loadMesh(id).then((detail) => {
+						if (!stopped && wanted.includes(id) && !renderer.addDetail(id, detail)) failed.add(id);
+					}).catch(() => failed.add(id)).finally(() => {
+						pending.delete(id);
+						if (!stopped) schedule();
+					});
+				}
+				if (resident.length) element.dataset.neighborhoods = resident.join(",");
+				else delete element.dataset.neighborhoods;
+				element.dataset.cityCenter = camera.center.map((value) => value.toFixed(2)).join(",");
+				for (const [i, pin] of cityPins.current.entries()) {
+					if (!pin) continue;
+					const [x, z] = cityLabels[i].point;
+					const [left, top] = camera.project([x, 0, z]);
+					pin.hidden = view.zoom > CITY_MIN_ZOOM * 2.1 || left < .12 || left > .88 || top < .13 || top > .82;
+					pin.style.left = `${left * 100}%`;
+					pin.style.top = `${top * 100}%`;
 				}
 				const target = riverLandmarks[place].target;
 				const [x] = target;
@@ -309,6 +354,7 @@ export default function AtlasRiverfrontView(props: Props) {
 			reduced.addEventListener("change", schedule);
 			cleanup = () => {
 				window.clearInterval(timer);
+				clearTimeout(overviewRetry);
 				cancelAnimationFrame(frame);
 				resize.disconnect();
 				visibility.disconnect();
@@ -321,6 +367,7 @@ export default function AtlasRiverfrontView(props: Props) {
 			paint(started);
 			if (!entryFinished.current) schedule();
 			current.current.status("ready");
+			if (current.current.entry) loadOverview();
 		}).catch(() => {
 			if (!stopped) unavailable();
 		});
@@ -435,7 +482,7 @@ export default function AtlasRiverfrontView(props: Props) {
 
 	function start(event: PointerEvent<HTMLDivElement>) {
 		if (event.pointerType === "touch" || event.button !== 0 || !event.isPrimary || pointer.current) return;
-		if (event.target instanceof Element && event.target.closest('[role="button"]')) return;
+		if (event.target instanceof Element && event.target.closest('[role="button"], button')) return;
 		pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false };
 	}
 
@@ -498,9 +545,13 @@ export default function AtlasRiverfrontView(props: Props) {
 							props.exploreOnDrag?.(0, 0);
 							adjust(yaw, pitch, zoom);
 						}, props.exploreOnDrag);
-					} else orbitKeys(event, adjust, props.movePan, props.alternatePan);
+					} else orbitKeys(event, adjust, scaleKeyPan(props.movePan), scaleKeyPan(props.alternatePan));
 				}}
 			/>
+			{props.entry && cityLabels.map(({ name }, i) => (
+				<span className="riverfront-city-label" key={name} hidden aria-hidden="true"
+					ref={(pin) => { cityPins.current[i] = pin; }}>{name}</span>
+			))}
 			{props.landmarkSelected && <span className="river-landmark-pin" ref={landmarkPin} aria-hidden="true">{riverLandmarks[props.place].name}</span>}
 			{props.showCta || shownTrain ? (
 				<svg className="riverfront-cta" ref={ctaLayer} role="group" aria-label={props.showCta ? "CTA Red and Blue subway routes" : "Atlas ride position"}>

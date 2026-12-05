@@ -6,13 +6,14 @@ import { riverPreview } from "@/lib/atlas-river-preview";
 import type { RiverTime, RiverWeatherMode, RiverSeason } from "@/lib/atlas-river-preview";
 import type { RiverObservation } from "@/lib/atlas-river-environment";
 import { guidedPosition, guidedStops } from "@/lib/atlas-guided-route";
+import { CITY_DESTINATIONS, CITY_MIN_ZOOM, cityOverviewCenter } from "@/lib/atlas-city";
 import { moveRiverPan, RIVER_CENTER } from "@/lib/atlas-river-renderer";
 import type { RiverPan } from "@/lib/atlas-river-renderer";
 import AtlasRiverfrontView from "./AtlasRiverfrontView";
 import { atlas, landmarkNote } from "@/content/load";
 import { WILLIS_ORBIT_DEFAULT, WILLIS_TOWER } from "@/content/willis-tower";
 import WillisTowerOrbit, { TowerOrbitControls } from "./WillisTowerOrbit";
-import type { TowerOrbit } from "./WillisTowerOrbit";
+import type { PanView, TowerOrbit } from "./WillisTowerOrbit";
 
 const skyline = atlas.buildings.filter((building) => building.name !== WILLIS_TOWER);
 const willis = atlas.buildings.find((building) => building.name === WILLIS_TOWER)!;
@@ -143,6 +144,7 @@ export default function WillisRiverfront({
 	children?: ReactNode;
 }) {
 	const [renderer, setRenderer] = useState<"loading" | "ready" | "fallback">("loading");
+	const [cityReady, setCityReady] = useState(false);
 	const [place, setPlace] = useState<RiverLandmark>("willis");
 	const [dragMode, setDragMode] = useState<"pan" | "orbit">(entry ? "pan" : "orbit");
 	const [pan, setPanState] = useState<RiverPan>(RIVER_CENTER);
@@ -166,6 +168,7 @@ export default function WillisRiverfront({
 	useEffect(() => {
 		if (!active) {
 			setRenderer("loading");
+			setCityReady(false);
 			return;
 		}
 		setNow(new Date());
@@ -200,6 +203,17 @@ export default function WillisRiverfront({
 		setPan(RIVER_CENTER);
 		orbit.reset();
 	};
+	function selectCityView(point?: RiverPan, zoom = 1) {
+		explore?.();
+		onStation?.(null);
+		setSelection(null);
+		setPlace("willis");
+		setDragMode("pan");
+		setExploreProgress(0);
+		const [x, , z] = riverLandmarks.willis.target;
+		setPan(point ? [point[0] - x, point[1] - z] : RIVER_CENTER);
+		orbit.setView?.({ ...WILLIS_ORBIT_DEFAULT, zoom });
+	}
 	function exploreFromRoute(right = 0, forward = 0) {
 		setExploreProgress(guideProgress);
 		if (guideProgress > .02) {
@@ -237,6 +251,12 @@ export default function WillisRiverfront({
 		onStation?.(nearest.id);
 	}
 	const panControl = !guided && renderer === "ready" && dragMode === "pan" ? movePan : undefined;
+	const scalePan = (pan?: PanView): PanView | undefined => pan && ((right, forward) => {
+		const scale = Math.max(1, .45 / orbit.view.zoom);
+		pan(right * scale, forward * scale);
+	});
+	const overview = !guided && orbit.view.zoom <= CITY_MIN_ZOOM * 2;
+	const beyondRiverfront = !guided && (orbit.view.zoom < .2 || Math.hypot(...pan) > 2700);
 	const atGuideStop = guided && Boolean(children);
 	const { env, snow, simulated, sceneTime, liveWeather } = useMemo(() =>
 		riverPreview(now, observation, time, weather, season), [now, observation, time, weather, season]);
@@ -313,7 +333,23 @@ export default function WillisRiverfront({
 					</select>
 				</label>
 			</div>
-			<TowerOrbitControls {...orbit} reset={() => { if (guided) explore?.(); resetView(); }} pan={guided ? exploreFromRoute : panControl} alternatePan={panControl ? undefined : movePan}
+			{entry && cityReady ? (
+				<label className="riverfront-destination">Go to
+					<select aria-label="Go to" value="" onChange={(event) => {
+						const destination = CITY_DESTINATIONS.find(({ name }) => name === event.currentTarget.value);
+						if (destination) selectCityView(destination.point, .5);
+						else selectCityView();
+					}}>
+						<option value="" disabled>Choose an area</option>
+						<option>Downtown</option>
+						{CITY_DESTINATIONS.map(({ name }) => <option key={name}>{name}</option>)}
+					</select>
+				</label>
+			) : null}
+			<TowerOrbitControls {...orbit} reset={() => {
+				if (entry) selectCityView();
+				else resetView();
+			}} pan={guided ? exploreFromRoute : scalePan(panControl)} alternatePan={panControl ? undefined : scalePan(movePan)}
 				adjust={guided ? (yaw, pitch, zoom) => {
 					exploreFromRoute();
 					orbit.adjust(yaw, pitch, zoom);
@@ -335,7 +371,7 @@ export default function WillisRiverfront({
 							if (status === "ready") hasOpened.current = true;
 							else if (entry) onFallback?.();
 							setRenderer(status);
-						}} entry={entry} autoZoom={entry && !hasOpened.current} pan={pan} movePan={panControl} alternatePan={panControl ? undefined : movePan}
+						}} entry={entry} autoZoom={entry && !hasOpened.current} onCityReady={entry ? () => setCityReady(true) : undefined} pan={pan} movePan={panControl} alternatePan={panControl ? undefined : movePan}
 						showCta={ctaVisible} guided={guided} guideProgress={guideProgress}
 						guideStops={entry ? guidedStops.map(({ id }) => id) : undefined}
 						activeStop={guided ? guideStop?.id : exploreStation ?? undefined} selectStop={entry ? selectStation : undefined}
@@ -371,6 +407,10 @@ export default function WillisRiverfront({
 						<div className="riverfront-popover">{mapView}</div>
 					</details>
 					{ctaToggle}
+					<button className="riverfront-city-extent" type="button" disabled={!cityReady}
+						onClick={() => overview ? selectCityView() : selectCityView(cityOverviewCenter(), CITY_MIN_ZOOM)}>
+						{overview ? "Downtown" : "All Chicago"}
+					</button>
 				</div>
 			) : null}
 
@@ -384,7 +424,7 @@ export default function WillisRiverfront({
 							</>
 						) : landmarkSelected ? (
 							<h2 id="willis-heading">{heading}</h2>
-						) : <h1 id="willis-heading">Chicago riverfront</h1>}
+						) : <h1 id="willis-heading">{beyondRiverfront ? "Explore Chicago" : "Chicago riverfront"}</h1>}
 						{guided ? <p id="atlas-riverfront-guide-help" className={atGuideStop && guideStop?.id !== "40070" ? "sr-only" : "riverfront-guide-help"}>
 							{guideStop?.id === "40070" ? "Transfer to the Red Line at Jackson." : (
 								<>

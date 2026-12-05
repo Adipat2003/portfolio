@@ -11,6 +11,7 @@ import { WillisLightingNote } from "@/components/chicago/WillisLighting";
 export type TowerOrbit = {
 	view: OrbitView;
 	minZoom?: number;
+	setView?: (view: OrbitView) => void;
 	lighting: WillisLighting | null;
 	adjust: (yaw: number, pitch: number, zoom?: number) => void;
 	reset: () => void;

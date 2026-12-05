@@ -203,16 +203,18 @@ export async function checkAtlasNeighborhoods(browser, baseUrl, capture) {
 			const scene = page.locator(".willis-riverfront[data-entry=true][data-renderer=ready]");
 			const canvas = scene.locator("canvas");
 			await canvas.waitFor();
-			assert.deepEqual(requests, ["riverfront"], "initial downtown requests only its own mesh");
+			await scene.locator('canvas[data-city-overview="ready"]').waitFor();
+			assert.deepEqual(requests, ["riverfront", "city-overview"], "downtown loads before the broad city mesh");
 			if (presses) {
 				for (let index = 0; index < presses; index++) await canvas.press(key);
 				if (delayed) {
-					assert.equal(await canvas.getAttribute("data-neighborhoods"), null, "the downtown camera remains usable while nearby detail loads");
+					assert.ok(!(await canvas.getAttribute("data-neighborhoods") ?? "").split(",").includes(id),
+						"the camera stays usable while its nearest detail loads");
 					assert.ok(Number((await canvas.getAttribute("data-pan")).split(",")[0]) < -1100, "the delayed chunk does not block panning across the cutline");
 					releaseMesh();
 				}
-				await scene.locator(`canvas[data-neighborhoods="${id}"]`).waitFor();
-				assert.deepEqual(requests, ["riverfront", id], "free Explore fetches only the nearby neighborhood once");
+				await page.waitForFunction((tile) => document.querySelector(".riverfront-canvas")?.dataset.neighborhoods?.split(",").includes(tile), id);
+				assert.equal(requests.filter((mesh) => mesh === id).length, 1, "the nearby pilot loads only once");
 				const [east, south] = (await canvas.getAttribute("data-pan")).split(",").map(Number);
 				assert.ok(id === "west-loop" ? east < -1100 : south > 930, "the camera crossed the downtown cutline");
 			}
@@ -226,11 +228,68 @@ export async function checkAtlasNeighborhoods(browser, baseUrl, capture) {
 			}
 			await capture(page, `atlas-pilot-${id}-${width}`);
 			if (profile) timings.push({ id, viewport: [width, height], ...await profileNeighborhoodPan(page, canvas) });
-			assert.deepEqual(requests, presses ? ["riverfront", id] : ["riverfront"], "panning inside a scene does not refetch meshes");
+			assert.equal(requests.filter((mesh) => mesh === id).length, Number(Boolean(presses)), "panning inside the pilot does not refetch it");
 		} finally {
 			await page.close();
 		}
 	}
-	console.log("Atlas neighborhood browser checks passed");
+	for (const [width, height] of [[1440, 900], [390, 844]]) {
+		const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce" });
+		try {
+			await page.clock.setFixedTime(new Date("2026-07-15T18:00:00Z"));
+			await page.goto(new URL("#atlas", baseUrl).href, { waitUntil: "domcontentloaded" });
+			const scene = page.locator(".willis-riverfront[data-entry=true][data-renderer=ready]");
+			const canvas = scene.locator('canvas[data-city-overview="ready"]');
+			await canvas.waitFor();
+			const settings = scene.locator('summary[aria-label="Conditions"]');
+			await settings.click();
+			await scene.getByLabel("Time", { exact: true }).selectOption("daylight");
+			await scene.getByLabel("Weather", { exact: true }).selectOption("clear");
+			await settings.click();
+			const downtown = (await canvas.getAttribute("data-city-center")).split(",").map(Number);
+			await scene.getByRole("button", { name: "All Chicago", exact: true }).click();
+			await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.renderZoom === "0.0120");
+			const center = (await canvas.getAttribute("data-city-center")).split(",").map(Number);
+			const cityHome = scene.getByRole("button", { name: "Downtown", exact: true });
+			const button = await cityHome.boundingBox();
+			assert.ok(button && button.x >= 0 && button.x + button.width <= width, "city extent control fits horizontally");
+			await capture(page, `atlas-all-chicago-${width}`);
+			const sceneBox = await canvas.boundingBox();
+			const dragFromX = width * .22;
+			const dragY = sceneBox.y + sceneBox.height * .42;
+			await page.mouse.move(dragFromX, dragY);
+			await page.mouse.down();
+			await page.mouse.move(dragFromX + width * .35, dragY, { steps: 3 });
+			await page.mouse.up();
+			await page.waitForFunction(([x, z]) => {
+				const [east, south] = document.querySelector(".riverfront-canvas").dataset.cityCenter.split(",").map(Number);
+				return Math.hypot(east - x, south - z) > 10_000;
+			}, center);
+			const mapView = scene.locator('summary:has-text("Map view")');
+			for (const [name, point, tile] of [
+				["O’Hare", [-22776, -9966], "chicago-r10-c01"],
+				["Hyde Park", [3474, 10051], "chicago-r04-c08"],
+				["Wrigleyville", [-1891, -7064], "chicago-r09-c06"],
+				["West Loop", [-1901, 311], "west-loop"],
+			]) {
+				await mapView.click();
+				await scene.getByLabel("Go to", { exact: true }).selectOption(name);
+				await mapView.click();
+				await page.waitForFunction(({ point, tile }) => {
+					const canvas = document.querySelector(".riverfront-canvas");
+					const [x, z] = canvas.dataset.cityCenter.split(",").map(Number);
+					const resident = canvas.dataset.neighborhoods?.split(",");
+					return Math.hypot(x - point[0], z - point[1]) < 1 && resident?.includes(tile) && resident.length <= 4;
+				}, { point, tile });
+				await capture(page, `atlas-city-${tile}-${width}`);
+			}
+			await scene.getByRole("button", { name: "All Chicago", exact: true }).click();
+			await cityHome.click();
+			await page.waitForFunction(([x,z]) => document.querySelector(".riverfront-canvas")?.dataset.cityCenter === `${x.toFixed(2)},${z.toFixed(2)}`, downtown);
+		} finally {
+			await page.close();
+		}
+	}
+	console.log("Atlas city overview and neighborhood browser checks passed");
 	if (profile) console.log(JSON.stringify(timings, null, 2));
 }

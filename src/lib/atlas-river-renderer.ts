@@ -1,3 +1,4 @@
+import { CITY_DETAIL_DISTANCE, CITY_EDGE_MARGIN, CITY_MIN_ZOOM, CITY_OVERVIEW, cityDetailOpacity, clampCityPoint } from "./atlas-city";
 import neighborhoods from "../../content/atlas-neighborhoods.json" with { type: "json" };
 import { riverLandmarks } from "../content/river-landmarks";
 import type { OrbitView } from "@/content/willis-tower";
@@ -12,14 +13,11 @@ export const RIVER_CENTER: RiverPan = [0, 0];
 
 export const RIVER_WILLIS = riverLandmarks.willis.target;
 export const RIVER_MARINA = riverLandmarks.marina.target;
-const downtownFocusBounds = [-1380, 1350, -1360, 1580];
-const neighborhoodFocusBounds = neighborhoods.map(({ id, bounds: [west, east, north, south] }) =>
-	id === "west-loop" ? [west + 110, east, north + 110, south - 110] : [west + 110, east - 110, north, south - 110]);
 const [westPatch, southPatch] = neighborhoods.map(({ bounds }) => bounds);
 
-export function nearbyNeighborhoods(x: number, z: number) {
-	return neighborhoods.filter(({ bounds: [west, east, north, south] }) =>
-		x >= west - 810 && x <= east + 810 && z >= north - 810 && z <= south + 810);
+function smoothstep(from: number, to: number, value: number) {
+	const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
+	return t * t * (3 - 2 * t);
 }
 
 export function riverCamera(view: OrbitView, target: Vec, aspect: number, pan: RiverPan = RIVER_CENTER, guide?: RiverGuide) {
@@ -29,25 +27,33 @@ export function riverCamera(view: OrbitView, target: Vec, aspect: number, pan: R
 	// A stable diagonal view emphasizes the buildings and keeps both subway legs in context.
 	const yaw = guide?.orbitOrigin ? view.yaw - guide.orbitOrigin.yaw : 0;
 	const pitch = guide?.orbitOrigin ? (view.pitch - guide.orbitOrigin.pitch) * .85 : 0;
+	const focusX = target[0] * (1 - eased) + (guide?.point[0] ?? target[0]) * eased;
+	const focusZ = target[2] * (1 - eased) + (guide?.point[1] ?? target[2]) * eased;
+	const panWeight = guide?.orbitOrigin ? 1 : 1 - eased;
+	const x = focusX + pan[0] * panWeight, z = focusZ + pan[1] * panWeight;
+	const regional = smoothstep(.48, .055, view.zoom);
+	const outside = smoothstep(0, 1900, Math.max(-3900 - x, x - 1500, -1500 - z, z - 5400));
+	const cityFraming = smoothstep(.24, CITY_MIN_ZOOM, view.zoom);
 	const heading = ((view.yaw + (willis ? 28 : 115)) * (1 - eased) + (yaw - 33) * eased) * Math.PI / 180;
-	const tilt = Math.min(83, (view.pitch * .85 - (willis ? 6 : 17)) * (1 - eased) + (56 + pitch) * eased) * Math.PI / 180;
+	const localTilt = (view.pitch * .85 - (willis ? 6 : 17)) * (1 - eased) + (56 + pitch) * eased;
+	const neighborhoodTilt = (1 - outside) * localTilt + outside * Math.max(localTilt, 41 + view.pitch * .42);
+	const tilt = Math.min(89, neighborhoodTilt + (89 - neighborhoodTilt) * regional) * Math.PI / 180;
 	const cosTilt = Math.cos(tilt);
 	const rideZoom = guide?.orbitOrigin ? view.zoom : 1;
-	const distance = (((willis ? 740 : 230) / view.zoom) * (1 - eased) + 465 * eased / rideZoom) * Math.max(1, .72 / aspect);
-	const focusX = target[0] * (1 - eased) + (guide?.point[0] ?? target[0]) * eased;
-	const focusY = target[1] * (1 - eased) + 36 * eased;
-	const focusZ = target[2] * (1 - eased) + (guide?.point[1] ?? target[2]) * eased;
+	const localDistance = (((willis ? 740 : 230) / view.zoom) * (1 - eased) + 465 * eased / rideZoom) * Math.max(1, .72 / aspect);
+	const [west, east, north, south] = CITY_OVERVIEW.bounds;
+	const c = Math.abs(Math.cos(heading)), s = Math.abs(Math.sin(heading));
+	const fit = Math.max(((east - west) * c + (south - north) * s) / aspect,
+		((east - west) * s + (south - north) * c) / .80) * 1.13;
+	const distance = localDistance * (1 - cityFraming) + fit * (CITY_MIN_ZOOM / view.zoom) * cityFraming;
+	const lowFocus = Math.max(regional, outside);
+	const focusY = (target[1] * (1 - eased) + 36 * eased) * (1 - lowFocus) + 6 * lowFocus;
 	const back: Vec = [Math.sin(heading) * cosTilt, Math.sin(tilt), Math.cos(heading) * cosTilt];
 	const right: Vec = [Math.cos(heading), 0, -Math.sin(heading)];
 	const up: Vec = [back[1] * right[2], cosTilt, -back[1] * right[0]];
-	const panWeight = guide?.orbitOrigin ? 1 : 1 - eased;
-	const eye: Vec = [
-		focusX + pan[0] * panWeight + back[0] * distance,
-		focusY + back[1] * distance,
-		focusZ + pan[1] * panWeight + back[2] * distance,
-	];
+	const eye: Vec = [x + back[0] * distance, focusY + back[1] * distance, z + back[2] * distance];
 	const scale = .50;
-	const shift = aspect > 1.6 ? -.27 : 0;
+	const shift = aspect > 1.6 ? -.27 * (1 - regional) : 0;
 	const focal = [aspect * scale, scale] as const;
 	const depthOf = (point: Vec) => -(point[0] - eye[0]) * back[0] - (point[1] - eye[1]) * back[1] - (point[2] - eye[2]) * back[2];
 	const project = (point: Vec) => {
@@ -58,26 +64,15 @@ export function riverCamera(view: OrbitView, target: Vec, aspect: number, pan: R
 			.5 - .5 * (x * up[0] + y * up[1] + z * up[2]) / (focal[1] * depth),
 		];
 	};
-	return { eye, right, up, back, focal, shift, project, depthOf, distance, focusX, focusZ, panWeight };
+	return { eye, right, up, back, focal, shift, project, depthOf, distance, focusX, focusZ, center: [x, z] as RiverPan };
 }
 
-export function moveRiverPan(view: OrbitView, target: Vec, pan: RiverPan, rightMetres: number, forwardMetres: number, guide?: RiverGuide) {
+export function moveRiverPan(view: OrbitView, target: Vec, pan: RiverPan, rightMetres: number, forwardMetres: number, guide?: RiverGuide): RiverPan {
 	const { right, focusX, focusZ } = riverCamera(view, target, 1, RIVER_CENTER, guide);
 	const x = focusX + pan[0] + right[0] * rightMetres + right[2] * forwardMetres;
 	const z = focusZ + pan[1] + right[2] * rightMetres - right[0] * forwardMetres;
-	// Project drags onto the nearest covered rectangle around the pilot's two seams.
-	let nearest = Infinity;
-	let result = pan;
-	for (const [west, east, north, south] of [downtownFocusBounds, ...neighborhoodFocusBounds]) {
-		const px = Math.min(east, Math.max(west, x));
-		const pz = Math.min(south, Math.max(north, z));
-		const distance = (px - x) ** 2 + (pz - z) ** 2;
-		if (distance < nearest) {
-			nearest = distance;
-			result = [px - focusX, pz - focusZ];
-		}
-	}
-	return result;
+	const [east, south] = clampCityPoint(x, z);
+	return [east - focusX, south - focusZ];
 }
 
 export function riverEntryZoom(elapsed: number): number {
@@ -94,7 +89,7 @@ uniform float uShift;
 const sky = `
 uniform vec3 uSun, uMoon;
 uniform vec2 uCloudDrift;
-uniform float uDay, uTwilight, uClouds, uStorm, uMoonRadius, uSunRadius;
+uniform float uDay, uTwilight, uClouds, uStorm, uMoonRadius, uSunRadius, uMapScale;
 float hash(vec2 p) {
 	vec3 f = fract(vec3(p.xyx)*.1031);
 	f += dot(f, f.yzx+33.33);
@@ -141,12 +136,19 @@ vec3 atmosphere(vec3 ray) {
 	}
 	return color;
 }
-vec3 backdrop(vec3 ray, float altitude, float reflection) {
+vec3 backdrop(vec3 ray, vec3 eye, float reflection) {
 	vec3 color = atmosphere(ray);
 	if (reflection < .5 && ray.y < -.0001) {
-		float distanceToGround = (-6.0-altitude)/ray.y;
+		float distanceToGround = (-8.0-eye.y)/ray.y;
 		vec3 distantGround = mix(vec3(.085,.120,.164),vec3(.53,.64,.68),uDay);
 		color = mix(distantGround,color,smoothstep(0.0,3600.0,distanceToGround));
+		vec2 position = eye.xz + ray.xz*distanceToGround;
+		// A soft horizon carries the land and lake tones beyond the detailed geography.
+		float coast = mix(-7200.0,19900.0,smoothstep(-24000.0,34300.0,position.y));
+		vec3 land = mix(vec3(.092,.12,.15),vec3(.59,.62,.58),uDay);
+		vec3 lake = mix(vec3(.064,.107,.16),vec3(.22,.43,.48),uDay);
+		vec3 surroundings = mix(land,lake,smoothstep(coast-2000.0,coast+2200.0,position.x));
+		color = mix(color,surroundings,smoothstep(1.5,5.0,uMapScale)*smoothstep(.04,.31,-ray.y));
 	}
 	return color;
 }
@@ -170,7 +172,7 @@ ${sky}
 void main() {
 	vec3 ray = normalize(uRight*(vScreen.x-uShift)*uFocal.x+uUp*vScreen.y*uFocal.y-uBack);
 	if (uReflection > .5) ray.y = -ray.y;
-	gl_FragColor = vec4(backdrop(ray,uEye.y,uReflection),1.0);
+	gl_FragColor = vec4(backdrop(ray,uEye,uReflection),1.0);
 }
 `;
 
@@ -214,14 +216,16 @@ attribute vec3 aPosition, aNormal;
 attribute vec2 aStyle;
 varying vec3 vPosition, vNormal;
 varying vec2 vStyle;
-uniform float uReflection;
+uniform float uReflection, uCityLayer;
+uniform vec2 uClip;
 ${cameraUniforms}
 void main() {
 	vec3 point = aPosition;
 	if (uReflection > .5) point.y = -10.0-point.y;
 	vec3 local = point-uEye;
 	float depth = -dot(local,uBack);
-	gl_Position = vec4(dot(local,uRight)/uFocal.x+uShift*depth,dot(local,uUp)/uFocal.y,1.0008*depth-4.0016,depth);
+	float surfaceOffset = uCityLayer > .5 && (aStyle.x == 4.0 || aStyle.x == 5.0 || aStyle.x == 23.0) ? .0000013*depth : 0.0;
+	gl_Position = vec4(dot(local,uRight)/uFocal.x+uShift*depth,dot(local,uUp)/uFocal.y,uClip.x*depth-uClip.y-surfaceOffset,depth);
 	vPosition = aPosition;
 	vNormal = aNormal;
 	vStyle = aStyle;
@@ -236,8 +240,8 @@ varying vec2 vStyle;
 uniform vec3 uEye, uMastLow, uMastHigh;
 uniform vec2 uResolution;
 uniform float uReflection, uNight, uVisibility, uWind, uTime, uWet, uSnow, uLeaf, uAutumn;
-uniform float uDetailAlpha;
-uniform vec4 uDowntownBounds, uWestBounds, uSouthBounds;
+uniform float uDetailAlpha, uCityLayer, uBaseVisible;
+uniform vec4 uDowntownBounds, uWestBounds, uSouthBounds, uCityBounds;
 uniform vec2 uCoverage;
 uniform sampler2D uMirror, uShadow;
 uniform vec2 uWindDirection;
@@ -248,15 +252,20 @@ float inset(vec2 p, vec4 bounds) {
 }
 vec3 coveredColor(vec3 color) {
 	vec2 p = vPosition.xz;
-	float edge = max(inset(p,uDowntownBounds),
+	if (uCityLayer > 1.5) return color;
+	float edge = uCityLayer > .5 ? inset(p,uCityBounds) : max(inset(p,uDowntownBounds),
 		max(inset(p,uWestBounds)-530.0*(1.0-uCoverage.x),inset(p,uSouthBounds)-530.0*(1.0-uCoverage.y)));
-	float coverage = smoothstep(0.0,350.0,edge);
+	float coverage = smoothstep(0.0,uCityLayer > .5 ? ${CITY_EDGE_MARGIN.toFixed(1)} : 350.0,edge);
 	if (coverage >= 1.0) return color;
+	if (uCityLayer < .5 && uBaseVisible > .5 && uMapScale > 1.5) {
+		if (hash(floor(gl_FragCoord.xy)) > coverage) discard;
+		return color;
+	}
 	vec3 position = vPosition;
 	if (uReflection > .5) position.y = -10.0-position.y;
 	vec3 ray = normalize(position-uEye);
 	if (uReflection > .5) ray.y = -ray.y;
-	return mix(backdrop(ray,uEye.y,uReflection),color,coverage);
+	return mix(backdrop(ray,uEye,uReflection),color,coverage);
 }
 float sunshine(vec3 position, vec3 normal, float direct) {
 	if (uSun.y < .04 || direct < .035) return 0.0;
@@ -368,13 +377,18 @@ void main() {
 	vec3 surface = vec3(.35,.36,.36);
 	vec3 emit = vec3(0);
 	float fogRange = mix(220.0,4930.0,uVisibility);
-	float fog = 1.0-exp(-max(0.0,range-85.0)/fogRange);
+	float fog = 1.0-exp(-max(0.0,range-85.0)/(fogRange*uMapScale));
 	vec3 air = mix(vec3(.12,.16,.236),mix(vec3(.61,.70,.75),vec3(.70,.81,.87),uVisibility),uDay);
 	air += uTwilight*vec3(.17,.16,.20);
 	air *= 1.0-uStorm*.33;
 	float haze = fog*mix(.87,.58,uVisibility);
 	if (mat == 4.0) {
 		if (uReflection > .5) discard;
+		if (uMapScale > 3.8 || (uCityLayer > .5 && range > 2200.0)) {
+			vec3 lake = mix(vec3(.028,.083,.131),vec3(.17,.43,.49),uDay);
+			gl_FragColor = vec4(coveredColor(mix(lake,air,haze*.61)),1.0);
+			return;
+		}
 		vec2 p = vPosition.xz;
 		float wave = sin(dot(p,uWindDirection)*.29+uTime*(.75+uWind*.8))*.55
 			+ sin(p.y*.47-p.x*.12-uTime*.83)*.31;
@@ -425,7 +439,10 @@ void main() {
 	if (street > .5) {
 		if (mat == 7.0) surface = vec3(.28,.29,.29);
 		if (mat == 9.0) surface = vec3(.49,.458,.402);
-		if (mat == 23.0) surface = mix(vec3(.195,.216,.232),vec3(.355,.36,.347),smoothstep(.18,1.0,seed));
+		if (mat == 23.0) {
+			surface = mix(vec3(.195,.216,.232),vec3(.355,.36,.347),smoothstep(.18,1.0,seed));
+			if (uCityLayer > .5) surface = mix(surface,vec3(.07,.095,.105),smoothstep(2.0,6.0,uMapScale));
+		}
 		if (mat == 24.0) {
 			float slab = fract((vPosition.x+vPosition.z)*.54);
 			float joint = 1.0-smoothstep(.02,.09,min(slab,1.0-slab));
@@ -635,7 +652,16 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	gl.bufferData(gl.ARRAY_BUFFER, mesh.byteLength + landmarks.byteLength, gl.STATIC_DRAW);
 	gl.bufferSubData(gl.ARRAY_BUFFER, 0, mesh);
 	gl.bufferSubData(gl.ARRAY_BUFFER, mesh.byteLength, landmarks);
-	const details = new Map<string, { id: string; buffer: WebGLBuffer; count: number; fadeStart: number }>();
+	type Layer = { buffer: WebGLBuffer; count: number; fadeStart: number };
+	const details = new Map<string, Layer>();
+	let overview: Layer | undefined;
+	function upload(vertices: Float32Array): Layer | undefined {
+		const buffer = gl.createBuffer();
+		if (!buffer) return;
+		gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+		gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+		return { buffer, count: vertices.length / 8, fadeStart: performance.now() };
+	}
 	const birds = gl.createBuffer();
 	const flock = new Float32Array(gulls.length * 12 * 8);
 	const screen = gl.createBuffer();
@@ -704,10 +730,16 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 		const lightUp: Vec = [up * lightRight[2], lateral, -up * lightRight[0]];
 		const count = (mesh.length + landmarks.length) / 8;
 		const now = performance.now();
+		const fadeIn = (layer: Layer) => reducedMotion ? 1 : smoothstep(0, 320, now - layer.fadeStart);
+		const detailLevel = smoothstep(CITY_DETAIL_DISTANCE, 2300, camera.distance);
 		const detailAlpha = (id: string) => {
 			const detail = details.get(id);
-			return detail ? (reducedMotion ? 1 : Math.min(1, (now - detail.fadeStart) / 320)) : 0;
+			return detail ? fadeIn(detail) * detailLevel * cityDetailOpacity(id, ...camera.center, camera.distance) : 0;
 		};
+		// A higher near plane keeps the terrain and street layers distinct when zoomed out.
+		const near = Math.max(2, camera.distance / (camera.distance > 3200 ? 110 : 500));
+		const far = Math.max(5000, camera.distance * 2.5);
+		const clip = [(far + near) / (far - near), 2 * far * near / (far - near)] as const;
 		const sunKey = env.sun.direction.join(",") + env.foliage.cover;
 		if (up > .04 && sunKey !== lastSun) {
 			gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo);
@@ -734,6 +766,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			pass.vector("uUp", camera.up);
 			pass.vector("uBack", camera.back);
 			pass.pair("uFocal", camera.focal);
+			pass.value("uMapScale", Math.max(1, camera.distance / 1550));
 			pass.value("uShift", camera.shift);
 			pass.vector("uSun", env.sun.direction);
 			pass.vector("uMoon", env.moon.direction);
@@ -758,10 +791,15 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 			gl.disableVertexAttribArray(skyIndex);
 			gl.enable(gl.DEPTH_TEST);
+			gl.depthFunc(gl.LEQUAL);
 			world.use();
 			setView(world);
 			world.value("uReflection", Number(isReflection));
 			world.value("uDetailAlpha", 1);
+			world.value("uCityLayer", 0);
+			world.value("uBaseVisible", Number(Boolean(overview) && !isReflection));
+			world.pair("uClip", clip);
+			world.quad("uCityBounds", CITY_OVERVIEW.bounds as [number, number, number, number]);
 			world.quad("uDowntownBounds", [-1380, 1460, -1470, 1580]);
 			// Extend coverage across interior seams as each patch fades in.
 			world.quad("uWestBounds", [westPatch[0], westPatch[1] + 350, westPatch[2], westPatch[3]]);
@@ -793,15 +831,28 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 				world.attribute("aNormal", 3, 32, 12),
 				world.attribute("aStyle", 2, 32, 24),
 			];
-			gl.drawArrays(gl.TRIANGLES, 0, count);
-			for (const detail of details.values()) {
-				world.value("uDetailAlpha", detailAlpha(detail.id));
-				gl.bindBuffer(gl.ARRAY_BUFFER, detail.buffer);
+			function paintLayer(buffer: WebGLBuffer | null, vertices: number) {
+				gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
 				world.attribute("aPosition", 3, 32, 0);
 				world.attribute("aNormal", 3, 32, 12);
 				world.attribute("aStyle", 2, 32, 24);
-				gl.drawArrays(gl.TRIANGLES, 0, detail.count);
+				gl.drawArrays(gl.TRIANGLES, 0, vertices);
 			}
+			if (overview && !isReflection) {
+				world.value("uCityLayer", 1);
+				world.value("uDetailAlpha", fadeIn(overview));
+				paintLayer(overview.buffer, overview.count);
+			}
+			world.value("uCityLayer", 0);
+			world.value("uDetailAlpha", 1);
+			paintLayer(geometry, count);
+			for (const [id, detail] of details) {
+				if (isReflection && id.startsWith("chicago-")) continue;
+				world.value("uCityLayer", id.startsWith("chicago-") ? 2 : 0);
+				world.value("uDetailAlpha", detailAlpha(id));
+				paintLayer(detail.buffer, detail.count);
+			}
+			world.value("uCityLayer", 0);
 			world.value("uDetailAlpha", 1);
 			if (!isReflection && env.daylight > .9 && cloud < .24 && !precip && weatherVisibility > 8) {
 				writeGulls(flock, time);
@@ -815,7 +866,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			inputs.forEach((index) => gl.disableVertexAttribArray(index));
 		}
 
-		paintScene(true);
+		if (camera.distance < 5890) paintScene(true);
 		paintScene(false);
 		if (precip) {
 			gl.disable(gl.DEPTH_TEST);
@@ -840,15 +891,28 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 
 	return {
 		draw,
-		addDetail(id: string, mesh: Float32Array) {
-			const buffer = gl.createBuffer();
-			if (!buffer) return;
-			gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-			gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
-			details.set(id, { id, buffer, count: mesh.length / 8, fadeStart: performance.now() });
+		addOverview(mesh: Float32Array) {
+			overview ??= upload(mesh);
+			return Boolean(overview);
 		},
+		keepDetails(ids: string[]) {
+			for (const [id, detail] of details) {
+				if (ids.includes(id)) continue;
+				gl.deleteBuffer(detail.buffer);
+				details.delete(id);
+			}
+		},
+		addDetail(id: string, mesh: Float32Array) {
+			if (details.has(id)) return true;
+			const layer = upload(mesh);
+			if (!layer) return false;
+			details.set(id, layer);
+			return true;
+		},
+		get detailIds() { return [...details.keys()].sort(); },
 		dispose() {
 			for (const { buffer } of details.values()) gl.deleteBuffer(buffer);
+			if (overview) gl.deleteBuffer(overview.buffer);
 			gl.deleteProgram(skyPass.program);
 			gl.deleteProgram(world.program);
 			gl.deleteProgram(weatherPass.program);

@@ -7,6 +7,7 @@ import AtlasScene from "@/components/atlas/AtlasScene";
 import TrainSprite from "@/components/atlas/TrainSprite";
 import WillisRiverfront from "@/components/atlas/WillisRiverfront";
 import type { TowerOrbit } from "@/components/atlas/WillisTowerOrbit";
+import { CITY_MIN_ZOOM } from "@/lib/atlas-city";
 import { guidedStops } from "@/lib/atlas-guided-route";
 import { useWillisLighting } from "@/components/chicago/WillisLighting";
 import AskBox from "@/components/AskBox";
@@ -236,8 +237,9 @@ export default function AtlasRide() {
 	const cityOrbit: TowerOrbit = {
 		view: cityView,
 		lighting,
-		minZoom: .48,
-		adjust: (yaw, pitch, zoom) => setCityView((current) => moveOrbit(current, yaw, pitch, zoom, .48)),
+		minZoom: CITY_MIN_ZOOM,
+		adjust: (yaw, pitch, zoom) => setCityView((current) => moveOrbit(current, yaw, pitch, zoom, CITY_MIN_ZOOM)),
+		setView: setCityView,
 		reset: () => setCityView(WILLIS_ORBIT_DEFAULT),
 	};
 

@@ -68,7 +68,7 @@ This uses the same geometry assertions at 1920x1080, 1280x600, and 390x844.
 
 Legacy `#map` links open the downtown Atlas. The suite checks that opening the
 Atlas, exploring landmarks, zooming out and skipping the ride leave no
-standalone map or train position and city tile requests.
+standalone CTA map and make no standalone transit tile or train position requests.
 Skyline checks cover the authored silhouettes and inline WebGL riverfront.
 At all nine viewports the rendered landmark must clear the trip strip and
 controls and remain prominent. The opening scene is checked for automatic zoom, reduced-motion bypass,
@@ -89,10 +89,7 @@ exercises daylight, blue-hour, snow and fall previews, focuses Marina City,
 and forces the illustrated fallback with reduced motion.
 Desktop and phone captures also cover Dispatch sections and project details.
 
-Set `ATLAS_NEIGHBORHOODS=1` for the isolated West Loop and Near South Side
-pilot check. It verifies that Dispatch makes no mesh requests, loads each
-pilot mesh once across its cutline, and captures desktop and phone viewport
-views when `SCREENSHOT_DIR` is set. Add `ATLAS_ENGINE=chrome` to use normal
+Set `ATLAS_NEIGHBORHOODS=1` for the isolated city exploration check. It verifies that Dispatch makes no mesh requests, loads downtown before the city overview, and fetches each pilot mesh once across its cutline. It pans more than 10 km, visits all four neighborhood presets, checks the detail buffer limit, and returns downtown on desktop and phone. Set `SCREENSHOT_DIR` to capture each view. Add `ATLAS_ENGINE=chrome` to use normal
 local Chrome. The same alternating-key pan runs three times per view with
 fixed clear daylight, and the output reports the renderer and frame
 intervals for downtown and the pilot. Phone viewport numbers come from the
