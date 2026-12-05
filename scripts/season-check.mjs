@@ -66,7 +66,7 @@ for (const [name, expected] of Object.entries(rawSeasons.palettes)) {
 }
 
 console.log("season-check: map themes");
-const THEME_COLORS = ["background", "sky", "fog", "land", "water", "park", "road", "rail", "buildingFill", "lightColor"];
+const THEME_COLORS = ["background", "sky", "fog", "land", "water", "park", "road", "rail", "buildingFill", "eggFill", "eggStroke", "lightColor"];
 for (const name of ["winter", "spring", "summer", "fall"]) {
   const theme = engine.mapThemeFor(name);
   for (const field of THEME_COLORS) {

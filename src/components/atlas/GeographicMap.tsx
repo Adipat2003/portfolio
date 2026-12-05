@@ -20,6 +20,8 @@ type SeasonalPaint = {
 	road?: string;
 	rail?: string;
 	buildingFill?: string;
+	eggFill?: string;
+	eggStroke?: string;
 	buildingOpacity?: number;
 	lightColor?: string;
 	lightPosition?: [number, number, number];
@@ -48,6 +50,8 @@ const fallbackSeason: SeasonalPaint = {
 	road: "#25333c",
 	rail: "#39566b",
 	buildingFill: "#59788a",
+	eggFill: "#14232f",
+	eggStroke: "#ffd98a",
 	buildingOpacity: .72,
 	lightColor: "#dfefff",
 	lightPosition: [1.4, 150, 48],
@@ -96,6 +100,14 @@ function applySeasonPaints(engine: NativeMap, theme?: SeasonalPaint) {
 	}
 	const sky = skySpecification(theme);
 	if (sky) engine.setSky(sky);
+	if (engine.getLayer("atlas-egg")) {
+		if (theme.eggFill) engine.setPaintProperty("atlas-egg", "circle-color", theme.eggFill);
+		if (theme.eggStroke) engine.setPaintProperty("atlas-egg", "circle-stroke-color", theme.eggStroke);
+	}
+	if (engine.getLayer("atlas-egg-selected")) {
+		if (theme.eggStroke) engine.setPaintProperty("atlas-egg-selected", "circle-color", theme.eggStroke);
+		if (theme.eggFill) engine.setPaintProperty("atlas-egg-selected", "circle-stroke-color", theme.eggFill);
+	}
 	const light = lightSpecification(theme);
 	if (light) engine.setLight(light);
 }
@@ -200,7 +212,7 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 					try {
 					const data = networkGeoJSON(latest.current.network, latest.current.colors);
 					const style = engine.getStyle();
-						const buildings = buildingLayer(style, latest.current.theme ?? fallbackSeason);
+						const seasonTheme = latest.current.theme ?? fallbackSeason; const buildings = buildingLayer(style, seasonTheme);
 					// Keep extrusions below provider labels, but CTA markers and trains above them.
 					if (buildings) engine.addLayer(buildings, style.layers.find((layer) => layer.type === "symbol")?.id);
 					engine.addSource("atlas-routes", { type: "geojson", data: data.routes });
@@ -214,8 +226,8 @@ engine.addSource("atlas-eggs", eggSource(latest.current.eggs ?? [], latest.curre
 					engine.addLayer({ id: "atlas-station-selected", type: "circle", source: "atlas-stations", filter: ["==", ["get", "id"], ""], paint: { "circle-radius": 7, "circle-color": "#f6ce86", "circle-stroke-color": "#10202d", "circle-stroke-width": 2 } });
 					engine.addLayer({ id: "atlas-place", type: "circle", source: "atlas-places", filter: ["!", ["has", "point_count"]], paint: { "circle-radius": 8, "circle-color": "#efcb87", "circle-stroke-color": "#142530", "circle-stroke-width": 2 } });
 					engine.addLayer({ id: "atlas-place-cluster", type: "circle", source: "atlas-places", filter: ["has", "point_count"], paint: { "circle-radius": 12, "circle-color": "#efcb87", "circle-stroke-color": "#142530", "circle-stroke-width": 4 } });
-engine.addLayer({ id: "atlas-egg", type: "circle", source: "atlas-eggs", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 7, 14, 5.5, 17, 8], "circle-color": "#14232f", "circle-stroke-color": "#ffd98a", "circle-stroke-width": 3 } });
-engine.addLayer({ id: "atlas-egg-selected", type: "circle", source: "atlas-eggs", filter: ["==", ["get", "id"], ""], paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 11, 14, 8.5, 17, 12], "circle-color": "#ffd98a", "circle-stroke-color": "#14232f", "circle-stroke-width": 4 } });
+engine.addLayer({ id: "atlas-egg", type: "circle", source: "atlas-eggs", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 7, 14, 5.5, 17, 8], "circle-color": seasonTheme.eggFill ?? "#14232f", "circle-stroke-color": seasonTheme.eggStroke ?? "#ffd98a", "circle-stroke-width": 3 } });
+engine.addLayer({ id: "atlas-egg-selected", type: "circle", source: "atlas-eggs", filter: ["==", ["get", "id"], ""], paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 11, 14, 8.5, 17, 12], "circle-color": seasonTheme.eggStroke ?? "#ffd98a", "circle-stroke-color": seasonTheme.eggFill ?? "#14232f", "circle-stroke-width": 4 } });
 					// The canvas and SVG fallback paint the same authored car geometry.
 					for (const [route, tint] of [...Object.entries(latest.current.colors), ["", ""]] as [string, string][]) {
 						const sprite = document.createElement("canvas");

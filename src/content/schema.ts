@@ -133,6 +133,8 @@ export const mapThemeSchema = z.object({
   road: color,
   rail: color,
   buildingFill: color,
+  eggFill: color,
+  eggStroke: color,
   buildingOpacity: z.number().gt(0).lte(1),
   lightColor: color,
   /** MapLibre light radial coordinate, azimuth, and polar angle. */

@@ -3,7 +3,7 @@
   "role": "Software engineer",
   "location": "Chicago",
   "tagline": "I build systems that keep working when the network does not.",
-  "content_sha256": "2153020211a9003c",
+  "content_sha256": "6cecf17c42ee5d9b",
   "facades": [
     "dispatch",
     "atlas"

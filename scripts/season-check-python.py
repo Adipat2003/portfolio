@@ -70,6 +70,8 @@ theme_fields = {
     "road",
     "rail",
     "buildingFill",
+    "eggFill",
+    "eggStroke",
     "lightColor",
 }
 assert set(seasons["map_themes"]) == {"winter", "spring", "summer", "fall"}

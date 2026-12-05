@@ -72,6 +72,8 @@
       "road": "#f2efe6",
       "rail": "#31465c",
       "buildingFill": "#c8b69b",
+      "eggFill": "#f5e7f1",
+      "eggStroke": "#c4376f",
       "buildingOpacity": 0.86,
       "lightColor": "#fff8e8",
       "lightPosition": [
@@ -90,6 +92,8 @@
       "road": "#f1e8d6",
       "rail": "#23394b",
       "buildingFill": "#d3bb99",
+      "eggFill": "#eaf7f7",
+      "eggStroke": "#186e8f",
       "buildingOpacity": 0.8,
       "lightColor": "#fff4dc",
       "lightPosition": [
@@ -108,6 +112,8 @@
       "road": "#e5d3bb",
       "rail": "#33261f",
       "buildingFill": "#b18d6a",
+      "eggFill": "#fbede2",
+      "eggStroke": "#a95427",
       "buildingOpacity": 0.82,
       "lightColor": "#ffd8a1",
       "lightPosition": [
@@ -126,6 +132,8 @@
       "road": "#f7fafc",
       "rail": "#22323f",
       "buildingFill": "#c8d6de",
+      "eggFill": "#e9f6fa",
+      "eggStroke": "#2b5f88",
       "buildingOpacity": 0.8,
       "lightColor": "#ffffff",
       "lightPosition": [

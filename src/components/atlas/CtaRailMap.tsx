@@ -238,7 +238,7 @@ function openSheet(next: "station" | "alerts" | "guide" | "info" | "places" | "p
 	}), [feed.trains, routeId]);
 
 	const units = Math.max(box[2] / canvas.width, box[3] / canvas.height);
-	const mapTheme = useMemo<MapTheme | null>(() => (season ? seasons.mapThemeFor(season) : null), [season]);
+	const mapTheme = useMemo<MapTheme | null>(() => (season ? seasons.mapThemeFor(season) : null), [season]);const eggFill = mapTheme?.eggFill ?? "#14232f"; const eggStroke = mapTheme?.eggStroke ?? "#ffd98a";
 const mapEggs = useMemo<PlacedEgg[]>(() => (season ? eggPointsForSeason(season, network.projection) : []), [season]);
 const eggMatches=mapEggs.filter((egg)=>searchKey(egg.title).includes(searchKey(query))||searchKey(egg.neighborhood).includes(searchKey(query)));
 	const visibleFoodPlaces = useMemo(() => foodPoints.filter((place) => foodLayers.includes(place.collection)), [foodLayers]);
@@ -409,7 +409,7 @@ function selectEgg(egg: PlacedEgg, focus = false) {
 								return <g key={egg.id} role="button" tabIndex={0} data-egg={egg.id} aria-pressed={selected} aria-label={egg.title + ": " + egg.neighborhood + " city detail marker"} onClick={() => selectEgg(egg)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); selectEgg(egg); } }}>
 									<title>{egg.title}: {egg.teaser}</title>
 									<circle cx={egg.point[0]} cy={egg.point[1]} r={units * 18} fill="transparent" />
-									<circle cx={egg.point[0]} cy={egg.point[1]} r={selected ? units * 6 : units * 4} fill={selected ? "#ffd98a" : "#14232f"} stroke={selected ? "#14232f" : "#ffd98a"} strokeWidth={selected ? units * .7 : units * .45} vectorEffect="non-scaling-stroke" />
+									<circle cx={egg.point[0]} cy={egg.point[1]} r={selected ? units * 6 : units * 4} fill={selected ? eggStroke : eggFill} stroke={selected ? eggFill : eggStroke} strokeWidth={selected ? units * .7 : units * .45} vectorEffect="non-scaling-stroke" />
 									{selected ? <text x={egg.point[0]} y={egg.point[1] - units * 10} textAnchor="middle" className="rail-selected-label" style={{ fontSize: units * 2.2 }}>CITY DETAIL</text> : null}
 							</g>;
 						})}

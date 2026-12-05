@@ -18,4 +18,4 @@ Field inspection apps, offline-first sync engines, access control, and supervise
 
 Figures keep their source hedging. A projection is labeled a projection; nothing on this site should be quoted as a realized saving when it is an estimate.
 
-Content hash: 2153020211a9003c
+Content hash: 6cecf17c42ee5d9b
