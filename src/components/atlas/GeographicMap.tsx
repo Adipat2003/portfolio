@@ -6,7 +6,7 @@ import type { Map as NativeMap, GeoJSONSource, MapMouseEvent } from "maplibre-gl
 import type { StyleSpecification } from "maplibre-gl";
 import type { FeatureCollection, Point as GeoPoint } from "geojson";
 import type { Point, RailNetwork } from "@/content/cta-geometry";
-import { applySeasonToStyle, atlasCameraEnvelope, boundsFromBox, buildingLayer, coordinateFromPoint, isRecoverableMapError, lightSpecification, mapStyleURL, modeCamera, networkGeoJSON, normalizeStyleResources, placeSource, seasonPaintTarget, skySpecification, type MapBox, type MapMode } from "@/content/geographic-map";
+import { applySeasonToStyle, atlasCameraEnvelope, boundsFromBox, buildingLayer, coordinateFromPoint, eggSource, isRecoverableMapError, lightSpecification, mapStyleURL, modeCamera, networkGeoJSON, normalizeStyleResources, placeSource, seasonPaintTarget, skySpecification, type MapBox, type MapMode } from "@/content/geographic-map";
 import { drawTrainSprite, spriteBearing, spriteImageName, spriteImageSize, spriteTint, TRAIN_SPRITE_PIXEL_RATIO } from "@/content/train-sprite";
 
 export type GeographicMapHandle = { fit: (box: MapBox, animate: boolean) => void; zoom: (delta: number) => void; north: () => void };
@@ -25,12 +25,15 @@ type SeasonalPaint = {
 	lightPosition?: [number, number, number];
 };
 type Location = { id: string; point: Point; name?: string; route?: string; heading?: number };
+type EggLocation = { id: string; point: Point };
 type Props = {
 	active: boolean; network: RailNetwork; colors: Record<string, string>; box: MapBox; route: string;
 	selected: string; places: Location[]; trains: Location[]; mode: MapMode;
+eggs?: EggLocation[]; selectedEgg?: string;
 	theme?: SeasonalPaint;
-	onState: (state: string) => void; onStation: (id: string) => void; onPlace: (id: string) => void;
+onState: (state: string) => void; onStation: (id: string) => void; onPlace: (id: string) => void;
 	onGesture: () => void;
+onEgg?: (id: string) => void;
 };
 
 const emptyPoints: FeatureCollection<GeoPoint> = { type: "FeatureCollection", features: [] };
@@ -201,6 +204,7 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 					if (buildings) engine.addLayer(buildings, style.layers.find((layer) => layer.type === "symbol")?.id);
 					engine.addSource("atlas-routes", { type: "geojson", data: data.routes });
 					engine.addSource("atlas-stations", { type: "geojson", data: data.stations });
+engine.addSource("atlas-eggs", eggSource(latest.current.eggs ?? [], latest.current.network.projection));
 					engine.addSource("atlas-places", placeSource(latest.current.places, latest.current.network.projection));
 					engine.addSource("atlas-trains", { type: "geojson", data: emptyPoints });
 					engine.addLayer({ id: "atlas-route-casing", type: "line", source: "atlas-routes", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#0b151d", "line-width": 7 } });
@@ -209,6 +213,8 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 					engine.addLayer({ id: "atlas-station-selected", type: "circle", source: "atlas-stations", filter: ["==", ["get", "id"], ""], paint: { "circle-radius": 7, "circle-color": "#f6ce86", "circle-stroke-color": "#10202d", "circle-stroke-width": 2 } });
 					engine.addLayer({ id: "atlas-place", type: "circle", source: "atlas-places", filter: ["!", ["has", "point_count"]], paint: { "circle-radius": 8, "circle-color": "#efcb87", "circle-stroke-color": "#142530", "circle-stroke-width": 2 } });
 					engine.addLayer({ id: "atlas-place-cluster", type: "circle", source: "atlas-places", filter: ["has", "point_count"], paint: { "circle-radius": 12, "circle-color": "#efcb87", "circle-stroke-color": "#142530", "circle-stroke-width": 4 } });
+engine.addLayer({ id: "atlas-egg", type: "circle", source: "atlas-eggs", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 7, 14, 5.5, 17, 8], "circle-color": "#14232f", "circle-stroke-color": "#ffd98a", "circle-stroke-width": 3 } });
+engine.addLayer({ id: "atlas-egg-selected", type: "circle", source: "atlas-eggs", filter: ["==", ["get", "id"], ""], paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 11, 14, 8.5, 17, 12], "circle-color": "#ffd98a", "circle-stroke-color": "#14232f", "circle-stroke-width": 4 } });
 					// The canvas and SVG fallback paint the same authored car geometry.
 					for (const [route, tint] of [...Object.entries(latest.current.colors), ["", ""]] as [string, string][]) {
 						const sprite = document.createElement("canvas");
@@ -223,7 +229,7 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 					engine.on("click", (event: MapMouseEvent) => {
 						if (!engine || disposed || failed) return;
 						const { x, y } = event.point;
-						const hits = engine.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: ["atlas-place", "atlas-place-cluster", "atlas-station", "atlas-station-selected"] });
+const hits = engine.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: ["atlas-place", "atlas-place-cluster", "atlas-station", "atlas-station-selected", "atlas-egg", "atlas-egg-selected"] });
 						const hit = hits[0]; if (!hit) return;
 						if (hit.layer.id === "atlas-place-cluster" && hit.geometry.type === "Point") {
 							const center = hit.geometry.coordinates as [number, number];
@@ -233,6 +239,10 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 							}).catch(() => {});
 							return;
 						}
+if (hit.layer.id === "atlas-egg" || hit.layer.id === "atlas-egg-selected") {
+  latest.current.onEgg?.(String(hit.properties.id));
+  return;
+}
 						if (hit.layer.id === "atlas-place") latest.current.onPlace(String(hit.properties.id));
 						else latest.current.onStation(String(hit.properties.id));
 					});
@@ -274,9 +284,12 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 		engine.setFilter("atlas-station-selected", ["==", ["get", "id"], props.selected]);
 		const points = (items: Location[]): FeatureCollection<GeoPoint> => ({ type: "FeatureCollection", features: items.map((item) => ({ type: "Feature", properties: { id: item.id, route: item.route && Object.hasOwn(props.colors, item.route) ? item.route : "", bearing: spriteBearing(item.heading ?? NaN) }, geometry: { type: "Point", coordinates: coordinateFromPoint(item.point, props.network.projection) } })) });
 		(engine.getSource("atlas-places") as GeoJSONSource).setData(placeSource(props.places, props.network.projection).data);
-		(engine.getSource("atlas-trains") as GeoJSONSource).setData(points(props.trains));
+					const eggGeo = engine.getSource("atlas-eggs") as GeoJSONSource | undefined;
+			if (eggGeo) eggGeo.setData(eggSource(props.eggs ?? [], props.network.projection).data);
+			engine.setFilter("atlas-egg-selected", ["==", ["get", "id"], props.selectedEgg ?? ""]);
+			(engine.getSource("atlas-trains") as GeoJSONSource).setData(points(props.trains));
 		engine.triggerRepaint();
-	}, [ready, props.route, props.selected, props.places, props.trains, props.network]);
+}, [ready, props.route, props.selected, props.selectedEgg, props.places, props.trains, props.eggs, props.network]);
 
 	useEffect(() => {
 		const engine = map.current; if (!ready || !engine) return;
@@ -296,7 +309,7 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 		applySeasonPaints(engine, props.theme ?? fallbackSeason);
 	}, [ready, props.theme]);
 
-	return <><div className="geographic-map" ref={host} data-state={state} data-mode={ready ? props.mode : "2d"} style={{ background: (props.theme ?? fallbackSeason).background }}>
+	return <><div className="geographic-map" ref={host} data-state={state} data-mode={ready ? props.mode : "2d"} data-eggs={String((props.eggs ?? []).length)} data-selected-egg={props.selectedEgg ?? ""} style={{ background: (props.theme ?? fallbackSeason).background }}>
 		{ready && label ? <span className="geographic-selected-label" style={{ left: label.x, top: label.y }}>{label.name.replace(/ \(.*\)$/, "")}</span> : null}
 	</div>{state === "unavailable" || resourceError ? <button type="button" className="rail-map-alert" style={{ top: "auto", bottom: 82 }} onClick={() => setAttempt((before) => before + 1)}>{ready ? "Some map details failed to load. Retry map details" : "Retry vector map"}</button> : null}</>;
 });

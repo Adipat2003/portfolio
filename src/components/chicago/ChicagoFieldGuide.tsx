@@ -18,7 +18,7 @@ export default function ChicagoFieldGuide({ id }: { id: string }) {
           </div>
         </div>
         <p>
-          These records feed the Dispatch guide and the future Atlas detail cards.
+          These records feed the Dispatch guide and the Atlas detail cards.
           Seasonal art is labeled, and every factual note carries its source.
         </p>
         {easterEggsBySeason().map((group) => (
@@ -36,6 +36,9 @@ export default function ChicagoFieldGuide({ id }: { id: string }) {
                   <p className="chi-feature">{egg.detail}</p>
                   <p className="chi-touch">
                     <b>Atlas touch note.</b> {egg.touchNote}
+                  </p>
+                  <p className="chi-touch">
+                    <b>Map anchor.</b> {egg.coordinateSource ?? "This record stays text-only because no honest local coordinate is available."}
                   </p>
                   <p className="chi-source">
                     <span className="chi-note">

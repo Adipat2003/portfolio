@@ -11,6 +11,7 @@ import TrainSprite from "./TrainSprite";
 import { spriteBearing } from "@/content/train-sprite";
 import type { MapMode } from "@/content/geographic-map";
 import { publicPlaces, type PublicPlace } from "@/content/public-places";
+import { eggPointsForSeason, type PlacedEgg } from "@/content/easter-eggs";
 import { mapThemeVariables, seasonFromQuery, isSeasonName, type MapTheme, type SeasonName } from "@/content/map-theme";
 import { resolveSeason } from "@/content/season";
 import SeasonControls from "./SeasonControls";
@@ -100,12 +101,13 @@ export default function CtaRailMap() {
 	const [routeId, setRouteId] = useState("all");
 	const [selectedId, setSelectedId] = useState("");
 	const [selectedPlace,setSelectedPlace]=useState<PublicPlace|null>(null);
+const [selectedEgg,setSelectedEgg]=useState<PlacedEgg|null>(null);
 	const [foodLayers,setFoodLayers]=useState(["beli-resy","weekly"]);
 	const [query, setQuery] = useState("");
-	const [sheet, setSheet] = useState<"station" | "alerts" | "guide" | "info" | "places" | "place" | null>(null);
+const [sheet, setSheet] = useState<"station" | "alerts" | "guide" | "info" | "places" | "place" | "egg" | null>(null);
 	const sheetRef = useRef<HTMLHeadingElement>(null);
 	const returnFocus = useRef<Element | null>(null);
-	function openSheet(next: "station" | "alerts" | "guide" | "info" | "places" | "place") { returnFocus.current = document.activeElement; setSheet(next); }
+function openSheet(next: "station" | "alerts" | "guide" | "info" | "places" | "place" | "egg") { returnFocus.current = document.activeElement; setSheet(next); }
 	function closeSheet() {
 		setSheet(null);
 		requestAnimationFrame(() => {
@@ -237,6 +239,8 @@ export default function CtaRailMap() {
 
 	const units = Math.max(box[2] / canvas.width, box[3] / canvas.height);
 	const mapTheme = useMemo<MapTheme | null>(() => (season ? seasons.mapThemeFor(season) : null), [season]);
+const mapEggs = useMemo<PlacedEgg[]>(() => (season ? eggPointsForSeason(season, network.projection) : []), [season]);
+const eggMatches=mapEggs.filter((egg)=>searchKey(egg.title).includes(searchKey(query))||searchKey(egg.neighborhood).includes(searchKey(query)));
 	const visibleFoodPlaces = useMemo(() => foodPoints.filter((place) => foodLayers.includes(place.collection)), [foodLayers]);
 	const foodMarkers = useMemo(() => {
 		const groups: {places:typeof foodPoints;point:Point}[]=[];
@@ -257,6 +261,8 @@ export default function CtaRailMap() {
 		}
 		return visible;
 	}, [trains, box, units, station, selectedId]);
+
+	const visibleEggs = useMemo(() => mapEggs.filter((egg) => egg.point[0] >= box[0] && egg.point[0] <= box[0] + box[2] && egg.point[1] >= box[1] && egg.point[1] <= box[1] + box[3]), [mapEggs, box]);
 	// Keep labels and sprites apart in screen pixels at every zoom level.
 	const labels = useMemo(() => {
 		const font = units * 12;
@@ -301,8 +307,9 @@ export default function CtaRailMap() {
 
 	useEffect(() => { currentBox.current = box; }, [box]);
 
-	function selectStation(entry: RailStation, focus = true) {
-		setSelectedId(entry.id);
+function selectStation(entry: RailStation, focus = true) {
+ setSelectedId(entry.id);
+ setSelectedEgg(null);
 		setSelectedPlace(null);
 		openSheet("station");
 		if (routeId !== "all" && !entry.routes.includes(routeId)) setRouteId("all");
@@ -334,14 +341,19 @@ export default function CtaRailMap() {
 			Math.max(-900, Math.min(500, y - dy)), w, h]);
 	}
 	function selectPlace(place:typeof foodPoints[number]) {
+		setSelectedEgg(null);
 		setSelectedPlace(place);setSelectedId("");setQuery("");openSheet("place");
 		moveCamera([place.point[0]-20,place.point[1]-(window.matchMedia("(max-width:760px)").matches?12:25),40,50]);
 	}
+function selectEgg(egg: PlacedEgg, focus = false) {
+  setSelectedEgg(egg);setSelectedId("");setSelectedPlace(null);setQuery("");openSheet("egg");
+  if (focus) moveCamera([egg.point[0]-20,egg.point[1]-(window.matchMedia("(max-width:760px)").matches?12:25),40,50]);
+}
 	const statusText = feed.kind === "live" ? `${feed.trains.length} trains reporting` : feed.kind === "loading" ? "Connecting to CTA" : feed.kind === "empty" ? "No trains reported" : "Live feed unavailable";
 	return (
 		<section className="rail-network" id="cta-network" data-ready={mapReady} data-entered={entered} data-camera={moving ? "moving" : "idle"} data-input={keyboard.current ? "keyboard" : "pointer"} data-season={season ?? ""} onKeyDownCapture={() => { keyboard.current = true; }} onPointerDownCapture={() => { keyboard.current = false; }} aria-labelledby={`${id}-title`} onKeyDown={(event) => { if (event.key === "Escape" && sheet) { event.preventDefault(); closeSheet(); } }}>
 			<div className="rail-map-pane" ref={paneRef} data-renderer={tileState === "ready" ? "vector" : "local"}>
-				<GeographicMap ref={vectorRef} active={entered} network={network} colors={routeColors} box={box} route={routeId} selected={selectedId} places={visibleFoodPlaces} trains={trains} mode={mode} theme={mapTheme ?? undefined} onState={(state) => { setTileState(state); if (state === "unavailable") setMode("2d"); }} onStation={(stationId) => { const target = network.stations.find((entry) => entry.id === stationId); if (target) selectStation(target); }} onPlace={(placeId) => { const target = foodPoints.find((entry) => entry.id === placeId); if (target) selectPlace(target); }} onGesture={() => setCameraPreset("")} />
+				<GeographicMap ref={vectorRef} active={entered} network={network} colors={routeColors} box={box} route={routeId} selected={selectedId} places={visibleFoodPlaces} trains={trains} mode={mode} theme={mapTheme ?? undefined} onState={(state) => { setTileState(state); if (state === "unavailable") setMode("2d"); }} onStation={(stationId) => { const target = network.stations.find((entry) => entry.id === stationId); if (target) selectStation(target); }} onPlace={(placeId) => { const target = foodPoints.find((entry) => entry.id === placeId); if (target) selectPlace(target); }} eggs={mapEggs} selectedEgg={selectedEgg?.id ?? ""} onEgg={(eggId) => { const target = mapEggs.find((entry) => entry.id === eggId); if (target) selectEgg(target); }} onGesture={() => setCameraPreset("")} />
 								<SeasonControls value={season} onChange={(next) => { setSeason(next); setSeasonOverride(next); }} />
 						<svg ref={svgRef} style={{ display: tileState === "ready" ? "none" : undefined, background: mapTheme?.background }} className={`rail-map-svg${routeId === "all" && box[2] >= 180 ? " rail-overview" : " rail-map-detail"}`} viewBox={box.join(" ")} role="group" aria-label="Local geographic CTA rail network" onPointerDown={(event) => {
 							if (!mapReady || !event.isPrimary || event.button !== 0 || (event.target as Element).closest('[role="button"]')) return;
@@ -391,6 +403,17 @@ export default function CtaRailMap() {
 									{many?<text className="rail-food-count" textAnchor="middle" dominantBaseline="central" style={{fontSize:units*11}}>{group.places.length}</text>:<path className="rail-food-glyph" transform={`scale(${units})`} d="M-4-6v5m-2-5v4q0 3 4 3v5m0-12v4M4-6q-3 5 0 6v6"/>}
 								</g>;
 							})}</g>
+						<g className="rail-egg-places" aria-label="Seasonal city detail markers">
+							{visibleEggs.map((egg) => {
+								const selected = selectedEgg?.id === egg.id;
+								return <g key={egg.id} role="button" tabIndex={0} data-egg={egg.id} aria-pressed={selected} aria-label={egg.title + ": " + egg.neighborhood + " city detail marker"} onClick={() => selectEgg(egg)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); selectEgg(egg); } }}>
+									<title>{egg.title}: {egg.teaser}</title>
+									<circle cx={egg.point[0]} cy={egg.point[1]} r={units * 18} fill="transparent" />
+									<circle cx={egg.point[0]} cy={egg.point[1]} r={selected ? units * 6 : units * 4} fill={selected ? "#ffd98a" : "#14232f"} stroke={selected ? "#14232f" : "#ffd98a"} strokeWidth={selected ? units * .7 : units * .45} vectorEffect="non-scaling-stroke" />
+									{selected ? <text x={egg.point[0]} y={egg.point[1] - units * 10} textAnchor="middle" className="rail-selected-label" style={{ fontSize: units * 2.2 }}>CITY DETAIL</text> : null}
+							</g>;
+						})}
+						</g>
 						</svg>
 			</div>
 			{tileState === "unavailable" ? <p className="rail-map-alert" role="status">Vector map unavailable. Local flat reference map shown.</p> : null}
@@ -402,7 +425,7 @@ export default function CtaRailMap() {
 					<div className="rail-search-control" onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setQuery(""); event.currentTarget.querySelector("input")?.focus(); } }}>
 						<svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg><label htmlFor={`${id}-search`} className="sr-only">Search stations and places</label>
 						<input id={`${id}-search`} type="search" placeholder="Search" value={query} onChange={(event) => setQuery(event.target.value)} />
-						{query.trim() ? <div className="rail-search-results" role="group" aria-label="Matching stations">{matches.slice(0, 6).map((entry) => <button key={entry.id} type="button" onClick={() => { selectStation(entry); setQuery(""); }}>{entry.name}<span>↗</span></button>)}{foodMatches.slice(0,4).map((place)=><button key={place.id} type="button" onClick={()=>selectPlace(place)}>{place.name}<span>Food ↗</span></button>)}{matches.length === 0 && foodMatches.length === 0 ? <p>No places found.</p> : null}</div> : null}
+						{query.trim() ? <div className="rail-search-results" role="group" aria-label="Matching stations">{matches.slice(0, 6).map((entry) => <button key={entry.id} type="button" onClick={() => { selectStation(entry); setQuery(""); }}>{entry.name}<span>↗</span></button>)}{foodMatches.slice(0,4).map((place)=><button key={place.id} type="button" onClick={()=>selectPlace(place)}>{place.name}<span>Food ↗</span></button>)}{eggMatches.slice(0,4).map((egg)=><button key={egg.id} type="button" onClick={()=>selectEgg(egg)}>{egg.title}<span>City detail ↗</span></button>)}{matches.length === 0 && foodMatches.length === 0 && eggMatches.length === 0 ? <p>No places found.</p> : null}</div> : null}
 					</div>
 					<button className="rail-food-control" type="button" aria-label="Food places and layers" aria-expanded={sheet==="places"} onClick={()=>openSheet("places")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v6m-2-6v5q0 4 4 4v9m0-18v5M17 3q-5 8 0 9v9"/></svg></button>
 				</div>
@@ -419,13 +442,13 @@ export default function CtaRailMap() {
 			<div className="rail-tile-credit"><a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div>
 			<div className="rail-map-credit"><span className="rail-feed-status" role="status" data-state={feed.kind}><span className="rail-status-dot" />{statusText}</span><button type="button" aria-label="Map information and data sources" onClick={() => openSheet("info")}>Map info</button></div>
 			{sheet ? <aside key={sheet} className={`rail-sheet${sheet === "guide" || sheet === "places" ? " rail-guide-sheet" : ""}`} aria-labelledby={`${id}-panel-title`}>
-				<div className="rail-sheet-heading"><h3 id={`${id}-panel-title`} ref={sheetRef} tabIndex={-1}>{sheet === "station" ? station.name : sheet === "alerts" ? "Service alerts" : sheet === "guide" ? "Ask the transit guide" : sheet === "places" ? "Food around Chicago" : sheet === "place" ? selectedPlace?.name : "About this map"}</h3><button type="button" aria-label="Close map details" onClick={closeSheet}>×</button></div>
+				<div className="rail-sheet-heading"><h3 id={`${id}-panel-title`} ref={sheetRef} tabIndex={-1}>{sheet === "station" ? station.name : sheet === "alerts" ? "Service alerts" : sheet === "guide" ? "Ask the transit guide" : sheet === "places" ? "Food around Chicago" : sheet === "egg" ? selectedEgg?.title : sheet === "place" ? selectedPlace?.name : "About this map"}</h3><button type="button" aria-label="Close map details" onClick={closeSheet}>×</button></div>
 				{sheet === "station" ? <div className="rail-station-panel">
 					<div className="rail-selected-station"><h3 className="sr-only">{station.name}</h3><div className="rail-station-lines">{station.routes.map((rid) => <span key={rid}><i aria-hidden="true" style={{ background: routeColors[rid] }} />{network.routes.find((entry) => entry.id === rid)!.name}</span>)}</div></div>
 					{SERVICE_URL ? <CtaLive stationId={selectedId} showStations={false} /> : <p>Live arrivals are unavailable.</p>}
 					{connections.length ? <details className="rail-projects"><summary>Portfolio connections</summary>{connections.map(({ slug, project }) => <a href={`/portfolio/projects/${slug}/`} key={slug}>{project.title} ↗</a>)}</details> : null}
 					<button type="button" className="rail-station-ask" onClick={() => openSheet("guide")}>Ask about this station ↗</button>
-				</div> : sheet === "places" ? <div className="rail-food-lists"><p>Public lists · {publicPlaces.checked_on}</p>{publicPlaces.collections.map((collection)=><section key={collection.id}><button type="button" className="rail-food-toggle" aria-pressed={foodLayers.includes(collection.id)} onClick={()=>setFoodLayers((before)=>before.includes(collection.id)?before.filter((id)=>id!==collection.id):[...before,collection.id])}>{collection.title}<span>{foodLayers.includes(collection.id)?"Shown":"Hidden"}</span></button><p>{collection.period}</p><ol>{foodPoints.filter((place)=>place.collection===collection.id).map((place)=><li key={place.id}><button type="button" onClick={()=>selectPlace(place)}><b>{place.rank}</b>{place.name}</button></li>)}</ol><a href={collection.url}>Ranking source ↗</a><details><summary>About this list</summary><p>{collection.description}</p></details></section>)}</div> : sheet === "place" && selectedPlace ? <div className="rail-place-details"><p className="rail-place-source">{publicPlaces.collections.find((entry)=>entry.id===selectedPlace.collection)?.title} · #{selectedPlace.rank}</p><p>{selectedPlace.neighborhood}<br/>{selectedPlace.address}</p>{selectedPlace.notice?<p className="rail-place-notice">{selectedPlace.notice}</p>:null}<p>{selectedPlace.coordinate_note}</p><p>Snapshot checked {publicPlaces.checked_on}. Rankings and availability can change.</p><a href={selectedPlace.website}>Restaurant information ↗</a><br/><a href={publicPlaces.collections.find((entry)=>entry.id===selectedPlace.collection)?.url}>Ranking source ↗</a><button type="button" onClick={()=>openSheet("places")}>All food places</button></div> : sheet === "alerts" ? <TransitDisruptions /> : sheet === "guide" ? <TransitGuide station={selectedId || undefined} /> : <div className="rail-map-info">
+				</div> : sheet === "places" ? <div className="rail-food-lists"><p>Public lists · {publicPlaces.checked_on}</p>{publicPlaces.collections.map((collection)=><section key={collection.id}><button type="button" className="rail-food-toggle" aria-pressed={foodLayers.includes(collection.id)} onClick={()=>setFoodLayers((before)=>before.includes(collection.id)?before.filter((id)=>id!==collection.id):[...before,collection.id])}>{collection.title}<span>{foodLayers.includes(collection.id)?"Shown":"Hidden"}</span></button><p>{collection.period}</p><ol>{foodPoints.filter((place)=>place.collection===collection.id).map((place)=><li key={place.id}><button type="button" onClick={()=>selectPlace(place)}><b>{place.rank}</b>{place.name}</button></li>)}</ol><a href={collection.url}>Ranking source ↗</a><details><summary>About this list</summary><p>{collection.description}</p></details></section>)}</div> : sheet === "place" && selectedPlace ? <div className="rail-place-details"><p className="rail-place-source">{publicPlaces.collections.find((entry)=>entry.id===selectedPlace.collection)?.title} · #{selectedPlace.rank}</p><p>{selectedPlace.neighborhood}<br/>{selectedPlace.address}</p>{selectedPlace.notice?<p className="rail-place-notice">{selectedPlace.notice}</p>:null}<p>{selectedPlace.coordinate_note}</p><p>Snapshot checked {publicPlaces.checked_on}. Rankings and availability can change.</p><a href={selectedPlace.website}>Restaurant information ↗</a><br/><a href={publicPlaces.collections.find((entry)=>entry.id===selectedPlace.collection)?.url}>Ranking source ↗</a><button type="button" onClick={()=>openSheet("places")}>All food places</button></div> : sheet === "egg" && selectedEgg ? <div className="rail-place-details"><p className="rail-place-source">{selectedEgg.neighborhood}</p><p>{selectedEgg.teaser}</p><p>{selectedEgg.detail}</p><p>{selectedEgg.touchNote}</p><p className="rail-place-note">Map anchor. {selectedEgg.coordinateSource}</p><p>{selectedEgg.sources.map((source) => <a key={source.url} href={source.url} rel="noreferrer">{source.title} ↗</a>)}</p></div> : sheet === "alerts" ? <TransitDisruptions /> : sheet === "guide" ? <TransitGuide station={selectedId || undefined} /> : <div className="rail-map-info">
 					<p>All eight lines and {network.stations.length} stations. Select a station for arrivals. Drag to explore; use the controls to zoom.</p>
 					<div className="rail-legend">{network.routes.map((line) => <span key={line.id}><i style={{ background: routeColors[line.id] }} />{line.name}</span>)}</div>
 					<p>Train symbols are spaced for clarity; they use reported coordinates snapped to the matching route within 500 metres, not invented positions.</p>

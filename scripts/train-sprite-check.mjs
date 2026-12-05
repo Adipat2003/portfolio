@@ -271,6 +271,13 @@ try {
   assert.equal(trainLayer.layout["icon-rotation-alignment"], "viewport");
   assert.equal(trainLayer.layout["icon-allow-overlap"], false, "train sprites must not stack");
   assert.ok(sources.some((spec) => spec.id === "atlas-trains"), "the train source is added");
+  assert.ok(sources.some((spec) => spec.id === "atlas-eggs"), "the seasonal egg source is added");
+  const eggLayer = layers.find((layer) => layer.id === "atlas-egg");
+  assert.ok(eggLayer, "the seasonal egg layer is added");
+  assert.equal(eggLayer.type, "circle");
+  const selectedEggLayer = layers.find((layer) => layer.id === "atlas-egg-selected");
+  assert.ok(selectedEggLayer, "the selected seasonal egg layer is added");
+  assert.deepEqual(selectedEggLayer.filter, ["==", ["get", "id"], ""], "no egg is selected until a detail card opens");
   render({ ...props, trains: [{ id: "t4", point: [12, 34], route: "red", heading: 90 }] });
   effects[1]();
   const setTrains = data.at(-1);

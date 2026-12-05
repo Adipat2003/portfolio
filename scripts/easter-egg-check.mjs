@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Content checks for the seasonal Chicago field guide, over the committed JSON.
- * The JSON is the single source of truth for the Dispatch guide and future
- * Atlas detail cards, so the check keeps ids stable, seasons bounded, sources
+ * The JSON is the single source of truth for the Dispatch guide and Atlas
+ * detail cards, so the check keeps ids stable, seasons bounded, sources
  * present, and unsafe or placeholder text out of the public facade.
  *
  * Usage: node scripts/easter-egg-check.mjs
@@ -26,6 +26,7 @@ function check(description, ok, detail) {
 }
 
 const allowedSeasons = new Set(["spring", "summer", "fall", "winter"]);
+const allowedCoordinateBasis = new Set(["local-park-path", "local-river-path", "transit-station-proxy"]);
 const minimumCounts = { spring: 8, summer: 8, fall: 8, winter: 8 };
 const forbidden = /lorem|placeholder|todo|\btbd\b|employer internal|metaglasses|issue name|repository name/i;
 
@@ -35,6 +36,7 @@ check("records is an array", Array.isArray(raw.records));
 const ids = new Set();
 const titles = new Set();
 const counts = { spring: 0, summer: 0, fall: 0, winter: 0 };
+const coordinateCounts = {};
 const idPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 for (const record of raw.records) {
@@ -83,6 +85,36 @@ for (const record of raw.records) {
   if (record.artKey !== undefined) {
     check("artKey is kebab-case: " + record.id, idPattern.test(record.artKey));
   }
+  const hasCoordinate = record.coordinate !== undefined;
+  check(
+    "coordinate fields are paired: " + record.id,
+    hasCoordinate === (record.coordinateBasis !== undefined) &&
+      hasCoordinate === (record.coordinateSource !== undefined),
+    hasCoordinate ? JSON.stringify(record.coordinate ?? null) : "record intentionally has no coordinate",
+  );
+  if (hasCoordinate) {
+    const coordinate = record.coordinate ?? {};
+    check(
+      "map coordinate is valid: " + record.id,
+      Number.isFinite(coordinate.latitude) && Number.isFinite(coordinate.longitude) &&
+        coordinate.latitude > 41.6 && coordinate.latitude < 42.1 &&
+        coordinate.longitude > -88.5 && coordinate.longitude < -87.4,
+      JSON.stringify(coordinate),
+    );
+    check(
+      "coordinate basis is honest: " + record.id,
+      allowedCoordinateBasis.has(record.coordinateBasis),
+      String(record.coordinateBasis),
+    );
+    check(
+      "coordinate source names local content: " + record.id,
+      typeof record.coordinateSource === "string" && record.coordinateSource.startsWith("content/") && record.coordinateSource.length > 12,
+      String(record.coordinateSource),
+    );
+    if (allowedCoordinateBasis.has(record.coordinateBasis)) {
+      coordinateCounts[record.coordinateBasis] = (coordinateCounts[record.coordinateBasis] ?? 0) + 1;
+    }
+  }
 }
 
 for (const [season, minimum] of Object.entries(minimumCounts)) {
@@ -90,10 +122,15 @@ for (const [season, minimum] of Object.entries(minimumCounts)) {
 }
 
 check("the field guide has at least 40 records", raw.records.length >= 40, "got " + raw.records.length);
+check(
+  "map anchors use honest local sources",
+  Object.entries(coordinateCounts).every(([basis, count]) => allowedCoordinateBasis.has(basis) && Number.isFinite(count) && count > 0),
+  JSON.stringify(coordinateCounts),
+);
 
 console.log(
   failures === 0
-    ? "easter-egg-check: PASS (" + raw.records.length + " records)"
+    ? "easter-egg-check: PASS (" + raw.records.length + " records, " + JSON.stringify(coordinateCounts) + " map anchors)"
     : "easter-egg-check: FAIL (" + failures + ")",
 );
 process.exit(failures === 0 ? 0 : 1);

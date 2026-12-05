@@ -118,6 +118,18 @@ export function placeSource(items: { id: string; point: Point }[], projection: R
 	};
 }
 
+/** Seasonal city details are honest anchors, not navigation destinations. */
+export function eggSource(items: { id: string; point: Point }[], projection: RailNetwork["projection"]): GeoJSONSourceSpecification & { data: FeatureCollection<GeoPoint> } {
+  return {
+    type: "geojson",
+    maxzoom: 20,
+    data: { type: "FeatureCollection", features: items.map((item) => ({
+      type: "Feature", properties: { id: item.id },
+      geometry: { type: "Point", coordinates: coordinateFromPoint(item.point, projection) },
+    })) },
+  };
+}
+
 export function modeCamera(mode: MapMode, reducedMotion: boolean) {
 	return { pitch: mode === "3d" ? 55 : 0, bearing: 0, duration: reducedMotion ? 0 : 420 };
 }

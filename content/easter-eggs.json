@@ -1,5 +1,5 @@
 {
-  "note": "Static seasonal Chicago field guide. One source of truth for the Dispatch guide and future Atlas detail cards.",
+  "note": "Static seasonal Chicago field guide. One source of truth for the Dispatch guide and Atlas detail cards. Coordinates appear only when a record can be anchored to an existing CTA station point or a named City of Chicago data path centroid. Transit proxies are neighborhood anchors, not destination entrances.",
   "public_safe_reviewed": true,
   "records": [
     {
@@ -17,7 +17,13 @@
           "url": "https://www.chicagoparkdistrict.com/cherry-blossoms"
         }
       ],
-      "artKey": "cherry-canopy"
+      "artKey": "cherry-canopy",
+      "coordinate": {
+        "latitude": 41.783202,
+        "longitude": -87.575929
+      },
+      "coordinateBasis": "local-park-path",
+      "coordinateSource": "content/chicago-basemap.json named park path centroid: JACKSON (ANDREW)"
     },
     {
       "id": "chicago-river-dye-window",
@@ -34,7 +40,13 @@
           "url": "https://www.choosechicago.com/articles/holidays/st-patricks-day-chicago/"
         }
       ],
-      "artKey": "green-river-ribbon"
+      "artKey": "green-river-ribbon",
+      "coordinate": {
+        "latitude": 41.888636,
+        "longitude": -87.620588
+      },
+      "coordinateBasis": "local-river-path",
+      "coordinateSource": "content/chicago-basemap.json named river path centroid: CHICAGO RIVER"
     },
     {
       "id": "montrose-spring-migration",
@@ -51,7 +63,13 @@
           "url": "https://www.chicagoparkdistrict.com/parks-facilities/lincoln-park-montrose-beach-dunes-natural-area"
         }
       ],
-      "artKey": "flock-path"
+      "artKey": "flock-path",
+      "coordinate": {
+        "latitude": 41.960902,
+        "longitude": -87.742905
+      },
+      "coordinateBasis": "transit-station-proxy",
+      "coordinateSource": "content/cta-network.json station point: Montrose (Blue); nearby transit anchor, not the destination entrance"
     },
     {
       "id": "park-district-floral-gardens",
@@ -85,7 +103,13 @@
           "url": "https://www.architecture.org/online-resources/stories-of-chicago/chicagos-movable-bridges"
         }
       ],
-      "artKey": "bascule-lift"
+      "artKey": "bascule-lift",
+      "coordinate": {
+        "latitude": 41.888636,
+        "longitude": -87.620588
+      },
+      "coordinateBasis": "local-river-path",
+      "coordinateSource": "content/chicago-basemap.json named river path centroid: CHICAGO RIVER"
     },
     {
       "id": "chicago-bungalow-spring-planting",
@@ -119,7 +143,13 @@
           "url": "https://www.choosechicago.com/articles/parks-outdoors/millennium-park-campus/"
         }
       ],
-      "artKey": "pollinator-bed"
+      "artKey": "pollinator-bed",
+      "coordinate": {
+        "latitude": 41.885737,
+        "longitude": -87.630888
+      },
+      "coordinateBasis": "transit-station-proxy",
+      "coordinateSource": "content/cta-network.json station point: Clark/Lake; nearby transit anchor, not the destination entrance"
     },
     {
       "id": "lakefront-landfill-history",
@@ -136,7 +166,13 @@
           "url": "https://chicago.gov/city/en/about/history.html"
         }
       ],
-      "artKey": "filled-park-edge"
+      "artKey": "filled-park-edge",
+      "coordinate": {
+        "latitude": 41.874621,
+        "longitude": -87.618723
+      },
+      "coordinateBasis": "local-park-path",
+      "coordinateSource": "content/chicago-basemap.json named park path centroid: GRANT (ULYSSES)"
     },
     {
       "id": "loop-public-art-open-air-museum",
@@ -157,7 +193,13 @@
           "url": "https://www.choosechicago.com/listings/public-art/"
         }
       ],
-      "artKey": "loop-art-cluster"
+      "artKey": "loop-art-cluster",
+      "coordinate": {
+        "latitude": 41.885737,
+        "longitude": -87.630888
+      },
+      "coordinateBasis": "transit-station-proxy",
+      "coordinateSource": "content/cta-network.json station point: Clark/Lake; nearby transit anchor, not the destination entrance"
     },
     {
       "id": "river-reversal-and-riverwalk",
@@ -174,7 +216,13 @@
           "url": "https://www.architecture.org/online-resources/stories-of-chicago/the-chicago-river-from-industry-to-recreation"
         }
       ],
-      "artKey": "river-reversal"
+      "artKey": "river-reversal",
+      "coordinate": {
+        "latitude": 41.888636,
+        "longitude": -87.620588
+      },
+      "coordinateBasis": "local-river-path",
+      "coordinateSource": "content/chicago-basemap.json named river path centroid: CHICAGO RIVER"
     },
     {
       "id": "beach-season-open",
@@ -191,7 +239,13 @@
           "url": "https://www.chicagoparkdistrict.com/facilities/beaches"
         }
       ],
-      "artKey": "beach-umbrellas"
+      "artKey": "beach-umbrellas",
+      "coordinate": {
+        "latitude": 41.755953,
+        "longitude": -87.549063
+      },
+      "coordinateBasis": "local-park-path",
+      "coordinateSource": "content/chicago-basemap.json named park path centroid: RAINBOW BEACH"
     },
     {
       "id": "summer-civic-festival-arc",
@@ -208,7 +262,13 @@
           "url": "https://chicago.gov/city/en/depts/dca/supp_info/dates.html"
         }
       ],
-      "artKey": "festival-stage"
+      "artKey": "festival-stage",
+      "coordinate": {
+        "latitude": 41.874621,
+        "longitude": -87.618723
+      },
+      "coordinateBasis": "local-park-path",
+      "coordinateSource": "content/chicago-basemap.json named park path centroid: GRANT (ULYSSES)"
     },
     {
       "id": "navy-pier-fireworks",
@@ -242,7 +302,13 @@
           "url": "https://www.choosechicago.com/articles/parks-outdoors/millennium-park-campus/"
         }
       ],
-      "artKey": "crown-water"
+      "artKey": "crown-water",
+      "coordinate": {
+        "latitude": 41.885737,
+        "longitude": -87.630888
+      },
+      "coordinateBasis": "transit-station-proxy",
+      "coordinateSource": "content/cta-network.json station point: Clark/Lake; nearby transit anchor, not the destination entrance"
     },
     {
       "id": "buckingham-fountain-gardens",
@@ -259,7 +325,13 @@
           "url": "https://www.chicagoparkdistrict.com/facilities/floral-gardens"
         }
       ],
-      "artKey": "fountain-garden"
+      "artKey": "fountain-garden",
+      "coordinate": {
+        "latitude": 41.874621,
+        "longitude": -87.618723
+      },
+      "coordinateBasis": "local-park-path",
+      "coordinateSource": "content/chicago-basemap.json named park path centroid: GRANT (ULYSSES)"
     },
     {
       "id": "chicago-music-lineage",
@@ -293,7 +365,13 @@
           "url": "https://www.choosechicago.com/blog/architecture-history/route-66-chicago-history/"
         }
       ],
-      "artKey": "route-66-sign"
+      "artKey": "route-66-sign",
+      "coordinate": {
+        "latitude": 41.879504,
+        "longitude": -87.626042
+      },
+      "coordinateBasis": "transit-station-proxy",
+      "coordinateSource": "content/cta-network.json station point: Adams/Wabash; nearby transit anchor, not the destination entrance"
     },
     {
       "id": "chinatown-square-zodiac-and-mural",
@@ -310,7 +388,13 @@
           "url": "https://www.choosechicago.com/travel-trade/chicago-group-itineraries/3-half-day-chicago-group-neighborhood-excursions/"
         }
       ],
-      "artKey": "zodiac-ring"
+      "artKey": "zodiac-ring",
+      "coordinate": {
+        "latitude": 41.853208,
+        "longitude": -87.630972
+      },
+      "coordinateBasis": "transit-station-proxy",
+      "coordinateSource": "content/cta-network.json station point: Cermak-Chinatown; nearby transit anchor, not the destination entrance"
     },
     {
       "id": "pilsen-art-and-food-corridor",
@@ -327,7 +411,13 @@
           "url": "https://cdn.choosechicago.com/uploads/2023/06/2022_CC_Neighborhood_Pilsen_Brochure_11x8_v4_PRINT.pdf"
         }
       ],
-      "artKey": "pilsen-corridor"
+      "artKey": "pilsen-corridor",
+      "coordinate": {
+        "latitude": 41.857912,
+        "longitude": -87.669141
+      },
+      "coordinateBasis": "transit-station-proxy",
+      "coordinateSource": "content/cta-network.json station point: 18th; nearby transit anchor, not the destination entrance"
     },
     {
       "id": "hyde-park-lakefront-and-museums",
@@ -344,7 +434,13 @@
           "url": "https://www.choosechicago.com/neighborhoods/hyde-park/"
         }
       ],
-      "artKey": "hyde-park-lakefront"
+      "artKey": "hyde-park-lakefront",
+      "coordinate": {
+        "latitude": 41.783202,
+        "longitude": -87.575929
+      },
+      "coordinateBasis": "local-park-path",
+      "coordinateSource": "content/chicago-basemap.json named park path centroid: JACKSON (ANDREW)"
     },
     {
       "id": "uptown-asia-on-argyle",
@@ -361,7 +457,13 @@
           "url": "https://www.choosechicago.com/blog/neighborhoods-blog/your-guide-to-asia-on-argyle-in-chicagos-uptown-neighborhood/"
         }
       ],
-      "artKey": "argyle-corridor"
+      "artKey": "argyle-corridor",
+      "coordinate": {
+        "latitude": 41.973322,
+        "longitude": -87.658533
+      },
+      "coordinateBasis": "transit-station-proxy",
+      "coordinateSource": "content/cta-network.json station point: Argyle; nearby transit anchor, not the destination entrance"
     },
     {
       "id": "riverwalk-bridge-district",
@@ -378,7 +480,13 @@
           "url": "https://www.architecture.org/online-resources/stories-of-chicago/the-chicago-river-from-industry-to-recreation"
         }
       ],
-      "artKey": "riverwalk-taxis"
+      "artKey": "riverwalk-taxis",
+      "coordinate": {
+        "latitude": 41.888636,
+        "longitude": -87.620588
+      },
+      "coordinateBasis": "local-river-path",
+      "coordinateSource": "content/chicago-basemap.json named river path centroid: CHICAGO RIVER"
     },
     {
       "id": "open-house-chicago-october",
@@ -429,7 +537,13 @@
           "url": "https://www.chicagoparkdistrict.com/parks-facilities/lincoln-park-montrose-beach-dunes-natural-area"
         }
       ],
-      "artKey": "fall-flock"
+      "artKey": "fall-flock",
+      "coordinate": {
+        "latitude": 41.960902,
+        "longitude": -87.742905
+      },
+      "coordinateBasis": "transit-station-proxy",
+      "coordinateSource": "content/cta-network.json station point: Montrose (Blue); nearby transit anchor, not the destination entrance"
     },
     {
       "id": "bronzeville-monument-corridor",
@@ -446,7 +560,13 @@
           "url": "https://www.choosechicago.com/neighborhoods/bronzeville/"
         }
       ],
-      "artKey": "king-drive-monuments"
+      "artKey": "king-drive-monuments",
+      "coordinate": {
+        "latitude": 41.7553,
+        "longitude": -87.654813
+      },
+      "coordinateBasis": "local-park-path",
+      "coordinateSource": "content/chicago-basemap.json named park path centroid: KING (MARTIN LUTHER, JR.)"
     },
     {
       "id": "humboldt-park-gateway-flags",
@@ -463,7 +583,13 @@
           "url": "https://www.choosechicago.com/neighborhoods/humboldt-park/"
         }
       ],
-      "artKey": "gateway-flags"
+      "artKey": "gateway-flags",
+      "coordinate": {
+        "latitude": 41.902908,
+        "longitude": -87.702405
+      },
+      "coordinateBasis": "local-park-path",
+      "coordinateSource": "content/chicago-basemap.json named park path centroid: HUMBOLDT (BARON VON)"
     },
     {
       "id": "hyde-park-robie-house",
@@ -480,7 +606,13 @@
           "url": "https://www.choosechicago.com/neighborhoods/hyde-park/"
         }
       ],
-      "artKey": "robie-house"
+      "artKey": "robie-house",
+      "coordinate": {
+        "latitude": 41.786993,
+        "longitude": -87.591057
+      },
+      "coordinateBasis": "local-park-path",
+      "coordinateSource": "content/chicago-basemap.json park area path centroid: MIDWAY PLAISANCE; area anchor, not Robie House entrance"
     },
     {
       "id": "uptown-entertainment-corridor",
@@ -497,7 +629,13 @@
           "url": "https://www.choosechicago.com/neighborhoods/uptown/"
         }
       ],
-      "artKey": "marquee-row"
+      "artKey": "marquee-row",
+      "coordinate": {
+        "latitude": 41.973322,
+        "longitude": -87.658533
+      },
+      "coordinateBasis": "transit-station-proxy",
+      "coordinateSource": "content/cta-network.json station point: Argyle; nearby transit anchor, not the destination entrance"
     },
     {
       "id": "chicago-bungalow-initiative",
@@ -531,7 +669,13 @@
           "url": "https://www.choosechicago.com/travel-trade/chicago-group-itineraries/3-half-day-chicago-group-neighborhood-excursions/"
         }
       ],
-      "artKey": "ping-tom-park"
+      "artKey": "ping-tom-park",
+      "coordinate": {
+        "latitude": 41.858165,
+        "longitude": -87.633731
+      },
+      "coordinateBasis": "local-park-path",
+      "coordinateSource": "content/chicago-basemap.json named park path centroid: TOM (PING) MEML."
     },
     {
       "id": "autumn-gardens-and-markets",
@@ -624,7 +768,13 @@
           "url": "https://www.christkindlmarket.com/history-tradition/"
         }
       ],
-      "artKey": "market-huts"
+      "artKey": "market-huts",
+      "coordinate": {
+        "latitude": 41.883219,
+        "longitude": -87.626187
+      },
+      "coordinateBasis": "transit-station-proxy",
+      "coordinateSource": "content/cta-network.json station point: Washington/Wabash; nearby transit anchor, not the destination entrance"
     },
     {
       "id": "zoolights-lincoln-park",
@@ -641,7 +791,13 @@
           "url": "https://www.lpzoo.org/event/zoolights/"
         }
       ],
-      "artKey": "zoolights"
+      "artKey": "zoolights",
+      "coordinate": {
+        "latitude": 41.948166,
+        "longitude": -87.639151
+      },
+      "coordinateBasis": "local-park-path",
+      "coordinateSource": "content/chicago-basemap.json named park path centroid: LINCOLN (ABRAHAM)"
     },
     {
       "id": "neighborhood-ice-rinks",
@@ -675,7 +831,13 @@
           "url": "https://www.chicagoparkdistrict.com/parks-facilities/maggie-daley-skating-ribbon"
         }
       ],
-      "artKey": "skating-ribbon"
+      "artKey": "skating-ribbon",
+      "coordinate": {
+        "latitude": 41.885737,
+        "longitude": -87.630888
+      },
+      "coordinateBasis": "transit-station-proxy",
+      "coordinateSource": "content/cta-network.json station point: Clark/Lake; nearby transit anchor, not the destination entrance"
     },
     {
       "id": "cultural-center-winter-warmth",
@@ -692,7 +854,13 @@
           "url": "https://chicago.gov/city/en/depts/dca/supp_info/chicago_culturalcenter.html"
         }
       ],
-      "artKey": "gallery-glow"
+      "artKey": "gallery-glow",
+      "coordinate": {
+        "latitude": 41.883219,
+        "longitude": -87.626187
+      },
+      "coordinateBasis": "transit-station-proxy",
+      "coordinateSource": "content/cta-network.json station point: Washington/Wabash; nearby transit anchor, not the destination entrance"
     },
     {
       "id": "chinatown-lunar-new-year-parade",
@@ -709,7 +877,13 @@
           "url": "https://www.choosechicago.com/neighborhoods/chinatown/"
         }
       ],
-      "artKey": "lunar-parade"
+      "artKey": "lunar-parade",
+      "coordinate": {
+        "latitude": 41.853208,
+        "longitude": -87.630972
+      },
+      "coordinateBasis": "transit-station-proxy",
+      "coordinateSource": "content/cta-network.json station point: Cermak-Chinatown; nearby transit anchor, not the destination entrance"
     },
     {
       "id": "city-flag-and-municipal-device",
@@ -747,7 +921,13 @@
           "url": "https://www.choosechicago.com/articles/parks-outdoors/millennium-park-campus/"
         }
       ],
-      "artKey": "park-snow"
+      "artKey": "park-snow",
+      "coordinate": {
+        "latitude": 41.885737,
+        "longitude": -87.630888
+      },
+      "coordinateBasis": "transit-station-proxy",
+      "coordinateSource": "content/cta-network.json station point: Clark/Lake; nearby transit anchor, not the destination entrance"
     },
     {
       "id": "loop-public-art-winter-light",
@@ -764,7 +944,13 @@
           "url": "https://www.choosechicago.com/articles/museums-art/public-art-in-the-chicago-loop/"
         }
       ],
-      "artKey": "winter-art-path"
+      "artKey": "winter-art-path",
+      "coordinate": {
+        "latitude": 41.883219,
+        "longitude": -87.626187
+      },
+      "coordinateBasis": "transit-station-proxy",
+      "coordinateSource": "content/cta-network.json station point: Washington/Wabash; nearby transit anchor, not the destination entrance"
     },
     {
       "id": "dusable-river-mouth-history",
@@ -781,7 +967,13 @@
           "url": "https://chicago.gov/city/en/about/history.html"
         }
       ],
-      "artKey": "river-mouth-history"
+      "artKey": "river-mouth-history",
+      "coordinate": {
+        "latitude": 41.888636,
+        "longitude": -87.620588
+      },
+      "coordinateBasis": "local-river-path",
+      "coordinateSource": "content/chicago-basemap.json named river path centroid: CHICAGO RIVER"
     }
   ]
 }
