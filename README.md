@@ -145,12 +145,14 @@ use architectural references. [OpenStreetMap attribution](https://www.openstreet
 · [Skydeck architecture guide](https://theskydeck.com/wp-content/uploads/2020/03/The-Hows-Whats-and-Wows-of-Willis-Tower-A-Guide-For-Teachers.pdf)
 · [Bertrand Goldberg's Marina City archive](https://bertrandgoldberg.org/projects/marina-city/)
 
-Explore also includes a two-area 3D pilot west and south of downtown. West Loop
-and Near South Side load separately as you pan toward them. The guided ride
-uses the downtown mesh. The pilot uses simplified OpenStreetMap streets and
-building footprints, estimated building heights, and the same level land and
-water datum. Elevation rasters and raw source features are excluded. The two
-preset B inputs come from the 2026-11-30 Illinois OpenStreetMap snapshot.
+Explore covers Chicago out to O’Hare and the Far South Side in the same WebGL
+scene. One overview mesh shows terrain, water, parks, and major streets.
+Neighborhood streets and buildings load near the camera. Downtown, West Loop,
+and Near South Side retain their existing higher-detail meshes.
+[City mesh data and rebuild instructions](docs/atlas-city-mesh.md)
+
+Rebuild the two original detail meshes from the 2026-11-30 Illinois
+OpenStreetMap snapshot using the inputs below.
 
 | Pilot area | Source archive | Packed size | Triangles |
 | --- | --- | ---: | ---: |
@@ -162,8 +164,7 @@ Rebuild the pilot with
 Pass `--check` to compare a fresh export with the checked-in assets. The
 importer places both source grids in the downtown frame, clips surface
 triangles to adjoining bounds, and reserves downtown building IDs before
-selecting new footprints. The two pilot tiles cover only their published
-rectangles. Street density and available building detail vary between areas.
+selecting new footprints. Street density and available building detail vary between areas.
 [OpenStreetMap attribution and ODbL terms](https://www.openstreetmap.org/copyright)
 
 The inline scene uses Chicago time for the sun and moon, seasonal foliage
@@ -233,13 +234,13 @@ site.
 
 ## Atlas and CTA data
 
-The Atlas opens on the 3D Chicago riverfront. Explore the downtown pilot or
-start the portfolio ride, which follows the Blue and Red lines to the terminal.
+The Atlas opens on the 3D Chicago riverfront. Explore the city or start the
+portfolio ride, which follows the Blue and Red lines to the terminal.
 The terminal can show live CTA arrivals. Skip the ride and Finish the ride
 bring visitors to the Atlas footer. Older `#map` links open the riverfront.
 
-The separate citywide map is retired. Its CTA network data, Chicago reference
-layers, and generation tools are kept for future work. See
+The citywide mesh uses the Chicago reference layers bundled with the Atlas.
+The repository also retains the CTA network data and its generation tools. See
 `scripts/playwright/README.md` for the nine-viewport browser checks and local
 CTA arrival fixtures.
 
