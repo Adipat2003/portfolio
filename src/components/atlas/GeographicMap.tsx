@@ -3,21 +3,52 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Map as NativeMap, GeoJSONSource, MapMouseEvent } from "maplibre-gl";
+import type { StyleSpecification } from "maplibre-gl";
 import type { FeatureCollection, Point as GeoPoint } from "geojson";
 import type { Point, RailNetwork } from "@/content/cta-geometry";
-import { boundsFromBox, buildingLayer, coordinateFromPoint, isRecoverableMapError, mapStyleURL, modeCamera, networkGeoJSON, normalizeStyleResources, placeSource, type MapBox, type MapMode } from "@/content/geographic-map";
+import { applySeasonToStyle, atlasCameraEnvelope, boundsFromBox, buildingLayer, coordinateFromPoint, isRecoverableMapError, lightSpecification, mapStyleURL, modeCamera, networkGeoJSON, normalizeStyleResources, placeSource, seasonPaintTarget, skySpecification, type MapBox, type MapMode } from "@/content/geographic-map";
 import { drawTrainSprite, spriteBearing, spriteImageName, spriteImageSize, spriteTint, TRAIN_SPRITE_PIXEL_RATIO } from "@/content/train-sprite";
 
 export type GeographicMapHandle = { fit: (box: MapBox, animate: boolean) => void; zoom: (delta: number) => void; north: () => void };
+type SeasonalPaint = {
+	background?: string;
+	sky?: string;
+	fog?: string;
+	land?: string;
+	water?: string;
+	park?: string;
+	road?: string;
+	rail?: string;
+	buildingFill?: string;
+	buildingOpacity?: number;
+	lightColor?: string;
+	lightPosition?: [number, number, number];
+};
 type Location = { id: string; point: Point; name?: string; route?: string; heading?: number };
 type Props = {
 	active: boolean; network: RailNetwork; colors: Record<string, string>; box: MapBox; route: string;
 	selected: string; places: Location[]; trains: Location[]; mode: MapMode;
+	theme?: SeasonalPaint;
 	onState: (state: string) => void; onStation: (id: string) => void; onPlace: (id: string) => void;
 	onGesture: () => void;
 };
 
 const emptyPoints: FeatureCollection<GeoPoint> = { type: "FeatureCollection", features: [] };
+
+/** The existing dark art direction stays the default until the seasonal theme workstream lands. */
+const fallbackSeason: SeasonalPaint = {
+	background: "#111e25",
+	sky: "#26394b",
+	fog: "#111e25",
+	water: "#1d3b4b",
+	park: "#1f3327",
+	road: "#25333c",
+	rail: "#39566b",
+	buildingFill: "#59788a",
+	buildingOpacity: .72,
+	lightColor: "#dfefff",
+	lightPosition: [1.4, 150, 48],
+};
 
 function cameraPadding(host: HTMLDivElement | null) {
 	const padding = { top: 36, bottom: 36, left: 36, right: 36 };
@@ -27,6 +58,42 @@ function cameraPadding(host: HTMLDivElement | null) {
 	if (window.matchMedia("(max-width:760px)").matches) padding.bottom = Math.min(pane.height - 90, Math.max(36, pane.bottom - sheet.top + 24));
 	else padding.right = Math.min(pane.width - 160, Math.max(36, pane.right - sheet.left + 24));
 	return padding;
+}
+
+/** Applies seasonal paint without a style swap so the tile cache and camera survive the change. */
+let warmedVectorMap: Promise<{ lib: typeof import("maplibre-gl"); style: StyleSpecification }> | null = null;
+
+/** Warms the module and normalized style only. Tile requests stay with the map engine. */
+export async function prewarmVectorMap(): Promise<{ lib: typeof import("maplibre-gl"); style: StyleSpecification } | null> {
+  if (typeof window === "undefined") return null;
+  warmedVectorMap ??= (async () => {
+    const lib = await import("maplibre-gl");
+    const response = await fetch(mapStyleURL(process.env.NEXT_PUBLIC_MAP_STYLE_URL));
+    if (!response.ok) throw new Error("Vector style unavailable");
+    const style = normalizeStyleResources(await response.json(), response.url);
+    return { lib, style };
+  })();
+  warmedVectorMap.catch(() => { if (warmedVectorMap) warmedVectorMap = null; });
+  return warmedVectorMap;
+}
+
+function applySeasonPaints(engine: NativeMap, theme?: SeasonalPaint) {
+	if (!theme) return;
+	const style = engine.getStyle();
+	for (const layer of style.layers ?? []) {
+		if (!layer.paint) continue;
+		const target = seasonPaintTarget(layer, theme);
+		if (target) engine.setPaintProperty(layer.id, target.property, target.color);
+	}
+	const buildings = engine.getLayer("atlas-buildings");
+	if (buildings) {
+		if (theme.buildingFill) engine.setPaintProperty("atlas-buildings", "fill-extrusion-color", theme.buildingFill);
+		if (theme.buildingOpacity !== undefined) engine.setPaintProperty("atlas-buildings", "fill-extrusion-opacity", theme.buildingOpacity);
+	}
+	const sky = skySpecification(theme);
+	if (sky) engine.setSky(sky);
+	const light = lightSpecification(theme);
+	if (light) engine.setLight(light);
 }
 
 /** All points and lines are engine-projected geographic layers, including under pitch. */
@@ -84,23 +151,24 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 		}
 		setState("loading"); setResourceError(false); latest.current.onState("loading");
 		delete host.current.dataset.error;
+		delete host.current.dataset.tilesReady;
 		watchdog = window.setTimeout(fail, 20_000);
 		(async () => {
 			try {
-				const lib = await import("maplibre-gl");
-				// MapLibre 6 ships its module worker separately. Bundle it on our own origin.
-				lib.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
+				const warm = await prewarmVectorMap();
+				if (!warm) throw new Error("Vector style unavailable");
 				if (disposed || failed) return;
-				const response = await fetch(mapStyleURL(process.env.NEXT_PUBLIC_MAP_STYLE_URL), { signal: controller.signal });
-				if (!response.ok) throw new Error("Vector style unavailable");
-				const style = normalizeStyleResources(await response.json(), response.url);
+						const lib = warm.lib;
+						// Keep the worker setup out of the pure content module so Node checks can load it.
+						if (lib?.setWorkerUrl) lib.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
+				const style = applySeasonToStyle(warm.style, latest.current.theme ?? fallbackSeason);
 				if (disposed || failed) return;
 				// Replace provider extrusions to honor hide_3d and keep absent render_height at zero.
 				style.layers = style.layers.filter((layer: { type: string }) => layer.type !== "fill-extrusion");
 				engine = new lib.Map({
 					container: host.current!, style, attributionControl: false, maxZoom: 20, minZoom: 8,
-					bounds: boundsFromBox(latest.current.box, latest.current.network.projection), fitBoundsOptions: { padding: 36 },
-					pitch: 0, bearing: 0, maxPitch: 65, renderWorldCopies: false,
+					bounds: boundsFromBox(atlasCameraEnvelope(latest.current.box), latest.current.network.projection), fitBoundsOptions: { padding: 36 },
+					pitch: 0, bearing: 0, maxPitch: 65, renderWorldCopies: true, maxTileCacheZoomLevels: 8,
 					// Wheel needs a modifier, touch pan needs two fingers: page scroll remains available.
 					cooperativeGestures: true, canvasContextAttributes: { antialias: true },
 				});
@@ -118,12 +186,17 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 				observer = new ResizeObserver(() => { if (!disposed && !failed) engine?.resize(); });
 				observer.observe(host.current!);
 				engine.on("movestart", (event) => { if (event.originalEvent) latest.current.onGesture(); });
+				const reveal = () => {
+					if (disposed || failed || !engine || !engine.isStyleLoaded() || !engine.areTilesLoaded()) return;
+					if (host.current) host.current.dataset.tilesReady = "true";
+					window.clearTimeout(watchdog); setState("ready"); latest.current.onState("ready");
+				};
 				engine.on("load", () => {
 					if (disposed || failed || !engine) return;
 					try {
 					const data = networkGeoJSON(latest.current.network, latest.current.colors);
 					const style = engine.getStyle();
-					const buildings = buildingLayer(style);
+						const buildings = buildingLayer(style, latest.current.theme ?? fallbackSeason);
 					// Keep extrusions below provider labels, but CTA markers and trains above them.
 					if (buildings) engine.addLayer(buildings, style.layers.find((layer) => layer.type === "symbol")?.id);
 					engine.addSource("atlas-routes", { type: "geojson", data: data.routes });
@@ -168,12 +241,14 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 						host.current.dataset.pitch = engine.getPitch().toFixed(2);
 						host.current.dataset.bearing = engine.getBearing().toFixed(2);
 						host.current.dataset.zoom = engine.getZoom().toFixed(3);
+							reveal();
 						const station = latest.current.network.stations.find((entry) => entry.id === latest.current.selected);
 						if (!station) { setLabel((before) => before === null ? before : null); return; }
 						const point = engine.project(coordinateFromPoint(station.point, latest.current.network.projection));
 						setLabel((before) => before?.x === point.x && before?.y === point.y && before.name === station.name ? before : { x: point.x, y: point.y, name: station.name });
 					});
 					engine.on("idle", () => {
+							reveal();
 						if (host.current && engine && !failed) {
 							host.current.dataset.renderedRoutes = String(engine.queryRenderedFeatures({ layers: ["atlas-route"] }).length);
 							host.current.dataset.renderedBuildings = String(engine.getLayer("atlas-buildings") ? engine.queryRenderedFeatures({ layers: ["atlas-buildings"] }).length : 0);
@@ -183,7 +258,7 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 					engine.fitBounds(boundsFromBox(latest.current.box, latest.current.network.projection), {
 						padding: cameraPadding(host.current), duration: 0, maxZoom: 18, pitch: latest.current.mode === "3d" ? 55 : 0,
 					});
-					window.clearTimeout(watchdog); setState("ready"); latest.current.onState("ready");
+						reveal();
 					} catch (error) { fail(error); }
 				});
 			} catch (error) { fail(error); }
@@ -216,7 +291,12 @@ const GeographicMap = forwardRef<GeographicMapHandle, Props>(function Geographic
 		if (engine.getLayer("atlas-buildings")) engine.setLayoutProperty("atlas-buildings", "visibility", props.mode === "3d" ? "visible" : "none");
 	}, [ready, props.mode]);
 
-	return <><div className="geographic-map" ref={host} data-state={state} data-mode={ready ? props.mode : "2d"}>
+	useEffect(() => {
+		const engine = map.current; if (!ready || !engine) return;
+		applySeasonPaints(engine, props.theme ?? fallbackSeason);
+	}, [ready, props.theme]);
+
+	return <><div className="geographic-map" ref={host} data-state={state} data-mode={ready ? props.mode : "2d"} style={{ background: (props.theme ?? fallbackSeason).background }}>
 		{ready && label ? <span className="geographic-selected-label" style={{ left: label.x, top: label.y }}>{label.name.replace(/ \(.*\)$/, "")}</span> : null}
 	</div>{state === "unavailable" || resourceError ? <button type="button" className="rail-map-alert" style={{ top: "auto", bottom: 82 }} onClick={() => setAttempt((before) => before + 1)}>{ready ? "Some map details failed to load. Retry map details" : "Retry vector map"}</button> : null}</>;
 });

@@ -121,11 +121,30 @@ export const seasonPaletteSchema = z.object({
   lights: z.string(),
 });
 
+const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, "must be a six-digit hex color");
+
+export const mapThemeSchema = z.object({
+  background: color,
+  sky: color,
+  fog: color,
+  land: color,
+  water: color,
+  park: color,
+  road: color,
+  rail: color,
+  buildingFill: color,
+  buildingOpacity: z.number().gt(0).lte(1),
+  lightColor: color,
+  /** MapLibre light radial coordinate, azimuth, and polar angle. */
+  lightPosition: z.tuple([z.number(), z.number(), z.number()]),
+});
+
 export const seasonsSchema = z.object({
   note: z.string(),
   timezone: z.string(),
   boundaries: z.array(seasonBoundarySchema).min(1),
   palettes: z.record(seasonName, seasonPaletteSchema),
+  map_themes: z.record(seasonName, mapThemeSchema),
 });
 
 export const mosaicSchema = z.object({
@@ -224,6 +243,7 @@ export type Site = z.infer<typeof siteSchema>;
 export type LineName = z.infer<typeof lineName>;
 export type SeasonName = z.infer<typeof seasonName>;
 export type SeasonPalette = z.infer<typeof seasonPaletteSchema>;
+export type MapTheme = z.infer<typeof mapThemeSchema>;
 export type Seasons = z.infer<typeof seasonsSchema>;
 export type Mosaic = z.infer<typeof mosaicSchema>;
 export type BiteVisit = z.infer<typeof biteVisitSchema>;

@@ -1,10 +1,89 @@
 import type { RailNetwork, Point } from "./cta-geometry";
 import type { FeatureCollection, LineString, Point as GeoPoint } from "geojson";
-import type { FillExtrusionLayerSpecification, GeoJSONSourceSpecification, StyleSpecification } from "maplibre-gl";
+import type { AllPaintProperties, FillExtrusionLayerSpecification, GeoJSONSourceSpecification, StyleSpecification } from "maplibre-gl";
 
 export type MapBox = [number, number, number, number];
 export type MapMode = "2d" | "3d";
 export const DEFAULT_MAP_STYLE = "https://tiles.openfreemap.org/styles/dark";
+
+type SeasonPaint = {
+  background?: string;
+  sky?: string;
+  fog?: string;
+  land?: string;
+  water?: string;
+  park?: string;
+  road?: string;
+  rail?: string;
+  buildingFill?: string;
+  buildingOpacity?: number;
+  lightColor?: string;
+  lightPosition?: [number, number, number];
+};
+
+type MutablePaint = Record<string, unknown>;
+
+/** The current Chicago fit is tight to the rail network, so the camera envelope is deliberately wider. */
+export function atlasCameraEnvelope([x, y, width, height]: MapBox): MapBox {
+  const marginX = Math.round(width * .6);
+  const marginY = Math.round(height * .6);
+  return [x - marginX, y - marginY, width + marginX * 2, height + marginY * 2];
+}
+
+function filterText(layer: { filter?: unknown }): string {
+  return layer.filter === undefined || layer.filter === null ? "" : JSON.stringify(layer.filter);
+}
+
+/** Provider layer identities are not guaranteed, so matching keys on stable source-layer names. */
+export function seasonPaintTarget(layer: { type?: string; "source-layer"?: string; filter?: unknown }, theme: SeasonPaint): { property: keyof AllPaintProperties; color: string } | null {
+  const type = layer.type ?? "";
+  const sourceLayer = layer["source-layer"] ?? "";
+	if (type === "background" && theme.background) return { property: "background-color" as keyof AllPaintProperties, color: theme.background };
+  const property = type === "fill" ? "fill-color" : type === "line" ? "line-color" : null;
+	if (!property || !sourceLayer) return null;
+  const rail = filterText(layer).includes("rail");
+  if (sourceLayer === "water" || sourceLayer === "waterway") return theme.water ? { property, color: theme.water } : null;
+  if ((sourceLayer === "park" || sourceLayer === "landcover" || sourceLayer === "landuse") && /park|wood|grass|cemetery|garden/i.test(filterText(layer)) && theme.park) return { property, color: theme.park };
+  if (sourceLayer === "transportation" && type === "line") return rail && theme.rail ? { property, color: theme.rail } : theme.road ? { property, color: theme.road } : null;
+  return null;
+}
+
+export function skySpecification(theme: SeasonPaint) {
+  if (!theme.sky && !theme.fog) return undefined;
+  return {
+    "sky-color": theme.sky ?? theme.fog,
+    "horizon-color": theme.sky ?? theme.fog,
+    "fog-color": theme.fog ?? theme.sky,
+    "sky-horizon-blend": .34,
+    "horizon-fog-blend": .28,
+    "fog-ground-blend": .42,
+  };
+}
+
+export function lightSpecification(theme: SeasonPaint) {
+  if (!theme.lightColor && !theme.lightPosition) return undefined;
+  return {
+    "color": theme.lightColor,
+    "intensity": .42,
+    "anchor": "viewport" as const,
+    "position": theme.lightPosition ?? [1.4, 150, 48],
+  };
+}
+
+/** Applies seasonal paint before the map is constructed so the first tile render already matches the theme. */
+export function applySeasonToStyle(style: StyleSpecification, theme: SeasonPaint): StyleSpecification {
+  const themed = structuredClone(style);
+  for (const layer of themed.layers ?? []) {
+    const target = seasonPaintTarget(layer, theme);
+    if (!target || !layer.paint) continue;
+    (layer.paint as MutablePaint)[target.property] = target.color;
+  }
+  const sky = skySpecification(theme);
+  if (sky) themed.sky = sky;
+  const light = lightSpecification(theme);
+  if (light) themed.light = light;
+  return themed;
+}
 
 /** Invert the local CTA equirectangular data, then let the engine project Mercator. */
 export function coordinateFromPoint(point: number[], projection: RailNetwork["projection"]): Point {
@@ -79,7 +158,7 @@ export function normalizeStyleResources(input: StyleSpecification, responseURL: 
 
 /** OpenMapTiles derives render_height from height, levels * 3.66, or a 5 m default, rounded up.
  * A positive value is not proof of a surveyed height. Absent values stay at zero. */
-export function buildingLayer(style: StyleSpecification): FillExtrusionLayerSpecification | null {
+export function buildingLayer(style: StyleSpecification, theme?: SeasonPaint): FillExtrusionLayerSpecification | null {
 	const footprint = style.layers.find((layer) => "source-layer" in layer && layer["source-layer"] === "building" && "source" in layer && style.sources[layer.source]?.type === "vector");
 	if (!footprint || !("source" in footprint)) return null;
 	return {
@@ -87,7 +166,7 @@ export function buildingLayer(style: StyleSpecification): FillExtrusionLayerSpec
 		filter: ["all", ["!=", ["to-string", ["get", "hide_3d"]], "true"], ["has", "render_height"], [">", ["to-number", ["get", "render_height"], 0], 0]],
 		layout: { visibility: "none" },
 		paint: {
-			"fill-extrusion-color": "#59788a", "fill-extrusion-opacity": .72,
+			"fill-extrusion-color": theme?.buildingFill ?? "#59788a", "fill-extrusion-opacity": theme?.buildingOpacity ?? .72,
 			"fill-extrusion-height": ["max", 0, ["to-number", ["get", "render_height"], 0]],
 			"fill-extrusion-base": ["max", 0, ["to-number", ["get", "render_min_height"], 0]],
 		},

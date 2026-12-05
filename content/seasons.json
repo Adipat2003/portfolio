@@ -2,35 +2,137 @@
   "note": "Seasonal theme definition. Both renderers (scripts/build.py and the Next components) read this file, take Chicago's local date, and emit data-season on the document root. Boundaries are the astronomical equinox and solstice dates, fixed to the day; they drift by at most a day year to year, which is well below the difference anyone would notice on a site. Palettes override the base tokens only. Art and structure never change with the season.",
   "timezone": "America/Chicago",
   "boundaries": [
-    { "name": "winter", "start": "12-21" },
-    { "name": "spring", "start": "03-20" },
-    { "name": "summer", "start": "06-21" },
-    { "name": "fall", "start": "09-22" }
+    {
+      "name": "winter",
+      "start": "12-21"
+    },
+    {
+      "name": "spring",
+      "start": "03-20"
+    },
+    {
+      "name": "summer",
+      "start": "06-21"
+    },
+    {
+      "name": "fall",
+      "start": "09-22"
+    }
   ],
   "palettes": {
     "winter": {
       "accent": "#2f5d73",
       "accent_soft": "#dce8ee",
-      "sky": ["#0a0f18", "#101826", "#18202f"],
+      "sky": [
+        "#0a0f18",
+        "#101826",
+        "#18202f"
+      ],
       "lights": "#cfe0ee"
     },
     "spring": {
       "accent": "#3f6b4f",
       "accent_soft": "#e2ecdf",
-      "sky": ["#0a1210", "#10201a", "#16281f"],
+      "sky": [
+        "#0a1210",
+        "#10201a",
+        "#16281f"
+      ],
       "lights": "#cfe8c0"
     },
     "summer": {
       "accent": "#c07b16",
       "accent_soft": "#f6e6c8",
-      "sky": ["#0c0e1c", "#141830", "#1d2440"],
+      "sky": [
+        "#0c0e1c",
+        "#141830",
+        "#1d2440"
+      ],
       "lights": "#ffd98a"
     },
     "fall": {
       "accent": "#b3541e",
       "accent_soft": "#f3e3d5",
-      "sky": ["#14100c", "#1e1810", "#2b2114"],
+      "sky": [
+        "#14100c",
+        "#1e1810",
+        "#2b2114"
+      ],
       "lights": "#e8b04b"
+    }
+  },
+  "map_themes": {
+    "spring": {
+      "background": "#dbe9ea",
+      "sky": "#a9d3d8",
+      "fog": "#e6eef0",
+      "land": "#d6cdbb",
+      "water": "#3f9f9f",
+      "park": "#87b878",
+      "road": "#f2efe6",
+      "rail": "#31465c",
+      "buildingFill": "#c8b69b",
+      "buildingOpacity": 0.86,
+      "lightColor": "#fff8e8",
+      "lightPosition": [
+        1.15,
+        220,
+        35
+      ]
+    },
+    "summer": {
+      "background": "#a8d8ee",
+      "sky": "#79c4e4",
+      "fog": "#e2f1f7",
+      "land": "#cbbfa4",
+      "water": "#1b8bb8",
+      "park": "#5aa75c",
+      "road": "#f1e8d6",
+      "rail": "#23394b",
+      "buildingFill": "#d3bb99",
+      "buildingOpacity": 0.8,
+      "lightColor": "#fff4dc",
+      "lightPosition": [
+        1.15,
+        205,
+        38
+      ]
+    },
+    "fall": {
+      "background": "#4a3428",
+      "sky": "#e7b877",
+      "fog": "#f2d3ad",
+      "land": "#a88763",
+      "water": "#6d8a91",
+      "park": "#a36740",
+      "road": "#e5d3bb",
+      "rail": "#33261f",
+      "buildingFill": "#b18d6a",
+      "buildingOpacity": 0.82,
+      "lightColor": "#ffd8a1",
+      "lightPosition": [
+        1.15,
+        225,
+        26
+      ]
+    },
+    "winter": {
+      "background": "#dbe7ee",
+      "sky": "#b7cede",
+      "fog": "#edf4f8",
+      "land": "#e8eef2",
+      "water": "#6d97ac",
+      "park": "#b7c9c4",
+      "road": "#f7fafc",
+      "rail": "#22323f",
+      "buildingFill": "#c8d6de",
+      "buildingOpacity": 0.8,
+      "lightColor": "#ffffff",
+      "lightPosition": [
+        1.15,
+        200,
+        42
+      ]
     }
   }
 }

@@ -26,9 +26,13 @@ async function setup(viewport = { width: 1440, height: 900 }, mode = "fixture") 
  page.on("console", (message) => { if (message.type() === "error") console.error(message.text().slice(0, 500)); });
  let styleRequests = 0, tileRequests = 0, failedTiles = 0, failTiles = false, release;
  const gate = new Promise((resolve) => { release = resolve; });
- await page.route("https://tiles.openfreemap.org/**", (route) => {
+ let releaseStyle;
+ const styleGate = new Promise((resolve) => { releaseStyle = resolve; });
+ await page.route("https://tiles.openfreemap.org/**", async (route) => {
   styleRequests++;
-  return mode === "unavailable" ? route.abort() : route.fulfill({ contentType: "application/json", body: JSON.stringify(style) });
+  if (mode === "unavailable") return route.abort();
+  if (mode === "delayed-style") await styleGate;
+  return route.fulfill({ contentType: "application/json", body: JSON.stringify(style) });
  });
  await page.route("https://fixture.invalid/tiles/**", async (route) => {
   tileRequests++;
@@ -41,7 +45,7 @@ async function setup(viewport = { width: 1440, height: 900 }, mode = "fixture") 
  await page.route("https://tile.openstreetmap.org/**", (route) => route.abort());
  await page.route("**/positions", (route) => route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ available: true, trains: [], as_of: new Date().toISOString() }) }));
  await page.route("**/transit?*", (route) => route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ available: true, arrivals: [], as_of: new Date().toISOString() }) }));
- return { page, requests: () => styleRequests, tiles: () => tileRequests, failedTiles: () => failedTiles, release, fail: () => { failTiles = true; } };
+ return { page, requests: () => styleRequests, tiles: () => tileRequests, failedTiles: () => failedTiles, release, releaseStyle, fail: () => { failTiles = true; } };
 }
 async function capture(page, name) {
  if (!screenshots) return;
@@ -54,6 +58,7 @@ async function ready(page) {
   throw error;
  });
  await page.waitForFunction(() => Number(document.querySelector(".geographic-map")?.dataset.renderedRoutes) > 0);
+ await page.waitForFunction(() => document.querySelector(".geographic-map")?.dataset.tilesReady === "true", { timeout: 25_000 });
 }
 try {
  const live = await setup(), { page } = live;
@@ -132,12 +137,26 @@ try {
  await delayed.page.locator(".maplibregl-canvas").waitFor({ state: "attached" });
  await delayed.page.getByRole("button", { name: "Loop", exact: true }).click();
  await delayed.page.waitForTimeout(400);
+assert.equal(await delayed.page.locator(".rail-map-svg").isVisible(), true, "local fallback stays visible while initial tiles are gated");
+assert.equal(await delayed.page.locator(".geographic-map").getAttribute("data-state"), "loading", "vector map does not claim ready while tiles are gated");
+assert.notEqual(await delayed.page.locator(".geographic-map").getAttribute("data-tiles-ready"), "true", "tile readiness stays false while the tile gate is closed");
  delayed.release();
  await ready(delayed.page);
  assert.ok(Number(await delayed.page.locator(".geographic-map").getAttribute("data-zoom")) > 12, "latest camera survives delayed initial tiles");
+assert.equal(await delayed.page.locator(".rail-map-svg").isVisible(), false, "local fallback hides only after style and tiles are ready");
  await delayed.page.close();
  results.push("camera selection during delayed initialization");
  const broken = await setup({ width: 390, height: 844 }, "unavailable");
+const delayedStyle = await setup({ width: 390, height: 844 }, "delayed-style");
+await delayedStyle.page.goto(`${base}#map`);
+await delayedStyle.page.waitForTimeout(500);
+assert.equal(await delayedStyle.page.locator(".rail-map-pane").getAttribute("data-renderer"), "local", "slow style keeps the local reference renderer");
+assert.equal(await delayedStyle.page.locator(".rail-map-svg").isVisible(), true, "slow style keeps the local reference map visible");
+delayedStyle.releaseStyle();
+await ready(delayedStyle.page);
+assert.equal(await delayedStyle.page.locator(".maplibregl-canvas").count(), 1, "vector canvas appears after the delayed style is released");
+await delayedStyle.page.close();
+results.push("slow style keeps the local fallback until vector tiles are ready");
  await broken.page.goto(`${base}#map`);
  await broken.page.getByText("Vector map unavailable. Local flat reference map shown.").waitFor();
  assert.equal(await broken.page.locator(".geographic-map").getAttribute("data-state"), "unavailable");

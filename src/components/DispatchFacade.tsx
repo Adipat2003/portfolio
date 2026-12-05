@@ -6,6 +6,7 @@ import ChicagoSpots from "./chicago/ChicagoSpots";
 import RotatingEvents from "./chicago/RotatingEvents";
 import LandmarksList from "./chicago/LandmarksList";
 import BiteRadar from "./chicago/BiteRadar";
+import ChicagoFieldGuide from "./chicago/ChicagoFieldGuide";
 
 export default function DispatchFacade() {
   return (
@@ -79,6 +80,8 @@ export default function DispatchFacade() {
       <RotatingEvents />
 
       <LandmarksList id="f1-landmarks" />
+
+      <ChicagoFieldGuide id="f1-chicago-field-guide" />
 
       <AskBox
         examples={site.ask_examples}

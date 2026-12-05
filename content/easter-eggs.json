@@ -1,0 +1,787 @@
+{
+  "note": "Static seasonal Chicago field guide. One source of truth for the Dispatch guide and future Atlas detail cards.",
+  "public_safe_reviewed": true,
+  "records": [
+    {
+      "id": "jackson-park-cherry-blossoms",
+      "season": "spring",
+      "title": "Jackson Park cherry blossoms",
+      "teaser": "Pink and white hanami color near the lake",
+      "detail": "About 200 pink and white cherry trees surround the Columbian Basin in Jackson Park and typically bloom each spring. The Japanese word hanami means flower viewing, and the bloom sequence is staggered over roughly two weeks as weather allows.",
+      "category": "Nature",
+      "neighborhood": "Hyde Park",
+      "touchNote": "Open the spring map near Jackson Park for the pale blossom canopy along the park edge.",
+      "sources": [
+        {
+          "title": "Jackson Park cherry blossoms",
+          "url": "https://www.chicagoparkdistrict.com/cherry-blossoms"
+        }
+      ],
+      "artKey": "cherry-canopy"
+    },
+    {
+      "id": "chicago-river-dye-window",
+      "season": "spring",
+      "title": "The March green river window",
+      "teaser": "A dated seasonal scene, not a year-round claim",
+      "detail": "Chicago's St. Patrick's season includes the tradition of dyeing a section of the river green. This site uses a decorative March window and labels it as seasonal art rather than a live schedule or a permanent water color.",
+      "category": "Tradition",
+      "neighborhood": "Loop",
+      "touchNote": "Choose the main river section in spring to read the dye window and see the distinct March treatment.",
+      "sources": [
+        {
+          "title": "St. Patrick's Day in Chicago",
+          "url": "https://www.choosechicago.com/articles/holidays/st-patricks-day-chicago/"
+        }
+      ],
+      "artKey": "green-river-ribbon"
+    },
+    {
+      "id": "montrose-spring-migration",
+      "season": "spring",
+      "title": "Montrose spring migration",
+      "teaser": "A lakefront bird stop with a stewardship story",
+      "detail": "The Montrose Beach Dunes and adjacent Montrose Point Bird Sanctuary have recorded more than 300 bird species. The Park District notes that the natural area attracts migratory birds during spring and fall.",
+      "category": "Nature",
+      "neighborhood": "Uptown",
+      "touchNote": "Zoom into Montrose Point to find the spring flock markers above the dune line.",
+      "sources": [
+        {
+          "title": "Montrose Beach Dunes Natural Area",
+          "url": "https://www.chicagoparkdistrict.com/parks-facilities/lincoln-park-montrose-beach-dunes-natural-area"
+        }
+      ],
+      "artKey": "flock-path"
+    },
+    {
+      "id": "park-district-floral-gardens",
+      "season": "spring",
+      "title": "Park gardens come back into color",
+      "teaser": "Nearly 25 acres of civic flower beds",
+      "detail": "The Chicago Park District reports close to 25 acres of gardens across its parks, with colorful flower displays through spring, summer, and early fall.",
+      "category": "Parks",
+      "neighborhood": "Citywide",
+      "touchNote": "Open the garden markers on the spring map to see new bulbs and rain-wet gravel beds.",
+      "sources": [
+        {
+          "title": "Chicago Park District floral gardens",
+          "url": "https://www.chicagoparkdistrict.com/facilities/floral-gardens"
+        }
+      ],
+      "artKey": "bulb-bed"
+    },
+    {
+      "id": "bascule-bridge-spring-lift",
+      "season": "spring",
+      "title": "The Chicago bascule bridge idea",
+      "teaser": "A bridge type the city helped perfect",
+      "detail": "The Chicago Architecture Center explains that the first trunnion bascule bridge in the United States opened in 1902 over the north branch of the Chicago River at Cortland Street.",
+      "category": "Architecture",
+      "neighborhood": "Lincoln Park",
+      "touchNote": "Tap a movable bridge on the spring map to see the lifting leaf and open the bridge fact.",
+      "sources": [
+        {
+          "title": "Chicago movable bridges",
+          "url": "https://www.architecture.org/online-resources/stories-of-chicago/chicagos-movable-bridges"
+        }
+      ],
+      "artKey": "bascule-lift"
+    },
+    {
+      "id": "chicago-bungalow-spring-planting",
+      "season": "spring",
+      "title": "Bungalow blocks in bud",
+      "teaser": "A residential pattern you can read from the map",
+      "detail": "Chicago has more than 80,000 bungalows, and the Architecture Center describes them as about one third of the city's single-family housing stock.",
+      "category": "Architecture",
+      "neighborhood": "Citywide",
+      "touchNote": "Zoom into a residential bungalow block for porch gardens and newly budded street trees.",
+      "sources": [
+        {
+          "title": "Chicago bungalow",
+          "url": "https://www.architecture.org/online-resources/buildings-of-chicago/chicago-bungalow/"
+        }
+      ],
+      "artKey": "bungalow-row"
+    },
+    {
+      "id": "millennium-park-bulbs-and-pollinators",
+      "season": "spring",
+      "title": "Millennium Park gardens for wildlife",
+      "teaser": "Native perennials and bulbs, not just a lawn",
+      "detail": "The Millennium Park guide describes native perennials and bulbs that change by season and create habitat for wildlife, birds, and insects.",
+      "category": "Parks",
+      "neighborhood": "Loop",
+      "touchNote": "Find the pollinator planting markers around the Millennium Park campus on the spring map.",
+      "sources": [
+        {
+          "title": "Millennium Park campus guide",
+          "url": "https://www.choosechicago.com/articles/parks-outdoors/millennium-park-campus/"
+        }
+      ],
+      "artKey": "pollinator-bed"
+    },
+    {
+      "id": "lakefront-landfill-history",
+      "season": "spring",
+      "title": "Grant Park was built up from fill",
+      "teaser": "The lakefront parks sit on debris fill",
+      "detail": "The City's history page notes that debris was dumped into Lake Michigan as landfill and formed the underpinnings for what became Grant Park, Millennium Park, and the Art Institute of Chicago.",
+      "category": "History",
+      "neighborhood": "Loop",
+      "touchNote": "Look east from Grant Park in the spring map to see the park frame built over filled lake edge.",
+      "sources": [
+        {
+          "title": "Chicago history",
+          "url": "https://chicago.gov/city/en/about/history.html"
+        }
+      ],
+      "artKey": "filled-park-edge"
+    },
+    {
+      "id": "loop-public-art-open-air-museum",
+      "season": "spring",
+      "title": "The Loop reads as an open-air art museum",
+      "teaser": "Picasso, Chagall, Calder, and Miro downtown",
+      "detail": "Downtown Chicago has major permanent outdoor public works, including Picasso at Daley Plaza, Chagall's Four Seasons, Alexander Calder's Flamingo, and Joan Miro's Chicago sculpture.",
+      "category": "Public art",
+      "neighborhood": "Loop",
+      "touchNote": "Open the spring detail markers around the Loop plazas to identify each public artwork.",
+      "sources": [
+        {
+          "title": "Public art in the Chicago Loop",
+          "url": "https://www.choosechicago.com/articles/museums-art/public-art-in-the-chicago-loop/"
+        },
+        {
+          "title": "Find public art in Chicago",
+          "url": "https://www.choosechicago.com/listings/public-art/"
+        }
+      ],
+      "artKey": "loop-art-cluster"
+    },
+    {
+      "id": "river-reversal-and-riverwalk",
+      "season": "spring",
+      "title": "The river now belongs to the city",
+      "teaser": "A reversed river made a public riverwalk possible",
+      "detail": "The Chicago Architecture Center describes the cleanup of the river, beginning with the reversal of its flow away from the lake, and its current use for cruises, water taxis, kayakers, and riverwalk life.",
+      "category": "Geography",
+      "neighborhood": "Loop",
+      "touchNote": "Follow the main branch in spring to read the river reversal story and the active riverwalk.",
+      "sources": [
+        {
+          "title": "Chicago River from industry to recreation",
+          "url": "https://www.architecture.org/online-resources/stories-of-chicago/the-chicago-river-from-industry-to-recreation"
+        }
+      ],
+      "artKey": "river-reversal"
+    },
+    {
+      "id": "beach-season-open",
+      "season": "summer",
+      "title": "Chicago's public beach season",
+      "teaser": "A lake city with a swim calendar",
+      "detail": "The Chicago Park District manages Chicago's public lakefront beaches and publishes a seasonal swim season rather than a live condition feed inside this map.",
+      "category": "Parks",
+      "neighborhood": "Citywide",
+      "touchNote": "Open a beach marker on the summer map for the swim-season note and umbrella field.",
+      "sources": [
+        {
+          "title": "Chicago Park District beaches",
+          "url": "https://www.chicagoparkdistrict.com/facilities/beaches"
+        }
+      ],
+      "artKey": "beach-umbrellas"
+    },
+    {
+      "id": "summer-civic-festival-arc",
+      "season": "summer",
+      "title": "Summer civic festival arc",
+      "teaser": "Music, water, and dance across the city",
+      "detail": "The City's festival dates page lists annual civic summer events including the Chicago Blues Festival, Gospel Music Festival, Air and Water Show, Jazz Festival, SummerDance, and the Chicago House Music Festival and Conference.",
+      "category": "Festival",
+      "neighborhood": "Citywide",
+      "touchNote": "Find the summer event zones along the lakefront, Millennium Park, and neighborhood venues.",
+      "sources": [
+        {
+          "title": "Chicago festival and event dates",
+          "url": "https://chicago.gov/city/en/depts/dca/supp_info/dates.html"
+        }
+      ],
+      "artKey": "festival-stage"
+    },
+    {
+      "id": "navy-pier-fireworks",
+      "season": "summer",
+      "title": "Navy Pier summer fireworks",
+      "teaser": "Free bursts over the lake",
+      "detail": "Navy Pier describes its summer fireworks as a free display over Lake Michigan with views of the skyline.",
+      "category": "Event",
+      "neighborhood": "Streeterville",
+      "touchNote": "Choose the Navy Pier marker in the summer map for the fireworks scene and schedule note.",
+      "sources": [
+        {
+          "title": "Navy Pier summer fireworks",
+          "url": "https://navypier.org/pier-events/summer-fireworks/"
+        }
+      ],
+      "artKey": "pier-fireworks"
+    },
+    {
+      "id": "crown-fountain-summer-water",
+      "season": "summer",
+      "title": "Crown Fountain in warm seasons",
+      "teaser": "Faces and water, not winter ice",
+      "detail": "The Millennium Park guide says the Crown Fountain towers carry LED screens with larger-than-life faces of Chicago citizens and cascade water during warm seasons.",
+      "category": "Public art",
+      "neighborhood": "Loop",
+      "touchNote": "Open the Crown Fountain marker on the summer map for the running-water treatment.",
+      "sources": [
+        {
+          "title": "Millennium Park campus guide",
+          "url": "https://www.choosechicago.com/articles/parks-outdoors/millennium-park-campus/"
+        }
+      ],
+      "artKey": "crown-water"
+    },
+    {
+      "id": "buckingham-fountain-gardens",
+      "season": "summer",
+      "title": "Grant Park garden and fountain frame",
+      "teaser": "Formal planting around a civic landmark",
+      "detail": "The Chicago Park District includes the Buckingham Fountain gardens in its network of public floral gardens, which are planted for summer color by mid-June.",
+      "category": "Parks",
+      "neighborhood": "Loop",
+      "touchNote": "Look for the formal garden block around the Grant Park fountain on the summer map.",
+      "sources": [
+        {
+          "title": "Chicago Park District floral gardens",
+          "url": "https://www.chicagoparkdistrict.com/facilities/floral-gardens"
+        }
+      ],
+      "artKey": "fountain-garden"
+    },
+    {
+      "id": "chicago-music-lineage",
+      "season": "summer",
+      "title": "A city of music ancestry",
+      "teaser": "House, gospel, and blues with neighborhood roots",
+      "detail": "Choose Chicago describes Chicago as the birthplace of house music and modern gospel and as a center of Chicago-style blues, with music venues spread across neighborhoods.",
+      "category": "Music",
+      "neighborhood": "Citywide",
+      "touchNote": "Open the music corridor markers to read the genre history behind each neighborhood.",
+      "sources": [
+        {
+          "title": "Chicago neighborhoods for music lovers",
+          "url": "https://www.choosechicago.com/articles/chicago-music/chicago-neighborhoods-for-music-lovers/"
+        }
+      ],
+      "artKey": "music-corridor"
+    },
+    {
+      "id": "route-66-chicago-start",
+      "season": "summer",
+      "title": "Route 66 begins in Chicago",
+      "teaser": "The official starting point of the Mother Road",
+      "detail": "Chicago has been the official starting point of Route 66 since the road was commissioned in 1926.",
+      "category": "History",
+      "neighborhood": "Loop",
+      "touchNote": "Find the historic start marker near the Art Institute in the summer map.",
+      "sources": [
+        {
+          "title": "Route 66 Chicago history",
+          "url": "https://www.choosechicago.com/blog/architecture-history/route-66-chicago-history/"
+        }
+      ],
+      "artKey": "route-66-sign"
+    },
+    {
+      "id": "chinatown-square-zodiac-and-mural",
+      "season": "summer",
+      "title": "Chinatown Square art",
+      "teaser": "Zodiac statues and a hand-painted story wall",
+      "detail": "Chinatown Square includes bronze statues of the 12 Chinese zodiac animals and a hand-painted glass tile mural illustrating the history of Chinese immigrants who came to the United States during the Gold Rush.",
+      "category": "Public art",
+      "neighborhood": "Chinatown",
+      "touchNote": "Open the Chinatown Square marker to see the zodiac ring and mural glow.",
+      "sources": [
+        {
+          "title": "Chicago neighborhood excursions",
+          "url": "https://www.choosechicago.com/travel-trade/chicago-group-itineraries/3-half-day-chicago-group-neighborhood-excursions/"
+        }
+      ],
+      "artKey": "zodiac-ring"
+    },
+    {
+      "id": "pilsen-art-and-food-corridor",
+      "season": "summer",
+      "title": "Pilsen's 18th Street corridor",
+      "teaser": "Galleries, bookstores, restaurants, and community gardens",
+      "detail": "The Pilsen neighborhood brochure describes a corridor with independent galleries, youth arts programs, local businesses, community gardens, and Thalia Hall as a notable venue.",
+      "category": "Neighborhood",
+      "neighborhood": "Pilsen",
+      "touchNote": "Zoom into Pilsen for the mural, gallery, and corner-store detail markers.",
+      "sources": [
+        {
+          "title": "Pilsen neighborhood brochure",
+          "url": "https://cdn.choosechicago.com/uploads/2023/06/2022_CC_Neighborhood_Pilsen_Brochure_11x8_v4_PRINT.pdf"
+        }
+      ],
+      "artKey": "pilsen-corridor"
+    },
+    {
+      "id": "hyde-park-lakefront-and-museums",
+      "season": "summer",
+      "title": "Hyde Park lakefront anchors",
+      "teaser": "A university, a science museum, and a Japanese garden",
+      "detail": "Hyde Park is bookended by the University of Chicago and the Griffin Museum of Science and Industry. Jackson Park includes the Osaka Garden, described by the neighborhood guide as a Japanese garden.",
+      "category": "Neighborhood",
+      "neighborhood": "Hyde Park",
+      "touchNote": "Open the Jackson Park marker for the garden and lakefront corridor in summer.",
+      "sources": [
+        {
+          "title": "Hyde Park neighborhood guide",
+          "url": "https://www.choosechicago.com/neighborhoods/hyde-park/"
+        }
+      ],
+      "artKey": "hyde-park-lakefront"
+    },
+    {
+      "id": "uptown-asia-on-argyle",
+      "season": "summer",
+      "title": "Asia on Argyle",
+      "teaser": "A cultural corridor tied to a transit stop",
+      "detail": "Uptown's Asia on Argyle is a cultural corridor near the Argyle Red Line stop, with Southeast Asian restaurants and locally owned businesses.",
+      "category": "Neighborhood",
+      "neighborhood": "Uptown",
+      "touchNote": "Follow the Red Line marker in Uptown to open the Argyle corridor detail.",
+      "sources": [
+        {
+          "title": "Asia on Argyle guide",
+          "url": "https://www.choosechicago.com/blog/neighborhoods-blog/your-guide-to-asia-on-argyle-in-chicagos-uptown-neighborhood/"
+        }
+      ],
+      "artKey": "argyle-corridor"
+    },
+    {
+      "id": "riverwalk-bridge-district",
+      "season": "summer",
+      "title": "Bridge and riverwalk district",
+      "teaser": "Water taxis, cruises, and bridge machinery",
+      "detail": "The Architecture Center describes the Chicago Riverwalk as a place for cruises, water taxis, kayakers, and bridge watching along the main branch.",
+      "category": "Geography",
+      "neighborhood": "Loop",
+      "touchNote": "Choose a bridgehouse marker on the summer map to open the river-use story.",
+      "sources": [
+        {
+          "title": "Chicago River from industry to recreation",
+          "url": "https://www.architecture.org/online-resources/stories-of-chicago/the-chicago-river-from-industry-to-recreation"
+        }
+      ],
+      "artKey": "riverwalk-taxis"
+    },
+    {
+      "id": "open-house-chicago-october",
+      "season": "fall",
+      "title": "Open House Chicago",
+      "teaser": "Architecture opens up for one free weekend",
+      "detail": "Open House Chicago is a free October festival hosted by the Chicago Architecture Center that gives public access to sites of architectural, historical, and cultural significance across more than 20 neighborhoods.",
+      "category": "Architecture",
+      "neighborhood": "Citywide",
+      "touchNote": "Find the open-door detail markers on the fall map during the October art direction.",
+      "sources": [
+        {
+          "title": "Open House Chicago",
+          "url": "https://www.architecture.org/events-programs/open-house-chicago"
+        }
+      ],
+      "artKey": "open-door"
+    },
+    {
+      "id": "chicago-marathon-neighborhood-course",
+      "season": "fall",
+      "title": "The Marathon runs through 29 neighborhoods",
+      "teaser": "A civic route around the whole city",
+      "detail": "The Chicago Marathon course starts and finishes in Grant Park and travels through 29 neighborhoods.",
+      "category": "Event",
+      "neighborhood": "Citywide",
+      "touchNote": "Follow the fall route ribbon and open neighborhood markers along the course.",
+      "sources": [
+        {
+          "title": "Chicago Marathon course",
+          "url": "https://www.chicagomarathon.com/event-info/participant-information/course/"
+        }
+      ],
+      "artKey": "marathon-route"
+    },
+    {
+      "id": "montrose-fall-migration",
+      "season": "fall",
+      "title": "Fall migration at Montrose",
+      "teaser": "Birds move through the lakefront dunes",
+      "detail": "The Chicago Park District describes Montrose Beach Dunes and the adjacent bird sanctuary as a natural area that attracts migrating birds during fall.",
+      "category": "Nature",
+      "neighborhood": "Uptown",
+      "touchNote": "Look for the fall flock path above Montrose Point and open it for sanctuary context.",
+      "sources": [
+        {
+          "title": "Montrose Beach Dunes Natural Area",
+          "url": "https://www.chicagoparkdistrict.com/parks-facilities/lincoln-park-montrose-beach-dunes-natural-area"
+        }
+      ],
+      "artKey": "fall-flock"
+    },
+    {
+      "id": "bronzeville-monument-corridor",
+      "season": "fall",
+      "title": "Bronzeville's monument corridor",
+      "teaser": "Black Metropolis history on King Drive",
+      "detail": "Bronzeville is called the city's Black Metropolis, and the neighborhood guide points to public art on Martin Luther King Drive including the Monument to the Great Migration and the Victory Monument.",
+      "category": "History",
+      "neighborhood": "Bronzeville",
+      "touchNote": "Follow the King Drive corridor on the fall map to open the monument markers.",
+      "sources": [
+        {
+          "title": "Bronzeville neighborhood guide",
+          "url": "https://www.choosechicago.com/neighborhoods/bronzeville/"
+        }
+      ],
+      "artKey": "king-drive-monuments"
+    },
+    {
+      "id": "humboldt-park-gateway-flags",
+      "season": "fall",
+      "title": "Paseo Boricua gateway flags",
+      "teaser": "Two monumental Puerto Rican flags",
+      "detail": "The Humboldt Park guide describes monumental Puerto Rican flags on Division Street as gateways that mark the Paseo Boricua corridor.",
+      "category": "Public art",
+      "neighborhood": "Humboldt Park",
+      "touchNote": "Open the two flag gateways on Division Street in the fall map.",
+      "sources": [
+        {
+          "title": "Humboldt Park neighborhood guide",
+          "url": "https://www.choosechicago.com/neighborhoods/humboldt-park/"
+        }
+      ],
+      "artKey": "gateway-flags"
+    },
+    {
+      "id": "hyde-park-robie-house",
+      "season": "fall",
+      "title": "Robie House in Hyde Park",
+      "teaser": "A Frank Lloyd Wright landmark",
+      "detail": "The Hyde Park guide describes Robie House as one of the most iconic masterpieces in American architectural design and lists it as a UNESCO World Heritage Site.",
+      "category": "Architecture",
+      "neighborhood": "Hyde Park",
+      "touchNote": "Open the Robie House footprint marker for the layered autumn roof treatment.",
+      "sources": [
+        {
+          "title": "Hyde Park neighborhood guide",
+          "url": "https://www.choosechicago.com/neighborhoods/hyde-park/"
+        }
+      ],
+      "artKey": "robie-house"
+    },
+    {
+      "id": "uptown-entertainment-corridor",
+      "season": "fall",
+      "title": "Uptown's theater and music block",
+      "teaser": "The Riviera and the Aragon",
+      "detail": "The Uptown guide places the Riviera and the historic Aragon Ballroom a short walk apart, with vintage theaters and music clubs across the neighborhood.",
+      "category": "Music",
+      "neighborhood": "Uptown",
+      "touchNote": "Light the marquee detail around Uptown when the autumn light drops.",
+      "sources": [
+        {
+          "title": "Uptown neighborhood guide",
+          "url": "https://www.choosechicago.com/neighborhoods/uptown/"
+        }
+      ],
+      "artKey": "marquee-row"
+    },
+    {
+      "id": "chicago-bungalow-initiative",
+      "season": "fall",
+      "title": "The Chicago Bungalow Initiative",
+      "teaser": "A city program for a signature house",
+      "detail": "The Chicago Architecture Center says the Chicago Bungalow Initiative launched in 2001 to raise awareness of the housing type and advise owners on sympathetic rehabilitation.",
+      "category": "Architecture",
+      "neighborhood": "Citywide",
+      "touchNote": "Open a bungalow block marker for the copper and rust autumn palette.",
+      "sources": [
+        {
+          "title": "Chicago bungalow",
+          "url": "https://www.architecture.org/online-resources/buildings-of-chicago/chicago-bungalow/"
+        }
+      ],
+      "artKey": "bungalow-initiative"
+    },
+    {
+      "id": "ping-tom-park-garden",
+      "season": "fall",
+      "title": "Ping Tom Memorial Park",
+      "teaser": "Chinese-inspired landscape on the river",
+      "detail": "The neighborhood guide notes that Ping Tom Memorial Park in Chinatown has a distinctive Chinese-inspired landscape design.",
+      "category": "Parks",
+      "neighborhood": "Chinatown",
+      "touchNote": "Open the park marker for mature planting and river reflections in the fall map.",
+      "sources": [
+        {
+          "title": "Chicago neighborhood excursions",
+          "url": "https://www.choosechicago.com/travel-trade/chicago-group-itineraries/3-half-day-chicago-group-neighborhood-excursions/"
+        }
+      ],
+      "artKey": "ping-tom-park"
+    },
+    {
+      "id": "autumn-gardens-and-markets",
+      "season": "fall",
+      "title": "Gardens and markets hold their color",
+      "teaser": "Late planting before the winter reset",
+      "detail": "The Park District says most of its gardens hold color into October, while the City's festival page lists farmers markets as a May through October program.",
+      "category": "Season",
+      "neighborhood": "Citywide",
+      "touchNote": "Look for market crates and late garden color across the fall map.",
+      "sources": [
+        {
+          "title": "Chicago Park District floral gardens",
+          "url": "https://www.chicagoparkdistrict.com/facilities/floral-gardens"
+        },
+        {
+          "title": "Chicago festival and event dates",
+          "url": "https://chicago.gov/city/en/depts/dca/supp_info/dates.html"
+        }
+      ],
+      "artKey": "market-crate"
+    },
+    {
+      "id": "chicago-food-identities",
+      "season": "fall",
+      "title": "Chicago food identities",
+      "teaser": "Deep dish, Italian beef, jibarito, tavern pizza",
+      "detail": "Choose Chicago describes deep dish pizza, Italian beef, the jibarito, and tavern-style pizza as Chicago food identities found around the city.",
+      "category": "Food",
+      "neighborhood": "Citywide",
+      "touchNote": "Open the neighborhood food markers on the fall map to read the dish story.",
+      "sources": [
+        {
+          "title": "Must-try food in Chicago",
+          "url": "https://www.choosechicago.com/articles/food-drink/20-things-to-eat-in-chicago/"
+        },
+        {
+          "title": "Ultimate Chicago bucket list",
+          "url": "https://www.choosechicago.com/articles/bucket-list/the-ultimate-chicago-bucket-list/"
+        }
+      ],
+      "artKey": "food-corridor"
+    },
+    {
+      "id": "cta-holiday-train",
+      "season": "winter",
+      "title": "The CTA Holiday Train",
+      "teaser": "A decorated rail tradition with a giving history",
+      "detail": "The CTA says the Holiday Train began in 1992 as an out-of-service train used to deliver food baskets to charities and became a seasonal decorated train.",
+      "category": "Transit",
+      "neighborhood": "Citywide",
+      "touchNote": "Find the lit holiday train on the winter map and open its history.",
+      "sources": [
+        {
+          "title": "CTA Holiday Train and Bus",
+          "url": "https://www.transitchicago.com/holidayfleet/"
+        }
+      ],
+      "artKey": "holiday-train"
+    },
+    {
+      "id": "cta-holiday-bus",
+      "season": "winter",
+      "title": "The CTA Holiday Bus",
+      "teaser": "A 60-foot seasonal fleet",
+      "detail": "The CTA Holiday Fleet also includes a decorated Holiday Bus that runs across CTA bus routes during the holiday season.",
+      "category": "Transit",
+      "neighborhood": "Citywide",
+      "touchNote": "Open the holiday bus marker for the winter bus route scene.",
+      "sources": [
+        {
+          "title": "CTA Holiday Train and Bus",
+          "url": "https://www.transitchicago.com/holidayfleet/"
+        }
+      ],
+      "artKey": "holiday-bus"
+    },
+    {
+      "id": "christkindlmarket-daley-plaza",
+      "season": "winter",
+      "title": "Christkindlmarket at Daley Plaza",
+      "teaser": "A downtown German market tradition",
+      "detail": "Christkindlmarket Chicago says the market moved to Daley Plaza in 1997 and has been a staple there since.",
+      "category": "Market",
+      "neighborhood": "Loop",
+      "touchNote": "Open the Daley Plaza marker for the market hut field in winter.",
+      "sources": [
+        {
+          "title": "Christkindlmarket history and tradition",
+          "url": "https://www.christkindlmarket.com/history-tradition/"
+        }
+      ],
+      "artKey": "market-huts"
+    },
+    {
+      "id": "zoolights-lincoln-park",
+      "season": "winter",
+      "title": "ZooLights at Lincoln Park Zoo",
+      "teaser": "A holiday landscape of lights",
+      "detail": "Lincoln Park Zoo describes ZooLights as its annual holiday tradition, with light displays and seasonal food and programming.",
+      "category": "Event",
+      "neighborhood": "Lincoln Park",
+      "touchNote": "Find the ZooLights marker for the string-light field across the zoo.",
+      "sources": [
+        {
+          "title": "ZooLights",
+          "url": "https://www.lpzoo.org/event/zoolights/"
+        }
+      ],
+      "artKey": "zoolights"
+    },
+    {
+      "id": "neighborhood-ice-rinks",
+      "season": "winter",
+      "title": "Neighborhood ice rinks",
+      "teaser": "Six outdoor rinks across the city",
+      "detail": "The Chicago Park District says six outdoor ice rinks operate during the winter season.",
+      "category": "Parks",
+      "neighborhood": "Citywide",
+      "touchNote": "Open an outdoor rink marker on the winter map for the ice sheet treatment.",
+      "sources": [
+        {
+          "title": "Chicago Park District ice rinks",
+          "url": "https://www.chicagoparkdistrict.com/facilities/ice-rinks"
+        }
+      ],
+      "artKey": "outdoor-rink"
+    },
+    {
+      "id": "maggie-daley-skating-ribbon",
+      "season": "winter",
+      "title": "Maggie Daley Park Skating Ribbon",
+      "teaser": "A downtown skating loop",
+      "detail": "The Chicago Park District describes the Maggie Daley Park Skating Ribbon as a downtown ice skating experience.",
+      "category": "Parks",
+      "neighborhood": "Loop",
+      "touchNote": "Look for the lit ribbon shape below the park on the winter map.",
+      "sources": [
+        {
+          "title": "Maggie Daley Park Skating Ribbon",
+          "url": "https://www.chicagoparkdistrict.com/parks-facilities/maggie-daley-skating-ribbon"
+        }
+      ],
+      "artKey": "skating-ribbon"
+    },
+    {
+      "id": "cultural-center-winter-warmth",
+      "season": "winter",
+      "title": "Warmth inside the Cultural Center",
+      "teaser": "Two stained-glass domes and free programs",
+      "detail": "The City describes the Chicago Cultural Center as a landmark with two stained-glass domes and free music, dance, theater, film, and lecture events.",
+      "category": "Culture",
+      "neighborhood": "Loop",
+      "touchNote": "Open the Cultural Center marker for the winter interior glow treatment.",
+      "sources": [
+        {
+          "title": "Chicago Cultural Center",
+          "url": "https://chicago.gov/city/en/depts/dca/supp_info/chicago_culturalcenter.html"
+        }
+      ],
+      "artKey": "gallery-glow"
+    },
+    {
+      "id": "chinatown-lunar-new-year-parade",
+      "season": "winter",
+      "title": "Chinatown Lunar New Year Parade",
+      "teaser": "A winter parade tradition",
+      "detail": "Choose Chicago lists a Chinatown Lunar New Year Parade as part of the neighborhood's Chinese New Year celebrations.",
+      "category": "Culture",
+      "neighborhood": "Chinatown",
+      "touchNote": "Open the Chinatown Gate marker for the winter parade scene.",
+      "sources": [
+        {
+          "title": "Chinatown neighborhood guide",
+          "url": "https://www.choosechicago.com/neighborhoods/chinatown/"
+        }
+      ],
+      "artKey": "lunar-parade"
+    },
+    {
+      "id": "city-flag-and-municipal-device",
+      "season": "winter",
+      "title": "Civic color in winter light",
+      "teaser": "The flag and municipal device as map motifs",
+      "detail": "The City's design system publishes the Chicago flag and the municipal device. The municipal device was introduced in 1892 through a Chicago Tribune contest and was written into the Municipal Code in 1917.",
+      "category": "Civic",
+      "neighborhood": "Citywide",
+      "touchNote": "Open the civic motif marker to read the flag and municipal device history.",
+      "sources": [
+        {
+          "title": "City of Chicago flag page",
+          "url": "https://design.chicago.gov/flag"
+        },
+        {
+          "title": "City of Chicago municipal device",
+          "url": "https://design.chicago.gov/municipal-device"
+        }
+      ],
+      "artKey": "civic-star"
+    },
+    {
+      "id": "millennium-park-winter-frame",
+      "season": "winter",
+      "title": "Millennium Park in winter light",
+      "teaser": "Snow changes the park frame, not the facts",
+      "detail": "The Millennium Park guide covers Cloud Gate, Crown Fountain, gardens, and year-round event spaces on the park campus.",
+      "category": "Parks",
+      "neighborhood": "Loop",
+      "touchNote": "Open the Millennium Park frame for the winter snow treatment and warm light edge.",
+      "sources": [
+        {
+          "title": "Millennium Park campus guide",
+          "url": "https://www.choosechicago.com/articles/parks-outdoors/millennium-park-campus/"
+        }
+      ],
+      "artKey": "park-snow"
+    },
+    {
+      "id": "loop-public-art-winter-light",
+      "season": "winter",
+      "title": "Loop public art in winter color",
+      "teaser": "A museum path along the streets",
+      "detail": "The Loop's outdoor public art includes significant Picasso, Chagall, Miro, and Calder works that create a walkable museum path downtown.",
+      "category": "Public art",
+      "neighborhood": "Loop",
+      "touchNote": "Find the outdoor art markers lit by winter accents along the path.",
+      "sources": [
+        {
+          "title": "Public art in the Chicago Loop",
+          "url": "https://www.choosechicago.com/articles/museums-art/public-art-in-the-chicago-loop/"
+        }
+      ],
+      "artKey": "winter-art-path"
+    },
+    {
+      "id": "dusable-river-mouth-history",
+      "season": "winter",
+      "title": "DuSable's home at the river mouth",
+      "teaser": "Chicago history starts with a trading house",
+      "detail": "The City's history page identifies Jean Baptiste Point du Sable as a trader whose home stood at the mouth of the Chicago River in the 1770s.",
+      "category": "History",
+      "neighborhood": "Loop",
+      "touchNote": "Open the river mouth marker on the winter map to read the founding history.",
+      "sources": [
+        {
+          "title": "Chicago history",
+          "url": "https://chicago.gov/city/en/about/history.html"
+        }
+      ],
+      "artKey": "river-mouth-history"
+    }
+  ]
+}

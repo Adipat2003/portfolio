@@ -202,6 +202,8 @@ const lib = {
     constructor() { engine = this; removed = false; this.dragRotate = interaction; this.touchZoomRotate = interaction; this.touchPitch = interaction; this.keyboard = interaction; }
     getCanvas() { return canvas; }
     on(name, callback) { callbacks.set(name, callback); }
+    isStyleLoaded() { return true; }
+    areTilesLoaded() { return true; }
     getStyle() { return { version: 8, sources: { basemap: { type: "vector" } }, layers: [
       { id: "base-building", type: "fill", source: "basemap", "source-layer": "building" },
       { id: "base-label", type: "symbol", source: "basemap", "source-layer": "place" },
@@ -211,6 +213,7 @@ const lib = {
     getSource(id) { return sources.some((source) => source.id === id) ? { setData(value) { data.push(value); } } : null; }
     addImage(id, image, options) { images.push({ id, options, image }); }
     setPaintProperty() {} setFilter() {} resize() {} easeTo() {} getLayer() { return false; } remove() { removed = true; } triggerRepaint() {}
+    setSky() {} setLight() {}
     fitBounds(bounds, options) { fits.push({ bounds, options }); }
   },
 };

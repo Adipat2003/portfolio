@@ -15,7 +15,7 @@
  * scripts/season-check.mjs from exercising this file at all. Passing it in
  * keeps the module free of runtime imports, and keeps the check honest.
  */
-import type { SeasonName, Seasons } from "./schema";
+import type { MapTheme, SeasonName, Seasons } from "./schema";
 
 export type Palette = {
   accent: string;
@@ -29,6 +29,8 @@ export type SeasonEngine = {
   seasonFor(now: Date): SeasonName;
   /** The palette for that season. Throws on a palette the content omits. */
   paletteFor(season: SeasonName): Palette;
+  /** The vector map theme for that season. Throws when content omits it. */
+  mapThemeFor(season: SeasonName): MapTheme;
 };
 
 const MONTH_INDEX: Record<string, number> = {
@@ -96,6 +98,14 @@ export function buildSeasons(seasons: Seasons): SeasonEngine {
         lights: p.lights,
       };
     },
+    mapThemeFor(season) {
+      const theme = seasons.map_themes[season];
+      if (!theme) throw new Error(`seasons.json has no map theme for '${season}'`);
+      return {
+        ...theme,
+        lightPosition: [theme.lightPosition[0], theme.lightPosition[1], theme.lightPosition[2]],
+      };
+    },
   };
 }
 
@@ -111,4 +121,16 @@ export function riverDyeActive(date: Date): boolean {
   const month = date.getUTCMonth() + 1;
   const day = date.getUTCDate();
   return month === 3 && day >= 14 && day <= 20;
+}
+
+/**
+ * Resolve a requested season override against Chicago's current season.
+ *
+ * The override wins only when it names one of the four shipped seasons, so an
+ * old query parameter cannot turn the site into an unknown season.
+ */
+export function resolveSeason(engine: SeasonEngine, now: Date, requested?: string | null): SeasonName {
+  const override = requested?.toLowerCase();
+  if (override === "winter" || override === "spring" || override === "summer" || override === "fall") return override;
+  return engine.seasonFor(now);
 }

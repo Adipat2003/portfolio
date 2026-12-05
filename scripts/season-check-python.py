@@ -60,6 +60,26 @@ for season, palette in seasons["palettes"].items():
     ):
         assert f"{variable}:{color}" in detail, f"{season}: detail page missing {variable} palette"
 
+theme_fields = {
+    "background",
+    "sky",
+    "fog",
+    "land",
+    "water",
+    "park",
+    "road",
+    "rail",
+    "buildingFill",
+    "lightColor",
+}
+assert set(seasons["map_themes"]) == {"winter", "spring", "summer", "fall"}
+for season, theme in seasons["map_themes"].items():
+    assert theme_fields.issubset(theme), f"{season}: missing map theme token"
+    for field in theme_fields:
+        assert theme[field].startswith("#") and len(theme[field]) == 7, f"{season}: {field} is not a six-digit hex color"
+    assert 0 < theme["buildingOpacity"] <= 1, f"{season}: building opacity out of range"
+    assert len(theme["lightPosition"]) == 3, f"{season}: light position needs three numbers"
+
 svg = build.render_atlas_svg(content["atlas"], content["projects"])
 assert "var(--atlas-sky-1" in svg and "var(--atlas-lights" in svg
 print(f"python season-check: PASS ({len(checks)} dates, {len(seasons['palettes'])} palettes)")

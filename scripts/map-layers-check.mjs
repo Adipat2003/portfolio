@@ -124,8 +124,11 @@ const lib={setWorkerUrl(){},Map:class {
  constructor(){engine=this;removed=false;this.dragRotate=interaction;this.touchZoomRotate=interaction;this.touchPitch=interaction;this.keyboard=interaction;}
  getCanvas(){return canvas;}
  on(name,callback){callbacks.set(name,callback);}
+isStyleLoaded(){return true;}
+areTilesLoaded(){return true;}
  getStyle(){return {version:8,sources:{},layers:[]};}
  addSource(){} addLayer(){} addImage(){} resize(){}
+setSky(){} setLight(){}
  fitBounds(bounds,options){cameraFits.push({bounds,options});}
  easeTo(){} getLayer(){return false;}
  remove(){removed=true;}

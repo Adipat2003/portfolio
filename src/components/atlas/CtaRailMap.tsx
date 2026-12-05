@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import rawNetwork from "../../../content/cta-network.json";
-import { stations as portfolioStations } from "@/content/load";
+import { seasons, stations as portfolioStations } from "@/content/load";
 import { positionOnRoute, projectCoordinate, type RailNetwork, type RailStation, type RailRoute, type Point } from "@/content/cta-geometry";
 import CtaLive from "./CtaLive";
 import RailBasemap from "./RailBasemap";
@@ -11,12 +11,17 @@ import TrainSprite from "./TrainSprite";
 import { spriteBearing } from "@/content/train-sprite";
 import type { MapMode } from "@/content/geographic-map";
 import { publicPlaces, type PublicPlace } from "@/content/public-places";
+import { mapThemeVariables, seasonFromQuery, isSeasonName, type MapTheme, type SeasonName } from "@/content/map-theme";
+import { resolveSeason } from "@/content/season";
+import SeasonControls from "./SeasonControls";
 import geography from "../../../content/chicago-basemap.json";
 import { TransitDisruptions, TransitGuide } from "./TransitPanel";
 
 const network = rawNetwork as unknown as RailNetwork;
 const SERVICE_URL = process.env.NEXT_PUBLIC_SERVICE_URL ?? "";
 const routeColors: Record<string, string> = { red: "#f25b70", blue: "#36b9ee", brn: "#bd9271", g: "#48c17b", org: "#ff814d", p: "#b49be4", pink: "#ed9fc5", y: "#f9e300" };
+
+const SEASON_STORAGE_KEY = "atlas-season-override-v1";
 type Train = { id: string; route: string; lat: number; lon: number; heading: number; destination: string; nextStation: string; nextStationId: string; isDelayed: boolean; isScheduled?: boolean };
 type Feed = { kind: "loading" | "live" | "empty" | "offline"; trains: Train[]; asOf: string };
 const initialFeed: Feed = { kind: SERVICE_URL ? "loading" : "offline", trains: [], asOf: "" };
@@ -123,6 +128,8 @@ export default function CtaRailMap() {
 	const keyboard = useRef(false);
 	const [moving, setMoving] = useState(false);
 	const [entered, setEntered] = useState(false);
+	const [seasonOverride, setSeasonOverride] = useState<SeasonName | null>(null);
+	const [season, setSeason] = useState<SeasonName | null>(null);
 	useEffect(() => {
 		const section = paneRef.current?.closest(".rail-network");
 		if (!section) return;
@@ -132,6 +139,56 @@ export default function CtaRailMap() {
 		observer.observe(section);
 		if(window.location.hash === "#map") requestAnimationFrame(()=>section.scrollIntoView({block:"start"}));
 		return () => { observer.disconnect(); cancelAnimationFrame(cameraFrame.current); };
+	}, []);
+	// The season starts as null so the server and the client first paint match.
+	// The effect then applies the query override, local override, or date.
+	useEffect(() => {
+		const requested = seasonFromQuery(window.location.search);
+		let stored: SeasonName | null = null;
+		try {
+			const value = window.localStorage.getItem(SEASON_STORAGE_KEY);
+			stored = isSeasonName(value) ? value : null;
+		} catch { stored = null; }
+		const initial = requested ?? stored;
+		setSeasonOverride(initial);
+		setSeason(resolveSeason(seasons, new Date(), initial));
+	}, []);
+	useEffect(() => {
+		if (!season) return;
+		const section = paneRef.current?.closest(".rail-network") as HTMLElement | null;
+		const theme = seasons.mapThemeFor(season);
+		if (section) {
+			section.style.backgroundColor = theme.background;
+			for (const [name, value] of Object.entries(mapThemeVariables(theme))) section.style.setProperty(name, value);
+		}
+	}, [season]);
+	useEffect(() => {
+		if (!seasonOverride) return;
+		try { window.localStorage.setItem(SEASON_STORAGE_KEY, seasonOverride); } catch {}
+		const url = new URL(window.location.href);
+		url.searchParams.set("season", seasonOverride);
+		window.history.replaceState(window.history.state, "", url);
+	}, [seasonOverride]);
+	// Warm the lazy renderer while the visitor is still riding, but do not fetch
+	// tiles and do not add work on a Save-Data connection.
+	useEffect(() => {
+		const network = navigator as unknown as { connection?: { saveData?: boolean } };
+		if (network.connection?.saveData) return;
+		let cancelled = false;
+		type IdleWindow = { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number; cancelIdleCallback?: (handle: number) => void };
+		const idleWindow = window as unknown as IdleWindow;
+		const run = () => {
+			if (cancelled) return;
+					void import("./GeographicMap")
+				.then((module) => { (module as { prewarmVectorMap?: () => void }).prewarmVectorMap?.(); })
+				.catch(() => {});
+		};
+		const idle = idleWindow.requestIdleCallback ? idleWindow.requestIdleCallback(run, { timeout: 1500 }) : window.setTimeout(run, 1);
+		return () => {
+			cancelled = true;
+			if (idleWindow.requestIdleCallback) idleWindow.cancelIdleCallback?.(idle);
+			else window.clearTimeout(idle);
+		};
 	}, []);
 	function moveCamera(target: Box, animate = !keyboard.current) {
 		cancelAnimationFrame(cameraFrame.current);
@@ -179,6 +236,7 @@ export default function CtaRailMap() {
 	}), [feed.trains, routeId]);
 
 	const units = Math.max(box[2] / canvas.width, box[3] / canvas.height);
+	const mapTheme = useMemo<MapTheme | null>(() => (season ? seasons.mapThemeFor(season) : null), [season]);
 	const visibleFoodPlaces = useMemo(() => foodPoints.filter((place) => foodLayers.includes(place.collection)), [foodLayers]);
 	const foodMarkers = useMemo(() => {
 		const groups: {places:typeof foodPoints;point:Point}[]=[];
@@ -281,10 +339,11 @@ export default function CtaRailMap() {
 	}
 	const statusText = feed.kind === "live" ? `${feed.trains.length} trains reporting` : feed.kind === "loading" ? "Connecting to CTA" : feed.kind === "empty" ? "No trains reported" : "Live feed unavailable";
 	return (
-		<section className="rail-network" id="cta-network" data-ready={mapReady} data-entered={entered} data-camera={moving ? "moving" : "idle"} data-input={keyboard.current ? "keyboard" : "pointer"} onKeyDownCapture={() => { keyboard.current = true; }} onPointerDownCapture={() => { keyboard.current = false; }} aria-labelledby={`${id}-title`} onKeyDown={(event) => { if (event.key === "Escape" && sheet) { event.preventDefault(); closeSheet(); } }}>
+		<section className="rail-network" id="cta-network" data-ready={mapReady} data-entered={entered} data-camera={moving ? "moving" : "idle"} data-input={keyboard.current ? "keyboard" : "pointer"} data-season={season ?? ""} onKeyDownCapture={() => { keyboard.current = true; }} onPointerDownCapture={() => { keyboard.current = false; }} aria-labelledby={`${id}-title`} onKeyDown={(event) => { if (event.key === "Escape" && sheet) { event.preventDefault(); closeSheet(); } }}>
 			<div className="rail-map-pane" ref={paneRef} data-renderer={tileState === "ready" ? "vector" : "local"}>
-				<GeographicMap ref={vectorRef} active={entered} network={network} colors={routeColors} box={box} route={routeId} selected={selectedId} places={visibleFoodPlaces} trains={trains} mode={mode} onState={(state) => { setTileState(state); if (state === "unavailable") setMode("2d"); }} onStation={(stationId) => { const target = network.stations.find((entry) => entry.id === stationId); if (target) selectStation(target); }} onPlace={(placeId) => { const target = foodPoints.find((entry) => entry.id === placeId); if (target) selectPlace(target); }} onGesture={() => setCameraPreset("")} />
-						<svg ref={svgRef} style={{ display: tileState === "ready" ? "none" : undefined }} className={`rail-map-svg${routeId === "all" && box[2] >= 180 ? " rail-overview" : " rail-map-detail"}`} viewBox={box.join(" ")} role="group" aria-label="Local geographic CTA rail network" onPointerDown={(event) => {
+				<GeographicMap ref={vectorRef} active={entered} network={network} colors={routeColors} box={box} route={routeId} selected={selectedId} places={visibleFoodPlaces} trains={trains} mode={mode} theme={mapTheme ?? undefined} onState={(state) => { setTileState(state); if (state === "unavailable") setMode("2d"); }} onStation={(stationId) => { const target = network.stations.find((entry) => entry.id === stationId); if (target) selectStation(target); }} onPlace={(placeId) => { const target = foodPoints.find((entry) => entry.id === placeId); if (target) selectPlace(target); }} onGesture={() => setCameraPreset("")} />
+								<SeasonControls value={season} onChange={(next) => { setSeason(next); setSeasonOverride(next); }} />
+						<svg ref={svgRef} style={{ display: tileState === "ready" ? "none" : undefined, background: mapTheme?.background }} className={`rail-map-svg${routeId === "all" && box[2] >= 180 ? " rail-overview" : " rail-map-detail"}`} viewBox={box.join(" ")} role="group" aria-label="Local geographic CTA rail network" onPointerDown={(event) => {
 							if (!mapReady || !event.isPrimary || event.button !== 0 || (event.target as Element).closest('[role="button"]')) return;
 							cancelAnimationFrame(cameraFrame.current); setMoving(false);
 							drag.current = { x: event.clientX, y: event.clientY, box: [...currentBox.current], moved: false };

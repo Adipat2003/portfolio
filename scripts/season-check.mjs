@@ -13,7 +13,7 @@
  *
  * Usage: node scripts/season-check.mjs
  */
-const { buildSeasons, riverDyeActive } = await import(new URL("../src/content/season.ts", import.meta.url).href);
+const { buildSeasons, resolveSeason, riverDyeActive } = await import(new URL("../src/content/season.ts", import.meta.url).href);
 const rawSeasons = JSON.parse(
   (await import("node:fs")).readFileSync(new URL("../content/seasons.json", import.meta.url), "utf8"),
 );
@@ -65,7 +65,17 @@ for (const [name, expected] of Object.entries(rawSeasons.palettes)) {
   check(`${name} palette matches content`, JSON.stringify(got) === JSON.stringify(expected));
 }
 
-console.log("season-check: boundary start");
+console.log("season-check: map themes");
+const THEME_COLORS = ["background", "sky", "fog", "land", "water", "park", "road", "rail", "buildingFill", "lightColor"];
+for (const name of ["winter", "spring", "summer", "fall"]) {
+  const theme = engine.mapThemeFor(name);
+  for (const field of THEME_COLORS) {
+    check(`${name} map theme has ${field}`, typeof theme[field] === "string" && /^#[0-9a-fA-F]{6}$/.test(theme[field]), String(theme[field]));
+  }
+  check(`${name} building opacity is between zero and one`, theme.buildingOpacity > 0 && theme.buildingOpacity <= 1, String(theme.buildingOpacity));
+  check(`${name} light position has three numbers`, theme.lightPosition.length === 3 && theme.lightPosition.every((value) => Number.isFinite(value)), theme.lightPosition.join(","));
+}
+
 for (const [date, expected] of BOUNDARIES) {
   const [m, d] = date.split("-").map(Number);
   const got = seasonFor(new Date(at(m, d)));
@@ -103,6 +113,21 @@ for (const [date, expected] of DYE) {
   const got = riverDyeActive(new Date(at(m, d)));
   dyeCount += 1;
   check(`river dye ${date} -> ${expected}`, got === expected, `got ${got}`);
+}
+
+console.log("season-check: manual override");
+const OVERRIDE = [
+  ["03-19", "summer", "summer"],
+  ["06-20", "winter", "winter"],
+  ["09-21", "spring", "spring"],
+  ["12-20", "fall", "fall"],
+  ["03-19", "autumn", "winter"],
+  ["03-19", "", "winter"],
+];
+for (const [date, requested, expected] of OVERRIDE) {
+  const [m, d] = date.split("-").map(Number);
+  const got = resolveSeason(engine, new Date(at(m, d)), requested);
+  check(`${date} + ${requested || "no override"} -> ${expected}`, got === expected, `got ${got}`);
 }
 
 console.log(
