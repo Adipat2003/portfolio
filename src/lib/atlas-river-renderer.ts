@@ -250,14 +250,17 @@ ${shadowSpace}
 float inset(vec2 p, vec4 bounds) {
 	return min(min(p.x-bounds.x,bounds.y-p.x),min(p.y-bounds.z,bounds.w-p.y));
 }
-vec3 coveredColor(vec3 color) {
+vec3 coveredColor(vec3 color, float mat) {
+	bool ground = mat == 4.0 || mat == 8.0 || mat == 9.0 || (mat >= 23.0 && mat <= 25.0);
+	bool onBase = uCityLayer < .5 && uBaseVisible > .5;
+	if (uCityLayer > 1.5 || (onBase && !ground)) return color;
 	vec2 p = vPosition.xz;
-	if (uCityLayer > 1.5) return color;
 	float edge = uCityLayer > .5 ? inset(p,uCityBounds) : max(inset(p,uDowntownBounds),
 		max(inset(p,uWestBounds)-530.0*(1.0-uCoverage.x),inset(p,uSouthBounds)-530.0*(1.0-uCoverage.y)));
 	float coverage = smoothstep(0.0,uCityLayer > .5 ? ${CITY_EDGE_MARGIN.toFixed(1)} : 350.0,edge);
 	if (coverage >= 1.0) return color;
-	if (uCityLayer < .5 && uBaseVisible > .5 && uMapScale > 1.5) {
+	// Reveal the city terrain already painted underneath the local mesh.
+	if (onBase) {
 		if (hash(floor(gl_FragCoord.xy)) > coverage) discard;
 		return color;
 	}
@@ -386,7 +389,7 @@ void main() {
 		if (uReflection > .5) discard;
 		if (uMapScale > 3.8 || (uCityLayer > .5 && range > 2200.0)) {
 			vec3 lake = mix(vec3(.028,.083,.131),vec3(.17,.43,.49),uDay);
-			gl_FragColor = vec4(coveredColor(mix(lake,air,haze*.61)),1.0);
+			gl_FragColor = vec4(coveredColor(mix(lake,air,haze*.61),mat),1.0);
 			return;
 		}
 		vec2 p = vPosition.xz;
@@ -413,7 +416,7 @@ void main() {
 		water = mix(water,reflected,clamp((.26+.59*grazing+.14*uWet)*broken,0.0,.92));
 		float sunTrail = pow(max(0.0,dot(reflect(eyeRay,vec3(wave*.045,1.0,small*.04)),uSun)),76.0);
 		water += vec3(.31,.23,.12)*sunTrail*uDay*(1.0-uClouds)*broken;
-		gl_FragColor = vec4(coveredColor(mix(water,air,haze)),1.0);
+		gl_FragColor = vec4(coveredColor(mix(water,air,haze),mat),1.0);
 		return;
 	}
 	if (mat == 8.0 && uReflection > .5) discard;
@@ -495,7 +498,7 @@ void main() {
 	vec3 sunTint = mix(vec3(1.0,.91,.76),vec3(1.0,.67,.40),lowSun);
 	vec3 color = surface*(ambient+sunTint*sunshine(vPosition,normal,lit)*.82)+emit;
 
-	gl_FragColor = vec4(coveredColor(mix(color,air,haze)),1.0);
+	gl_FragColor = vec4(coveredColor(mix(color,air,haze),mat),1.0);
 }
 `;
 

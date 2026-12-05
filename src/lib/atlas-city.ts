@@ -2,21 +2,39 @@ import meshes from "../../content/atlas-city-meshes.json" with { type: "json" };
 import neighborhoods from "../../content/atlas-neighborhoods.json" with { type: "json" };
 
 export const CITY_MIN_ZOOM = .012;
+export const CITY_DESCENT_ZOOM = .5;
+export const CITY_LABEL_ZOOM = .076;
+export const CITY_CAPTURE_ZOOM = .027;
 export const CITY_OVERVIEW = meshes.overview;
+// District anchors use CTA stations, the Humboldt and South Shore park landmarks, and the NPS Pullman visitor center.
 export const CITY_DESTINATIONS = [
-	{ name: "West Loop", point: [-1901, 311] },
+	{ name: "Downtown", point: [0, 0] },
+	{ name: "Rogers Park", point: [-2768, -13725] },
 	{ name: "Wrigleyville", point: [-1891, -7064] },
 	{ name: "Hyde Park", point: [3474, 10051] },
 	{ name: "O’Hare", point: [-22776, -9966] },
+	{ name: "Midway", point: [-8760, 10900] },
+	{ name: "Pullman", point: [1972, 21154] },
+	{ name: "South Shore", point: [5797, 12780] },
+	{ name: "Austin", point: [-11051, -296] },
+	{ name: "Logan Square", point: [-6236, -4971] },
+	{ name: "Pilsen", point: [-3042, 2986] },
+	{ name: "Albany Park", point: [-6678, -9233] },
+	{ name: "Bronzeville", point: [1136, 8395] },
+	{ name: "Englewood", point: [-2599, 11766] },
+	{ name: "Lincoln Park", point: [-1689, -4498] },
+	{ name: "Humboldt Park", point: [-5670, -2308] },
+	{ name: "Uptown", point: [-2108, -8962] },
+	{ name: "Chinatown", point: [127, 3509] },
+	{ name: "West Loop", point: [-1901, 311] },
 ] as const;
+export type CityDestination = typeof CITY_DESTINATIONS[number];
 
 export const CITY_GPU_TILES = 4;
 export const CITY_CPU_TILES = 10;
 export const CITY_DETAIL_DISTANCE = 5200;
 export const CITY_EDGE_MARGIN = 1800;
-const downtown = [-1380, 1460, -1470, 1580];
 const cityTiles = new Map([...neighborhoods, ...meshes.tiles].map(({ id, bounds }) => [id, bounds]));
-const pilotIds = new Set(neighborhoods.map(({ id }) => id));
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
 
 export function clampCityPoint(east: number, south: number): [number, number] {
@@ -47,9 +65,7 @@ export function cityDetailOpacity(id: string, x: number, z: number, distance: nu
 export function nearbyCityDetails(x: number, z: number, distance: number) {
 	if (distance >= CITY_DETAIL_DISTANCE) return [];
 	const preload = preloadDistance(distance);
-	const inDowntown = distanceToBounds(x, z, downtown) === 0;
 	return [...cityTiles].flatMap(([id, bounds]) => {
-		if (inDowntown && !pilotIds.has(id)) return [];
 		const gap = distanceToBounds(x, z, bounds);
 		return gap > preload ? [] : [{ id, gap }];
 	}).sort((a, b) => a.gap - b.gap).slice(0, CITY_GPU_TILES).map(({ id }) => id);

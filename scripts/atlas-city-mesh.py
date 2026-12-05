@@ -2,7 +2,7 @@
 """Bake 65 locally archived Chicago areas into the primary Atlas vertex format."""
 import argparse
 from array import array
-from collections import Counter
+from collections import Counter, defaultdict
 import gzip
 import json
 import math
@@ -25,6 +25,13 @@ simplify = run_path(str(ROOT / "scripts/build-cta-basemap.py"))["simplify"]
 protected = [river.BOUNDS, *(tile["bounds"] for tile in neighborhood.TILES)]
 world = (-29400, 23100, -18375, 29400)  # West, east, north, south in Atlas metres.
 step = 525
+building_cell = 90
+road_cell = 210
+detail_buildings = 950
+detail_street_triangles = 2_500
+detail_arterial_triangles = 550
+detail_triangles = 14_500
+detail_bytes = 220_000
 road_widths = {
     "motorway": 15, "trunk": 13, "primary": 11, "secondary": 9, "tertiary": 7,
     "residential": 5, "unclassified": 5, "living_street": 4, "pedestrian": 4,
@@ -164,13 +171,32 @@ def face(mesh, vertices, material):
         mesh.extend(river.VERTEX.pack(*(round(value * 16) / 16 for value in xyz), 0, 1, 0, material, 0))
 
 
+def spread(items, cell_size, location):
+    ranks = Counter()
+    ranked = []
+    for item in sorted(items):
+        x, z = location(item)
+        cell = math.floor(x / cell_size), math.floor(z / cell_size)
+        ranked.append((ranks[cell], item))
+        ranks[cell] += 1
+    return (item for _, item in sorted(ranked))
+
+
+def street_center(item):
+    _, a, b = item[3]
+    return tuple((left + right) / 2 for left, right in zip(a, b))
+
+
 def roads(mesh, segments, ground, triangle_limit):
     first = len(mesh)
     used = 0
-    for _, _, _, segment, width, bridge in sorted(segments):
+    remaining = []
+    for item in segments:
+        _, _, _, segment, width, bridge = item
         length, (ax, az), (bx, bz) = segment
         parts = max(1, math.ceil(length / 145))
         if len(mesh) - first + parts * 2 * river.TRIANGLE_SIZE > triangle_limit * river.TRIANGLE_SIZE:
+            remaining.append(item)
             continue
         dx, dz = bx - ax, bz - az
         ox, oz = dz * width / (2 * length), -dx * width / (2 * length)
@@ -184,7 +210,7 @@ def roads(mesh, segments, ground, triangle_limit):
                 face(mesh, (previous[0], pair[1], pair[0]), river.ASPHALT)
             previous = pair
         used += 1
-    return used
+    return used, remaining
 
 
 def airport_runways(mesh, ground):
@@ -194,7 +220,7 @@ def airport_runways(mesh, ground):
         a, b = (point(*end) for end in runway["ends"])
         length = math.dist(a, b)
         segments.append((0, -length, i, (length, a, b), runway["width"], False))
-    count = roads(mesh, segments, lambda x, z: ground(x, z) + .85, 600)
+    count, _ = roads(mesh, sorted(segments), lambda x, z: ground(x, z) + .85, 600)
     assert count == len(runways)
     return count
 
@@ -245,7 +271,54 @@ def surfaces(mesh, ground):
                         face(mesh, clipped, material)
 
 
-def source_features(path, bounds):
+def legacy_buildings():
+    slots = defaultdict(list)
+    materials = {river.ROOF, river.GLASS, river.STONE, river.DARK_GLASS,
+                 *river.FACADE_MATERIALS.values(), river.ROOF_EDGE}
+    for name in ("riverfront", *(tile["id"] for tile in neighborhood.TILES)):
+        raw = gzip.decompress((ROOT / f"public/atlas-river/{name}.bin.gz").read_bytes())
+        previous = None
+        footprint = []
+        # The original mesh groups each building in a contiguous batch with a shared seed.
+        for x, _, z, _, _, _, material, seed in river.VERTEX.iter_unpack(raw):
+            if material not in materials:
+                continue
+            if seed != previous:
+                if footprint:
+                    add_footprint(slots, footprint)
+                    footprint = []
+                previous = seed
+            footprint.append((x, z))
+        if footprint:
+            add_footprint(slots, footprint)
+    return slots
+
+
+def add_footprint(slots, points):
+    box = footprint_bounds(points)
+    for cell in footprint_cells(box):
+        slots[cell].append(box)
+
+
+def footprint_bounds(points):
+    xs, zs = zip(*points)
+    return min(xs), max(xs), min(zs), max(zs)
+
+
+def footprint_cells(box):
+    west, east, north, south = box
+    return ((col, row) for col in range(math.floor(west / 60), math.floor(east / 60) + 1)
+            for row in range(math.floor(north / 60), math.floor(south / 60) + 1))
+
+
+def overlaps_legacy(points, slots):
+    west, east, north, south = bounds = footprint_bounds(points)
+    # shortcut: use bounding boxes until preserving infill in legacy courtyards matters.
+    return any(min(east, e) - max(west, w) > 1 and min(south, s) - max(north, n) > 1
+               for cell in footprint_cells(bounds) for w, e, n, s in slots.get(cell, ()))
+
+
+def source_features(path, bounds, legacy):
     data = json.loads(path.read_bytes())
     if data["osm3s"]["timestamp_osm_base"] != build_grid["snapshot"]:
         raise ValueError(f"OSM snapshot mismatch in {path.name}")
@@ -274,10 +347,10 @@ def source_features(path, bounds):
         elif building and geometry[0] == geometry[-1] and len(points) >= 4:
             x, z = (sum(axis) / (len(points) - 1) for axis in zip(*points[:-1]))
             west, east, north, south = bounds
-            if not (west <= x < east and north <= z < south) or any(box_distance(x, z, box) < 12 for box in protected):
+            if not (west <= x < east and north <= z < south):
                 continue
             area = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(points, points[1:]))) / 2
-            if area < 30 or osm_id in river.EXCLUDED_BUILDINGS:
+            if area < 30 or osm_id in river.EXCLUDED_BUILDINGS or overlaps_legacy(points, legacy):
                 continue
             height = river.tag_metres(tags.get("height")) or 3.15 * river.tag_metres(tags.get("building:levels"))
             if not height:
@@ -288,30 +361,35 @@ def source_features(path, bounds):
 
 
 def structures(overview, detail, ground, candidates):
-    neighborhoods, broad = Counter(), Counter()
-    count = 0
-    for _, osm_id, x, z, height, seed, tags, points in sorted(candidates):
-        block = (math.floor(x / 150), math.floor(z / 150))
-        if neighborhoods[block] >= 3:
-            continue
+    broad = set()
+    blocks = set()
+    counts = Counter(buildings=0, residential=0, legacyInfill=0)
+    for _, osm_id, x, z, height, seed, tags, points in spread(candidates, building_cell, lambda item: item[2:4]):
+        if counts["buildings"] >= detail_buildings:
+            break
+        inside_legacy = any(box_distance(x, z, box) == 0 for box in protected)
         batch = bytearray()
-        # Leave walls slightly below the terrain to avoid gaps on grades.
+        # Sink the walls into the terrain and the original flat scene overlays.
         level = min(ground(px, pz) for px, pz in points) - .22
-        river.compact_building(batch, [(px, 0, pz) for px, pz in points], level, min(430, height),
-                               river.building_material(tags, osm_id), seed)
+        kind = tags.get("building")
+        residential = kind in {"house", "detached", "semidetached_house", "terrace", "residential", "apartments"}
+        material = river.building_material(tags, osm_id)
+        if residential and not (tags.get("building:material") or tags.get("building:colour")):
+            material = river.WARM_MASONRY
+        river.compact_building(batch, [(px, 0, pz) for px, pz in points], level, min(430, height), material, seed)
         if not batch:
             continue
-        coarse_block = (math.floor(x / 1050), math.floor(z / 1050))
-        if broad[coarse_block] < 1 and len(broad) < 12:
+        coarse_block = math.floor(x / 1050), math.floor(z / 1050)
+        if not inside_legacy and coarse_block not in broad and len(broad) < 12:
             overview.extend(batch)
-            broad[coarse_block] += 1
-        elif count < 310 and len(detail) + len(batch) <= 7200 * river.TRIANGLE_SIZE:
+            broad.add(coarse_block)
+        elif len(detail) + len(batch) <= detail_triangles * river.TRIANGLE_SIZE:
             detail.extend(batch)
-            count += 1
-        else:
-            continue
-        neighborhoods[block] += 1
-    return count, sum(broad.values())
+            blocks.add((math.floor(x / building_cell), math.floor(z / building_cell)))
+            counts["buildings"] += 1
+            counts["residential"] += residential
+            counts["legacyInfill"] += inside_legacy
+    return {**counts, "buildingCells": len(blocks)}, len(broad)
 
 
 def save(path, content, check):
@@ -371,16 +449,20 @@ def main():
     surfaces(overview, ground)
     counts = Counter()
     tiles = []
+    legacy = legacy_buildings()
     for name in sorted(areas):
         bounds = bounds_for(name, west0, south0, spacing)
         detail = bytearray()
-        buildings, arterials, streets = source_features(offline / "source-osm" / name, bounds)
-        counts["roads"] += roads(overview, arterials, ground, 410)
-        local_roads = roads(detail, streets, ground, 1250)
+        buildings, arterials, streets = source_features(offline / "source-osm" / name, bounds, legacy)
+        main_roads, remaining = roads(overview, sorted(arterials), ground, 410)
+        counts["roads"] += main_roads
+        connecting_roads, _ = roads(detail, spread(remaining, road_cell, street_center), ground, detail_arterial_triangles)
+        local_roads, _ = roads(detail, spread(streets, road_cell, street_center), ground, detail_street_triangles)
         local_buildings, broad_buildings = structures(overview, detail, ground, buildings)
         counts["buildings"] += broad_buildings
-        tiles.append(mesh_asset(name.split(".")[0], bounds, detail, {"roads": local_roads, "buildings": local_buildings},
-                                140_000, args.check))
+        metrics = {"roads": local_roads + connecting_roads, "sourceRoadSegments": len(streets) + len(remaining),
+                   "sourceBuildings": len(buildings), **local_buildings}
+        tiles.append(mesh_asset(name.split(".")[0], bounds, detail, metrics, detail_bytes, args.check))
     counts["runways"] = airport_runways(overview, ground)
     manifest = {"overview": mesh_asset("city-overview", world, overview, dict(counts), 850_000, args.check),
                 "tiles": tiles}

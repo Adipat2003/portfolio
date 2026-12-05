@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { gzipSync } from "node:zlib";
 
 const views = [
 	{ name: "waterfront", width: 1440, height: 900 },
@@ -173,6 +174,88 @@ async function profileNeighborhoodPan(page, canvas) {
 	};
 }
 
+async function checkPilotEdge(browser, baseUrl, capture) {
+	const page = await browser.newPage({ viewport: { width: 960, height: 620 }, reducedMotion: "reduce" });
+	try {
+		await page.addInitScript(() => {
+			const getContext = HTMLCanvasElement.prototype.getContext;
+			HTMLCanvasElement.prototype.getContext = function (type, options) {
+				return getContext.call(this, type, type === "webgl" ? { ...options, preserveDrawingBuffer: true } : options);
+			};
+		});
+		// A uniform, identifiable base measures actual compositing independently of city asset changes.
+		const plane = (west, east, north, south, y, material) => {
+			const vertices = [[west, north], [west, south], [east, south], [west, north], [east, south], [east, north]];
+			return Buffer.from(Float32Array.from(vertices.flatMap(([x, z]) => [x, y, z, 0, 1, 0, material, 0])).buffer);
+		};
+		await page.route("**/atlas-river/city-overview.bin.gz", (route) =>
+			route.fulfill({ body: gzipSync(plane(-5000, 0, -2000, 2000, -8, 22)) }));
+		await page.route("**/atlas-river/west-loop.bin.gz", (route) =>
+			route.fulfill({ body: gzipSync(Buffer.concat([
+				plane(-3870, -1380, -1470, 1580, -6, 8),
+				plane(-3840, -3760, 420, 580, 35, 0),
+			])) }));
+		await page.route("**/atlas-river/chicago-*.bin.gz", (route) => route.abort());
+		await page.clock.setFixedTime(new Date("2026-07-15T18:00:00Z"));
+		await page.goto(new URL("#atlas", baseUrl).href, { waitUntil: "domcontentloaded" });
+		const scene = page.locator(".willis-riverfront[data-entry=true]");
+		const canvas = scene.locator('canvas[data-city-overview="ready"]');
+		await canvas.waitFor();
+		const settings = scene.locator('summary[aria-label="Conditions"]');
+		await settings.click();
+		await scene.getByLabel("Time", { exact: true }).selectOption("daylight");
+		await scene.getByLabel("Weather", { exact: true }).selectOption("clear");
+		await settings.click();
+		const mapView = scene.locator('summary:has-text("Map view")');
+		await mapView.click();
+		await scene.getByLabel("Go to", { exact: true }).selectOption("West Loop");
+		await mapView.click();
+		await page.waitForFunction(() => document.querySelector(".riverfront-canvas").dataset.cityCenter === "-1901.00,311.00");
+		await canvas.evaluate((element) => {
+			const press = (key, shiftKey = false) => element.dispatchEvent(new KeyboardEvent("keydown", { key, shiftKey, bubbles: true }));
+			for (let index = 0; index < 36; index++) press("ArrowLeft");
+			for (let index = 0; index < 5; index++) press("ArrowUp", true);
+		});
+		await page.waitForFunction(() => {
+			const { cityCenter, neighborhoods } = document.querySelector(".riverfront-canvas").dataset;
+			return Number(cityCenter.split(",")[0]) < -3650 && neighborhoods?.includes("west-loop");
+		});
+		await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+		const pixels = await canvas.evaluate((element) => {
+			const gl = element.getContext("webgl");
+			const program = gl.getParameter(gl.CURRENT_PROGRAM);
+			const uniform = (name) => gl.getUniform(program, gl.getUniformLocation(program, name));
+			const eye = uniform("uEye"), back = uniform("uBack"), right = uniform("uRight"), up = uniform("uUp");
+			const [focalX, focalY] = uniform("uFocal");
+			const shift = uniform("uShift");
+			function countBase(elevation, south) {
+				const local = [-3800 - eye[0], elevation - eye[1], south - eye[2]];
+				const dot = (axis) => axis.reduce((sum, coordinate, index) => sum + coordinate * local[index], 0);
+				const depth = -dot(back);
+				const x = Math.round((1 + dot(right) / (focalX * depth) + shift) * element.width / 2);
+				const y = Math.round((1 + dot(up) / (focalY * depth)) * element.height / 2);
+				if (x < 8 || x >= element.width - 8 || y < 8 || y >= element.height - 8) return null;
+				const sample = new Uint8Array(16 * 16 * 4);
+				gl.readPixels(x - 8, y - 8, 16, 16, gl.RGBA, gl.UNSIGNED_BYTE, sample);
+				let base = 0;
+				for (let offset = 0; offset < sample.length; offset += 4) {
+					const matchesBase = Math.abs(sample[offset] - 62) <= 1 && Math.abs(sample[offset + 1] - 77) <= 1 &&
+						Math.abs(sample[offset + 2] - 87) <= 1;
+					if (matchesBase) base++;
+				}
+				return base;
+			}
+			return { ground: countBase(-6, 311), roof: countBase(35, 500), scale: uniform("uMapScale") };
+		});
+		await capture(page, "atlas-west-loop-edge");
+		assert.ok(pixels.scale < 1.5 && pixels.ground > 140 && pixels.ground < 250,
+			`the close West Loop fade reveals the painted basemap underneath the pilot: ${JSON.stringify(pixels)}`);
+		assert.equal(pixels.roof, 0, "the edge fade keeps buildings opaque");
+	} finally {
+		await page.close();
+	}
+}
+
 export async function checkAtlasNeighborhoods(browser, baseUrl, capture) {
 	const west = { id: "west-loop", key: "ArrowLeft", presses: 33, width: 1440, height: 900 };
 	const south = { id: "near-south-side", key: "ArrowDown", presses: 28, width: 1440, height: 900 };
@@ -204,7 +287,7 @@ export async function checkAtlasNeighborhoods(browser, baseUrl, capture) {
 			const canvas = scene.locator("canvas");
 			await canvas.waitFor();
 			await scene.locator('canvas[data-city-overview="ready"]').waitFor();
-			assert.deepEqual(requests, ["riverfront", "city-overview"], "downtown loads before the broad city mesh");
+			assert.deepEqual(requests.slice(0, 2), ["riverfront", "city-overview"], "downtown loads before the broad city mesh and infill");
 			if (presses) {
 				for (let index = 0; index < presses; index++) await canvas.press(key);
 				if (delayed) {
@@ -234,7 +317,7 @@ export async function checkAtlasNeighborhoods(browser, baseUrl, capture) {
 		}
 	}
 	for (const [width, height] of [[1440, 900], [390, 844]]) {
-		const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce" });
+		const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 500, reducedMotion: "reduce" });
 		try {
 			await page.clock.setFixedTime(new Date("2026-07-15T18:00:00Z"));
 			await page.goto(new URL("#atlas", baseUrl).href, { waitUntil: "domcontentloaded" });
@@ -253,6 +336,42 @@ export async function checkAtlasNeighborhoods(browser, baseUrl, capture) {
 			const cityHome = scene.getByRole("button", { name: "Downtown", exact: true });
 			const button = await cityHome.boundingBox();
 			assert.ok(button && button.x >= 0 && button.x + button.width <= width, "city extent control fits horizontally");
+			const pullman = scene.getByRole("button", { name: "Fly to Pullman", exact: true });
+			await pullman.waitFor();
+			if (width < 500) await pullman.tap();
+			else await pullman.press("Enter");
+			await page.waitForFunction(() => {
+				const canvas = document.querySelector(".riverfront-canvas");
+				return canvas.dataset.cityCenter === "1972.00,21154.00" && canvas.dataset.cityFlight === "idle";
+			});
+			assert.equal(await pullman.isVisible(), false, "reduced-motion descent arrives immediately and removes aerial labels");
+			await canvas.press("Equal");
+			await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.renderZoom === "0.6000");
+			if (width > 500 && browser.browserType().name() === "chromium") {
+				await scene.getByRole("button", { name: "All Chicago", exact: true }).click();
+				await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.renderZoom === "0.0120");
+				const vicinity = scene.getByRole("button", { name: "Fly to Hyde Park", exact: true });
+				for (const expected of ["0.0234", "0.5000"]) {
+					const area = await vicinity.boundingBox();
+					assert.ok(area, "Hyde Park remains labelable as the camera aims inland");
+					await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
+					await page.mouse.wheel(0, -300);
+					await page.waitForFunction((zoom) => document.querySelector(".riverfront-canvas")?.dataset.renderZoom === zoom, expected);
+				}
+				assert.equal(await canvas.getAttribute("data-city-center"), "3474.00,10051.00", "wheel capture descends to the visible destination nearest the cursor");
+				await scene.getByRole("button", { name: "All Chicago", exact: true }).click();
+				await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.renderZoom === "0.0120");
+				await page.emulateMedia({ reducedMotion: "no-preference" });
+				await pullman.click();
+				await scene.locator('canvas[data-city-flight="descending"]').waitFor();
+				await canvas.press("Escape");
+				await scene.locator('canvas[data-city-flight="idle"]').waitFor();
+				assert.ok(Number(await canvas.getAttribute("data-render-zoom")) < .5, "Escape holds the current descent view");
+				await page.emulateMedia({ reducedMotion: "reduce" });
+				if (await cityHome.isVisible()) await cityHome.click();
+			}
+			await scene.getByRole("button", { name: "All Chicago", exact: true }).click();
+			await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.renderZoom === "0.0120");
 			await capture(page, `atlas-all-chicago-${width}`);
 			const sceneBox = await canvas.boundingBox();
 			const dragFromX = width * .22;
@@ -290,6 +409,7 @@ export async function checkAtlasNeighborhoods(browser, baseUrl, capture) {
 			await page.close();
 		}
 	}
+	await checkPilotEdge(browser, baseUrl, capture);
 	console.log("Atlas city overview and neighborhood browser checks passed");
 	if (profile) console.log(JSON.stringify(timings, null, 2));
 }

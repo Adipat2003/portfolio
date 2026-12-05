@@ -20,6 +20,16 @@ for (const [name, point] of Object.entries(anchors)) {
   assert(tiles.some(({ bounds, roads, buildings }) => boundsContain(bounds, point) && roads && buildings), name);
 }
 
+assert(tiles.reduce((sum, tile) => sum + tile.buildings, 0) >= 44_000, "citywide detailed building coverage");
+assert(tiles.reduce((sum, tile) => sum + tile.roads, 0) >= 32_000, "citywide detailed street coverage");
+assert(tiles.reduce((sum, tile) => sum + tile.legacyInfill, 0) >= 1_500, "infill in the original scene bounds");
+
+const densityProbes = new Map([
+  ["chicago-r08-c06", { label: "Wicker Park", point: [-3908, -2667], roofs: 15, streetCells: 55 }],
+  ["chicago-r05-c07", { label: "Bronzeville", point: [366, 6775], roofs: 22, streetCells: 55 }],
+  ["chicago-r07-c07", { label: "Loop infill", point: [0, 0], roofs: 35, streetCells: 0 }],
+]);
+
 const terrainProbes = [
   { point: [8000, 0], material: 4, label: "water east of downtown" },
   { point: [20000, 15000], material: 4, label: "water off the South Side" },
@@ -32,7 +42,12 @@ for (const mesh of [overview, ...tiles]) {
   const unpacked = gunzipSync(packed);
   assert.equal(packed.length, mesh.bytes, mesh.id);
   assert.equal(unpacked.length, 96 * mesh.triangles, mesh.id);
-  assert(mesh.bytes <= (mesh === overview ? 850_000 : 140_000), mesh.id);
+  assert(mesh.bytes <= (mesh === overview ? 850_000 : 220_000), mesh.id);
+  if (mesh !== overview) {
+    assert(mesh.triangles <= 14_500, mesh.id);
+    assert(mesh.buildings <= mesh.sourceBuildings && mesh.roads <= mesh.sourceRoadSegments, mesh.id);
+    assert(mesh.buildingCells <= mesh.buildings && mesh.buildingCells > 0, mesh.id);
+  }
   const materials = new Set();
   for (let offset = 0; offset < unpacked.length; offset += 32) {
     const x = unpacked.readFloatLE(offset);
@@ -45,6 +60,23 @@ for (const mesh of [overview, ...tiles]) {
   }
   assert(materials.has(23), `${mesh.id} has mapped roads`);
   assert(materials.has(0), `${mesh.id} has building roofs`);
+  const probe = densityProbes.get(mesh.id);
+  if (probe) {
+    const roofs = new Set();
+    const streets = new Set();
+    for (let offset = 0; offset < unpacked.length; offset += 96) {
+      const material = unpacked.readFloatLE(offset + 24);
+      if (material !== 0 && material !== 23) continue;
+      const center = (axis) => [0, 32, 64].reduce((sum, step) => sum + unpacked.readFloatLE(offset + step + axis), 0) / 3;
+      const x = center(0);
+      const z = center(8);
+      if (Math.abs(x - probe.point[0]) >= 400 || Math.abs(z - probe.point[1]) >= 400) continue;
+      if (material === 0) roofs.add(unpacked.readFloatLE(offset + 28));
+      if (material === 23) streets.add(`${Math.floor(x / 65)},${Math.floor(z / 65)}`);
+    }
+    assert(roofs.size >= probe.roofs, `${probe.label} has ${roofs.size} building seeds within 400 m`);
+    assert(streets.size >= probe.streetCells, `${probe.label} has streets in ${streets.size} local cells`);
+  }
   if (mesh === overview) {
     assert(materials.has(5), "Overview has parks");
     const remaining = new Set(terrainProbes);

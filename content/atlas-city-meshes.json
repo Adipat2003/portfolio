@@ -7,10 +7,10 @@
       -18375,
       29400
     ],
-    "bytes": 784372,
-    "triangles": 66232,
+    "bytes": 784547,
+    "triangles": 66243,
     "roads": 6874,
-    "buildings": 750,
+    "buildings": 749,
     "runways": 8
   },
   "tiles": [
@@ -22,10 +22,15 @@
         24655.0,
         28505.0
       ],
-      "bytes": 74776,
-      "triangles": 5799,
-      "roads": 270,
-      "buildings": 310
+      "bytes": 189305,
+      "triangles": 14499,
+      "roads": 742,
+      "sourceRoadSegments": 742,
+      "sourceBuildings": 6210,
+      "buildings": 942,
+      "residential": 160,
+      "legacyInfill": 0,
+      "buildingCells": 724
     },
     {
       "id": "chicago-r00-c07",
@@ -35,10 +40,15 @@
         24655.0,
         28505.0
       ],
-      "bytes": 87215,
-      "triangles": 7198,
-      "roads": 267,
-      "buildings": 302
+      "bytes": 183890,
+      "triangles": 14495,
+      "roads": 683,
+      "sourceRoadSegments": 683,
+      "sourceBuildings": 8832,
+      "buildings": 884,
+      "residential": 70,
+      "legacyInfill": 0,
+      "buildingCells": 884
     },
     {
       "id": "chicago-r00-c08",
@@ -48,10 +58,15 @@
         24655.0,
         28505.0
       ],
-      "bytes": 67782,
-      "triangles": 5406,
-      "roads": 356,
-      "buildings": 310
+      "bytes": 161796,
+      "triangles": 13180,
+      "roads": 482,
+      "sourceRoadSegments": 482,
+      "sourceBuildings": 6642,
+      "buildings": 950,
+      "residential": 401,
+      "legacyInfill": 0,
+      "buildingCells": 545
     },
     {
       "id": "chicago-r00-c09",
@@ -61,10 +76,15 @@
         24655.0,
         28505.0
       ],
-      "bytes": 61267,
-      "triangles": 4927,
+      "bytes": 177594,
+      "triangles": 14417,
       "roads": 108,
-      "buildings": 310
+      "sourceRoadSegments": 108,
+      "sourceBuildings": 2964,
+      "buildings": 950,
+      "residential": 13,
+      "legacyInfill": 0,
+      "buildingCells": 270
     },
     {
       "id": "chicago-r01-c04",
@@ -74,10 +94,15 @@
         20805.0,
         24655.0
       ],
-      "bytes": 78855,
-      "triangles": 6078,
-      "roads": 254,
-      "buildings": 310
+      "bytes": 190312,
+      "triangles": 14500,
+      "roads": 695,
+      "sourceRoadSegments": 695,
+      "sourceBuildings": 6883,
+      "buildings": 842,
+      "residential": 372,
+      "legacyInfill": 0,
+      "buildingCells": 842
     },
     {
       "id": "chicago-r01-c05",
@@ -87,10 +112,15 @@
         20805.0,
         24655.0
       ],
-      "bytes": 78162,
-      "triangles": 6165,
-      "roads": 190,
-      "buildings": 310
+      "bytes": 188884,
+      "triangles": 14498,
+      "roads": 713,
+      "sourceRoadSegments": 713,
+      "sourceBuildings": 14355,
+      "buildings": 840,
+      "residential": 260,
+      "legacyInfill": 0,
+      "buildingCells": 840
     },
     {
       "id": "chicago-r01-c06",
@@ -100,10 +130,15 @@
         20805.0,
         24655.0
       ],
-      "bytes": 78037,
-      "triangles": 6201,
-      "roads": 139,
-      "buildings": 310
+      "bytes": 185931,
+      "triangles": 14494,
+      "roads": 724,
+      "sourceRoadSegments": 980,
+      "sourceBuildings": 18468,
+      "buildings": 731,
+      "residential": 69,
+      "legacyInfill": 0,
+      "buildingCells": 731
     },
     {
       "id": "chicago-r01-c07",
@@ -113,10 +148,15 @@
         20805.0,
         24655.0
       ],
-      "bytes": 84528,
-      "triangles": 6762,
-      "roads": 179,
-      "buildings": 310
+      "bytes": 185140,
+      "triangles": 14499,
+      "roads": 641,
+      "sourceRoadSegments": 641,
+      "sourceBuildings": 13873,
+      "buildings": 782,
+      "residential": 13,
+      "legacyInfill": 0,
+      "buildingCells": 782
     },
     {
       "id": "chicago-r01-c08",
@@ -126,10 +166,15 @@
         20805.0,
         24655.0
       ],
-      "bytes": 70094,
-      "triangles": 5631,
+      "bytes": 175733,
+      "triangles": 14493,
       "roads": 66,
-      "buildings": 279
+      "sourceRoadSegments": 66,
+      "sourceBuildings": 884,
+      "buildings": 804,
+      "residential": 0,
+      "legacyInfill": 0,
+      "buildingCells": 220
     },
     {
       "id": "chicago-r01-c09",
@@ -139,10 +184,15 @@
         20805.0,
         24655.0
       ],
-      "bytes": 62797,
-      "triangles": 5186,
+      "bytes": 160622,
+      "triangles": 13395,
       "roads": 185,
-      "buildings": 310
+      "sourceRoadSegments": 185,
+      "sourceBuildings": 4668,
+      "buildings": 950,
+      "residential": 4,
+      "legacyInfill": 0,
+      "buildingCells": 260
     },
     {
       "id": "chicago-r02-c05",
@@ -152,10 +202,15 @@
         16955.0,
         20805.0
       ],
-      "bytes": 80028,
-      "triangles": 6471,
-      "roads": 99,
-      "buildings": 310
+      "bytes": 183195,
+      "triangles": 14500,
+      "roads": 545,
+      "sourceRoadSegments": 622,
+      "sourceBuildings": 20362,
+      "buildings": 774,
+      "residential": 225,
+      "legacyInfill": 0,
+      "buildingCells": 774
     },
     {
       "id": "chicago-r02-c06",
@@ -165,10 +220,15 @@
         16955.0,
         20805.0
       ],
-      "bytes": 82123,
-      "triangles": 6603,
-      "roads": 110,
-      "buildings": 310
+      "bytes": 182082,
+      "triangles": 14498,
+      "roads": 624,
+      "sourceRoadSegments": 1044,
+      "sourceBuildings": 24475,
+      "buildings": 648,
+      "residential": 8,
+      "legacyInfill": 0,
+      "buildingCells": 648
     },
     {
       "id": "chicago-r02-c07",
@@ -178,10 +238,15 @@
         16955.0,
         20805.0
       ],
-      "bytes": 81983,
-      "triangles": 6525,
-      "roads": 138,
-      "buildings": 310
+      "bytes": 184721,
+      "triangles": 14496,
+      "roads": 728,
+      "sourceRoadSegments": 992,
+      "sourceBuildings": 22292,
+      "buildings": 709,
+      "residential": 55,
+      "legacyInfill": 0,
+      "buildingCells": 709
     },
     {
       "id": "chicago-r02-c08",
@@ -191,10 +256,15 @@
         16955.0,
         20805.0
       ],
-      "bytes": 86832,
-      "triangles": 6999,
-      "roads": 200,
-      "buildings": 310
+      "bytes": 184523,
+      "triangles": 14496,
+      "roads": 717,
+      "sourceRoadSegments": 734,
+      "sourceBuildings": 13059,
+      "buildings": 738,
+      "residential": 22,
+      "legacyInfill": 0,
+      "buildingCells": 738
     },
     {
       "id": "chicago-r02-c09",
@@ -204,10 +274,15 @@
         16955.0,
         20805.0
       ],
-      "bytes": 70341,
-      "triangles": 5674,
-      "roads": 174,
-      "buildings": 310
+      "bytes": 178218,
+      "triangles": 14498,
+      "roads": 237,
+      "sourceRoadSegments": 237,
+      "sourceBuildings": 6824,
+      "buildings": 913,
+      "residential": 1,
+      "legacyInfill": 0,
+      "buildingCells": 434
     },
     {
       "id": "chicago-r03-c04",
@@ -217,10 +292,15 @@
         13105.0,
         16955.0
       ],
-      "bytes": 79488,
-      "triangles": 6354,
-      "roads": 140,
-      "buildings": 310
+      "bytes": 185292,
+      "triangles": 14498,
+      "roads": 709,
+      "sourceRoadSegments": 709,
+      "sourceBuildings": 13666,
+      "buildings": 782,
+      "residential": 408,
+      "legacyInfill": 0,
+      "buildingCells": 782
     },
     {
       "id": "chicago-r03-c05",
@@ -230,10 +310,15 @@
         13105.0,
         16955.0
       ],
-      "bytes": 82421,
-      "triangles": 6645,
-      "roads": 142,
-      "buildings": 310
+      "bytes": 182449,
+      "triangles": 14496,
+      "roads": 766,
+      "sourceRoadSegments": 832,
+      "sourceBuildings": 25444,
+      "buildings": 714,
+      "residential": 45,
+      "legacyInfill": 0,
+      "buildingCells": 714
     },
     {
       "id": "chicago-r03-c06",
@@ -243,10 +328,15 @@
         13105.0,
         16955.0
       ],
-      "bytes": 87867,
-      "triangles": 7146,
-      "roads": 115,
-      "buildings": 310
+      "bytes": 180618,
+      "triangles": 14497,
+      "roads": 711,
+      "sourceRoadSegments": 1090,
+      "sourceBuildings": 25835,
+      "buildings": 602,
+      "residential": 12,
+      "legacyInfill": 0,
+      "buildingCells": 602
     },
     {
       "id": "chicago-r03-c07",
@@ -256,10 +346,15 @@
         13105.0,
         16955.0
       ],
-      "bytes": 88207,
-      "triangles": 7193,
-      "roads": 116,
-      "buildings": 297
+      "bytes": 180760,
+      "triangles": 14492,
+      "roads": 722,
+      "sourceRoadSegments": 1114,
+      "sourceBuildings": 22985,
+      "buildings": 567,
+      "residential": 12,
+      "legacyInfill": 0,
+      "buildingCells": 567
     },
     {
       "id": "chicago-r03-c08",
@@ -269,10 +364,15 @@
         13105.0,
         16955.0
       ],
-      "bytes": 87936,
-      "triangles": 7195,
-      "roads": 97,
-      "buildings": 287
+      "bytes": 179069,
+      "triangles": 14499,
+      "roads": 549,
+      "sourceRoadSegments": 917,
+      "sourceBuildings": 24602,
+      "buildings": 562,
+      "residential": 26,
+      "legacyInfill": 0,
+      "buildingCells": 562
     },
     {
       "id": "chicago-r03-c09",
@@ -282,10 +382,15 @@
         13105.0,
         16955.0
       ],
-      "bytes": 12142,
-      "triangles": 935,
+      "bytes": 61437,
+      "triangles": 4870,
       "roads": 34,
-      "buildings": 59
+      "sourceRoadSegments": 34,
+      "sourceBuildings": 392,
+      "buildings": 383,
+      "residential": 1,
+      "legacyInfill": 0,
+      "buildingCells": 51
     },
     {
       "id": "chicago-r04-c03",
@@ -295,10 +400,15 @@
         9255.0,
         13105.0
       ],
-      "bytes": 83663,
-      "triangles": 6639,
-      "roads": 130,
-      "buildings": 310
+      "bytes": 188389,
+      "triangles": 14496,
+      "roads": 804,
+      "sourceRoadSegments": 804,
+      "sourceBuildings": 19030,
+      "buildings": 812,
+      "residential": 47,
+      "legacyInfill": 0,
+      "buildingCells": 812
     },
     {
       "id": "chicago-r04-c04",
@@ -308,10 +418,15 @@
         9255.0,
         13105.0
       ],
-      "bytes": 83375,
-      "triangles": 6646,
-      "roads": 146,
-      "buildings": 310
+      "bytes": 185911,
+      "triangles": 14497,
+      "roads": 769,
+      "sourceRoadSegments": 769,
+      "sourceBuildings": 22450,
+      "buildings": 798,
+      "residential": 11,
+      "legacyInfill": 0,
+      "buildingCells": 798
     },
     {
       "id": "chicago-r04-c05",
@@ -321,10 +436,15 @@
         9255.0,
         13105.0
       ],
-      "bytes": 85230,
-      "triangles": 6960,
-      "roads": 100,
-      "buildings": 310
+      "bytes": 178219,
+      "triangles": 14500,
+      "roads": 621,
+      "sourceRoadSegments": 764,
+      "sourceBuildings": 37232,
+      "buildings": 617,
+      "residential": 8,
+      "legacyInfill": 0,
+      "buildingCells": 617
     },
     {
       "id": "chicago-r04-c06",
@@ -334,10 +454,15 @@
         9255.0,
         13105.0
       ],
-      "bytes": 80860,
-      "triangles": 6540,
-      "roads": 111,
-      "buildings": 310
+      "bytes": 180394,
+      "triangles": 14494,
+      "roads": 656,
+      "sourceRoadSegments": 916,
+      "sourceBuildings": 17980,
+      "buildings": 662,
+      "residential": 28,
+      "legacyInfill": 0,
+      "buildingCells": 662
     },
     {
       "id": "chicago-r04-c07",
@@ -347,10 +472,15 @@
         9255.0,
         13105.0
       ],
-      "bytes": 87953,
-      "triangles": 7198,
-      "roads": 187,
-      "buildings": 254
+      "bytes": 179337,
+      "triangles": 14494,
+      "roads": 723,
+      "sourceRoadSegments": 1142,
+      "sourceBuildings": 10781,
+      "buildings": 525,
+      "residential": 104,
+      "legacyInfill": 0,
+      "buildingCells": 525
     },
     {
       "id": "chicago-r04-c08",
@@ -360,10 +490,15 @@
         9255.0,
         13105.0
       ],
-      "bytes": 89666,
-      "triangles": 7199,
-      "roads": 390,
-      "buildings": 257
+      "bytes": 179233,
+      "triangles": 14496,
+      "roads": 566,
+      "sourceRoadSegments": 566,
+      "sourceBuildings": 2928,
+      "buildings": 569,
+      "residential": 170,
+      "legacyInfill": 0,
+      "buildingCells": 401
     },
     {
       "id": "chicago-r05-c04",
@@ -373,10 +508,15 @@
         5405.0,
         9255.0
       ],
-      "bytes": 86655,
-      "triangles": 6936,
-      "roads": 191,
-      "buildings": 310
+      "bytes": 184217,
+      "triangles": 14500,
+      "roads": 461,
+      "sourceRoadSegments": 461,
+      "sourceBuildings": 12344,
+      "buildings": 874,
+      "residential": 184,
+      "legacyInfill": 0,
+      "buildingCells": 874
     },
     {
       "id": "chicago-r05-c05",
@@ -386,10 +526,15 @@
         5405.0,
         9255.0
       ],
-      "bytes": 90090,
-      "triangles": 7170,
-      "roads": 183,
-      "buildings": 310
+      "bytes": 187112,
+      "triangles": 14496,
+      "roads": 829,
+      "sourceRoadSegments": 873,
+      "sourceBuildings": 19167,
+      "buildings": 720,
+      "residential": 4,
+      "legacyInfill": 0,
+      "buildingCells": 720
     },
     {
       "id": "chicago-r05-c06",
@@ -399,10 +544,15 @@
         5405.0,
         9255.0
       ],
-      "bytes": 89741,
-      "triangles": 7198,
-      "roads": 177,
-      "buildings": 308
+      "bytes": 184724,
+      "triangles": 14495,
+      "roads": 782,
+      "sourceRoadSegments": 875,
+      "sourceBuildings": 20003,
+      "buildings": 711,
+      "residential": 21,
+      "legacyInfill": 0,
+      "buildingCells": 711
     },
     {
       "id": "chicago-r05-c07",
@@ -412,10 +562,15 @@
         5405.0,
         9255.0
       ],
-      "bytes": 88389,
-      "triangles": 7200,
-      "roads": 181,
-      "buildings": 277
+      "bytes": 182220,
+      "triangles": 14499,
+      "roads": 847,
+      "sourceRoadSegments": 1265,
+      "sourceBuildings": 9711,
+      "buildings": 562,
+      "residential": 154,
+      "legacyInfill": 0,
+      "buildingCells": 562
     },
     {
       "id": "chicago-r05-c08",
@@ -425,10 +580,15 @@
         5405.0,
         9255.0
       ],
-      "bytes": 17424,
-      "triangles": 1322,
+      "bytes": 41251,
+      "triangles": 3177,
       "roads": 112,
-      "buildings": 67
+      "sourceRoadSegments": 112,
+      "sourceBuildings": 200,
+      "buildings": 198,
+      "residential": 93,
+      "legacyInfill": 0,
+      "buildingCells": 40
     },
     {
       "id": "chicago-r06-c04",
@@ -438,10 +598,15 @@
         1555.0,
         5405.0
       ],
-      "bytes": 84580,
-      "triangles": 6876,
-      "roads": 116,
-      "buildings": 310
+      "bytes": 183201,
+      "triangles": 14499,
+      "roads": 603,
+      "sourceRoadSegments": 729,
+      "sourceBuildings": 20708,
+      "buildings": 764,
+      "residential": 19,
+      "legacyInfill": 0,
+      "buildingCells": 764
     },
     {
       "id": "chicago-r06-c05",
@@ -451,10 +616,15 @@
         1555.0,
         5405.0
       ],
-      "bytes": 89139,
-      "triangles": 7193,
-      "roads": 148,
-      "buildings": 300
+      "bytes": 183931,
+      "triangles": 14499,
+      "roads": 801,
+      "sourceRoadSegments": 1344,
+      "sourceBuildings": 21271,
+      "buildings": 640,
+      "residential": 20,
+      "legacyInfill": 0,
+      "buildingCells": 640
     },
     {
       "id": "chicago-r06-c06",
@@ -464,10 +634,15 @@
         1555.0,
         5405.0
       ],
-      "bytes": 89315,
-      "triangles": 7199,
-      "roads": 195,
-      "buildings": 303
+      "bytes": 185033,
+      "triangles": 14494,
+      "roads": 918,
+      "sourceRoadSegments": 1781,
+      "sourceBuildings": 15725,
+      "buildings": 659,
+      "residential": 79,
+      "legacyInfill": 7,
+      "buildingCells": 659
     },
     {
       "id": "chicago-r06-c07",
@@ -477,10 +652,15 @@
         1555.0,
         5405.0
       ],
-      "bytes": 34994,
-      "triangles": 2687,
-      "roads": 577,
-      "buildings": 91
+      "bytes": 185709,
+      "triangles": 14495,
+      "roads": 645,
+      "sourceRoadSegments": 645,
+      "sourceBuildings": 4108,
+      "buildings": 897,
+      "residential": 213,
+      "legacyInfill": 793,
+      "buildingCells": 480
     },
     {
       "id": "chicago-r07-c04",
@@ -490,10 +670,15 @@
         -2295.0,
         1555.0
       ],
-      "bytes": 88783,
-      "triangles": 7200,
-      "roads": 116,
-      "buildings": 301
+      "bytes": 181377,
+      "triangles": 14494,
+      "roads": 630,
+      "sourceRoadSegments": 1011,
+      "sourceBuildings": 21522,
+      "buildings": 602,
+      "residential": 43,
+      "legacyInfill": 0,
+      "buildingCells": 602
     },
     {
       "id": "chicago-r07-c05",
@@ -503,10 +688,15 @@
         -2295.0,
         1555.0
       ],
-      "bytes": 86180,
-      "triangles": 6885,
-      "roads": 164,
-      "buildings": 310
+      "bytes": 184275,
+      "triangles": 14499,
+      "roads": 790,
+      "sourceRoadSegments": 1415,
+      "sourceBuildings": 18513,
+      "buildings": 652,
+      "residential": 105,
+      "legacyInfill": 0,
+      "buildingCells": 652
     },
     {
       "id": "chicago-r07-c06",
@@ -516,10 +706,15 @@
         -2295.0,
         1555.0
       ],
-      "bytes": 80047,
-      "triangles": 6255,
-      "roads": 426,
-      "buildings": 310
+      "bytes": 186518,
+      "triangles": 14497,
+      "roads": 536,
+      "sourceRoadSegments": 536,
+      "sourceBuildings": 13839,
+      "buildings": 853,
+      "residential": 187,
+      "legacyInfill": 585,
+      "buildingCells": 853
     },
     {
       "id": "chicago-r07-c07",
@@ -529,10 +724,15 @@
         -2295.0,
         1555.0
       ],
-      "bytes": 76461,
-      "triangles": 6063,
-      "roads": 568,
-      "buildings": 235
+      "bytes": 183015,
+      "triangles": 14499,
+      "roads": 619,
+      "sourceRoadSegments": 619,
+      "sourceBuildings": 1984,
+      "buildings": 735,
+      "residential": 168,
+      "legacyInfill": 476,
+      "buildingCells": 562
     },
     {
       "id": "chicago-r08-c02",
@@ -542,10 +742,15 @@
         -6145.0,
         -2295.0
       ],
-      "bytes": 84221,
-      "triangles": 6618,
-      "roads": 258,
-      "buildings": 310
+      "bytes": 188104,
+      "triangles": 14494,
+      "roads": 668,
+      "sourceRoadSegments": 695,
+      "sourceBuildings": 8478,
+      "buildings": 861,
+      "residential": 36,
+      "legacyInfill": 0,
+      "buildingCells": 861
     },
     {
       "id": "chicago-r08-c03",
@@ -555,10 +760,15 @@
         -6145.0,
         -2295.0
       ],
-      "bytes": 79345,
-      "triangles": 6483,
-      "roads": 91,
-      "buildings": 310
+      "bytes": 181035,
+      "triangles": 14497,
+      "roads": 554,
+      "sourceRoadSegments": 800,
+      "sourceBuildings": 29756,
+      "buildings": 731,
+      "residential": 106,
+      "legacyInfill": 0,
+      "buildingCells": 731
     },
     {
       "id": "chicago-r08-c04",
@@ -568,10 +778,15 @@
         -6145.0,
         -2295.0
       ],
-      "bytes": 86151,
-      "triangles": 6951,
-      "roads": 128,
-      "buildings": 310
+      "bytes": 181224,
+      "triangles": 14491,
+      "roads": 608,
+      "sourceRoadSegments": 883,
+      "sourceBuildings": 32940,
+      "buildings": 656,
+      "residential": 14,
+      "legacyInfill": 0,
+      "buildingCells": 656
     },
     {
       "id": "chicago-r08-c05",
@@ -581,10 +796,15 @@
         -6145.0,
         -2295.0
       ],
-      "bytes": 87222,
-      "triangles": 6993,
-      "roads": 164,
-      "buildings": 310
+      "bytes": 182883,
+      "triangles": 14495,
+      "roads": 686,
+      "sourceRoadSegments": 1787,
+      "sourceBuildings": 33506,
+      "buildings": 640,
+      "residential": 116,
+      "legacyInfill": 0,
+      "buildingCells": 640
     },
     {
       "id": "chicago-r08-c06",
@@ -594,10 +814,15 @@
         -6145.0,
         -2295.0
       ],
-      "bytes": 89843,
-      "triangles": 7199,
-      "roads": 185,
-      "buildings": 288
+      "bytes": 183876,
+      "triangles": 14498,
+      "roads": 758,
+      "sourceRoadSegments": 1948,
+      "sourceBuildings": 26067,
+      "buildings": 579,
+      "residential": 154,
+      "legacyInfill": 0,
+      "buildingCells": 579
     },
     {
       "id": "chicago-r08-c07",
@@ -607,10 +832,15 @@
         -6145.0,
         -2295.0
       ],
-      "bytes": 70861,
-      "triangles": 5460,
-      "roads": 429,
-      "buildings": 221
+      "bytes": 185701,
+      "triangles": 14498,
+      "roads": 473,
+      "sourceRoadSegments": 473,
+      "sourceBuildings": 1400,
+      "buildings": 791,
+      "residential": 175,
+      "legacyInfill": 0,
+      "buildingCells": 183
     },
     {
       "id": "chicago-r09-c00",
@@ -620,10 +850,15 @@
         -9995.0,
         -6145.0
       ],
-      "bytes": 74351,
-      "triangles": 5670,
-      "roads": 334,
-      "buildings": 310
+      "bytes": 189775,
+      "triangles": 14500,
+      "roads": 522,
+      "sourceRoadSegments": 522,
+      "sourceBuildings": 5054,
+      "buildings": 950,
+      "residential": 87,
+      "legacyInfill": 0,
+      "buildingCells": 881
     },
     {
       "id": "chicago-r09-c01",
@@ -633,10 +868,15 @@
         -9995.0,
         -6145.0
       ],
-      "bytes": 81951,
-      "triangles": 6276,
-      "roads": 413,
-      "buildings": 310
+      "bytes": 186036,
+      "triangles": 14255,
+      "roads": 556,
+      "sourceRoadSegments": 556,
+      "sourceBuildings": 3999,
+      "buildings": 950,
+      "residential": 173,
+      "legacyInfill": 0,
+      "buildingCells": 500
     },
     {
       "id": "chicago-r09-c02",
@@ -646,10 +886,15 @@
         -9995.0,
         -6145.0
       ],
-      "bytes": 75062,
-      "triangles": 5790,
-      "roads": 271,
-      "buildings": 310
+      "bytes": 189946,
+      "triangles": 14498,
+      "roads": 679,
+      "sourceRoadSegments": 679,
+      "sourceBuildings": 11773,
+      "buildings": 886,
+      "residential": 138,
+      "legacyInfill": 0,
+      "buildingCells": 886
     },
     {
       "id": "chicago-r09-c03",
@@ -659,10 +904,15 @@
         -9995.0,
         -6145.0
       ],
-      "bytes": 85909,
-      "triangles": 7014,
-      "roads": 113,
-      "buildings": 310
+      "bytes": 182616,
+      "triangles": 14500,
+      "roads": 628,
+      "sourceRoadSegments": 740,
+      "sourceBuildings": 31453,
+      "buildings": 761,
+      "residential": 64,
+      "legacyInfill": 0,
+      "buildingCells": 761
     },
     {
       "id": "chicago-r09-c04",
@@ -672,10 +922,15 @@
         -9995.0,
         -6145.0
       ],
-      "bytes": 84128,
-      "triangles": 6765,
-      "roads": 116,
-      "buildings": 310
+      "bytes": 183651,
+      "triangles": 14499,
+      "roads": 623,
+      "sourceRoadSegments": 1302,
+      "sourceBuildings": 34229,
+      "buildings": 665,
+      "residential": 30,
+      "legacyInfill": 0,
+      "buildingCells": 665
     },
     {
       "id": "chicago-r09-c05",
@@ -685,10 +940,15 @@
         -9995.0,
         -6145.0
       ],
-      "bytes": 88783,
-      "triangles": 7196,
-      "roads": 133,
-      "buildings": 289
+      "bytes": 180511,
+      "triangles": 14497,
+      "roads": 648,
+      "sourceRoadSegments": 1316,
+      "sourceBuildings": 30592,
+      "buildings": 564,
+      "residential": 44,
+      "legacyInfill": 0,
+      "buildingCells": 564
     },
     {
       "id": "chicago-r09-c06",
@@ -698,10 +958,15 @@
         -9995.0,
         -6145.0
       ],
-      "bytes": 89341,
-      "triangles": 7196,
-      "roads": 177,
-      "buildings": 291
+      "bytes": 182258,
+      "triangles": 14495,
+      "roads": 808,
+      "sourceRoadSegments": 1309,
+      "sourceBuildings": 21332,
+      "buildings": 567,
+      "residential": 178,
+      "legacyInfill": 0,
+      "buildingCells": 567
     },
     {
       "id": "chicago-r09-c07",
@@ -711,10 +976,15 @@
         -9995.0,
         -6145.0
       ],
-      "bytes": 2351,
+      "bytes": 2358,
       "triangles": 159,
       "roads": 25,
-      "buildings": 10
+      "sourceRoadSegments": 25,
+      "sourceBuildings": 14,
+      "buildings": 10,
+      "residential": 0,
+      "legacyInfill": 0,
+      "buildingCells": 7
     },
     {
       "id": "chicago-r10-c00",
@@ -724,10 +994,15 @@
         -13845.0,
         -9995.0
       ],
-      "bytes": 75958,
-      "triangles": 5684,
-      "roads": 306,
-      "buildings": 310
+      "bytes": 135270,
+      "triangles": 10340,
+      "roads": 432,
+      "sourceRoadSegments": 432,
+      "sourceBuildings": 612,
+      "buildings": 600,
+      "residential": 0,
+      "legacyInfill": 0,
+      "buildingCells": 463
     },
     {
       "id": "chicago-r10-c01",
@@ -737,10 +1012,15 @@
         -13845.0,
         -9995.0
       ],
-      "bytes": 85474,
-      "triangles": 6563,
-      "roads": 467,
-      "buildings": 310
+      "bytes": 188751,
+      "triangles": 14491,
+      "roads": 1105,
+      "sourceRoadSegments": 1105,
+      "sourceBuildings": 1508,
+      "buildings": 880,
+      "residential": 242,
+      "legacyInfill": 0,
+      "buildingCells": 415
     },
     {
       "id": "chicago-r10-c02",
@@ -750,10 +1030,15 @@
         -13845.0,
         -9995.0
       ],
-      "bytes": 87205,
-      "triangles": 6992,
-      "roads": 176,
-      "buildings": 310
+      "bytes": 190093,
+      "triangles": 14494,
+      "roads": 946,
+      "sourceRoadSegments": 1434,
+      "sourceBuildings": 8817,
+      "buildings": 737,
+      "residential": 29,
+      "legacyInfill": 0,
+      "buildingCells": 737
     },
     {
       "id": "chicago-r10-c03",
@@ -763,10 +1048,15 @@
         -13845.0,
         -9995.0
       ],
-      "bytes": 88064,
-      "triangles": 7008,
-      "roads": 173,
-      "buildings": 310
+      "bytes": 186536,
+      "triangles": 14499,
+      "roads": 776,
+      "sourceRoadSegments": 1140,
+      "sourceBuildings": 24533,
+      "buildings": 670,
+      "residential": 44,
+      "legacyInfill": 0,
+      "buildingCells": 670
     },
     {
       "id": "chicago-r10-c04",
@@ -776,10 +1066,15 @@
         -13845.0,
         -9995.0
       ],
-      "bytes": 83763,
-      "triangles": 6618,
-      "roads": 171,
-      "buildings": 310
+      "bytes": 186748,
+      "triangles": 14494,
+      "roads": 834,
+      "sourceRoadSegments": 1122,
+      "sourceBuildings": 15442,
+      "buildings": 678,
+      "residential": 186,
+      "legacyInfill": 0,
+      "buildingCells": 678
     },
     {
       "id": "chicago-r10-c05",
@@ -789,10 +1084,15 @@
         -13845.0,
         -9995.0
       ],
-      "bytes": 89352,
-      "triangles": 7198,
-      "roads": 136,
-      "buildings": 304
+      "bytes": 181657,
+      "triangles": 14496,
+      "roads": 708,
+      "sourceRoadSegments": 905,
+      "sourceBuildings": 18852,
+      "buildings": 582,
+      "residential": 33,
+      "legacyInfill": 0,
+      "buildingCells": 582
     },
     {
       "id": "chicago-r10-c06",
@@ -802,10 +1102,15 @@
         -13845.0,
         -9995.0
       ],
-      "bytes": 89088,
-      "triangles": 7198,
-      "roads": 252,
-      "buildings": 276
+      "bytes": 182712,
+      "triangles": 14494,
+      "roads": 997,
+      "sourceRoadSegments": 1046,
+      "sourceBuildings": 12413,
+      "buildings": 560,
+      "residential": 123,
+      "legacyInfill": 0,
+      "buildingCells": 560
     },
     {
       "id": "chicago-r11-c03",
@@ -815,10 +1120,15 @@
         -17695.0,
         -13845.0
       ],
-      "bytes": 82741,
-      "triangles": 6600,
-      "roads": 175,
-      "buildings": 310
+      "bytes": 186343,
+      "triangles": 14493,
+      "roads": 854,
+      "sourceRoadSegments": 1041,
+      "sourceBuildings": 13074,
+      "buildings": 757,
+      "residential": 106,
+      "legacyInfill": 0,
+      "buildingCells": 757
     },
     {
       "id": "chicago-r11-c04",
@@ -828,10 +1138,15 @@
         -17695.0,
         -13845.0
       ],
-      "bytes": 86454,
-      "triangles": 6930,
-      "roads": 139,
-      "buildings": 310
+      "bytes": 184495,
+      "triangles": 14492,
+      "roads": 723,
+      "sourceRoadSegments": 1430,
+      "sourceBuildings": 7789,
+      "buildings": 738,
+      "residential": 146,
+      "legacyInfill": 0,
+      "buildingCells": 738
     },
     {
       "id": "chicago-r11-c05",
@@ -841,10 +1156,15 @@
         -17695.0,
         -13845.0
       ],
-      "bytes": 83044,
-      "triangles": 6609,
-      "roads": 150,
-      "buildings": 310
+      "bytes": 184341,
+      "triangles": 14500,
+      "roads": 743,
+      "sourceRoadSegments": 913,
+      "sourceBuildings": 10732,
+      "buildings": 725,
+      "residential": 123,
+      "legacyInfill": 0,
+      "buildingCells": 725
     },
     {
       "id": "chicago-r11-c06",
@@ -854,10 +1174,15 @@
         -17695.0,
         -13845.0
       ],
-      "bytes": 90145,
-      "triangles": 7192,
-      "roads": 314,
-      "buildings": 299
+      "bytes": 182736,
+      "triangles": 14499,
+      "roads": 365,
+      "sourceRoadSegments": 365,
+      "sourceBuildings": 4462,
+      "buildings": 719,
+      "residential": 179,
+      "legacyInfill": 0,
+      "buildingCells": 598
     }
   ]
 }
