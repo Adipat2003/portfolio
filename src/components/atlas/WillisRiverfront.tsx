@@ -151,7 +151,7 @@ export default function WillisRiverfront({
 	const [dragMode, setDragMode] = useState<"pan" | "orbit">(entry ? "pan" : "orbit");
 	const [pan, setPanState] = useState<RiverPan>(RIVER_CENTER);
 	const position = useRef<RiverPan>(RIVER_CENTER);
-	const [cityFlight, setCityFlight] = useState(0);
+	const [cityFlight, setCityFlight] = useState<{ id: number; destination?: CityDestination }>({ id: 0 });
 	const cityControls = useRef<CityFlightControls>(null);
 	const [exploreProgress, setExploreProgress] = useState(0);
 	const [selection, setSelection] = useState<{ kind: "station"; id: string } | { kind: "landmark" } | null>(null);
@@ -207,7 +207,7 @@ export default function WillisRiverfront({
 		setPan(RIVER_CENTER);
 		orbit.reset();
 	};
-	function selectCityView(point?: RiverPan, zoom = 1) {
+	function selectCityView(point?: RiverPan, zoom = 1, destination?: CityDestination) {
 		explore?.();
 		onStation?.(null);
 		setSelection(null);
@@ -217,11 +217,11 @@ export default function WillisRiverfront({
 		const [x, , z] = riverLandmarks.willis.target;
 		setPan(point ? [point[0] - x, point[1] - z] : RIVER_CENTER);
 		orbit.setView?.({ ...WILLIS_ORBIT_DEFAULT, zoom });
-		setCityFlight((flight) => flight + 1);
+		setCityFlight(({ id }) => ({ id: id + 1, destination }));
 	}
 	function selectDestination(destination: CityDestination) {
-		if (destination.name === "Downtown") selectCityView();
-		else selectCityView(destination.point, CITY_DESCENT_ZOOM);
+		if (destination.name === "Downtown") selectCityView(undefined, 1, destination);
+		else selectCityView(destination.point, CITY_DESCENT_ZOOM, destination);
 	}
 	function exploreFromRoute(right = 0, forward = 0) {
 		setExploreProgress(guideProgress);
