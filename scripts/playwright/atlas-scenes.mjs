@@ -378,11 +378,21 @@ export async function checkAtlasNeighborhoods(browser, baseUrl, capture) {
 				assert.equal(await beacon.evaluate((node) => getComputedStyle(node).opacity), "0", "landing clears the beacon");
 				await scene.getByRole("button", { name: "All Chicago", exact: true }).click();
 				await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.renderZoom === "0.0120");
-				await pullman.click();
-				await scene.locator('canvas[data-city-flight="descending"]').waitFor();
-				await canvas.press("Escape");
 				await scene.locator('canvas[data-city-flight="idle"]').waitFor();
+				await canvas.evaluate((node) => {
+					// Cancel on the first rendered flight frame, even when software WebGL is slow.
+					const observer = new MutationObserver(() => {
+						if (node.dataset.cityFlight !== "descending") return;
+						observer.disconnect();
+						node.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+						node.dataset.testEscape = "sent";
+					});
+					observer.observe(node, { attributes: true, attributeFilter: ["data-city-flight"] });
+				});
+				await pullman.click();
+				await scene.locator('canvas[data-city-flight="idle"][data-test-escape="sent"]').waitFor();
 				assert.ok(Number(await canvas.getAttribute("data-render-zoom")) < .5, "Escape holds the current descent view");
+				assert.ok(await pullman.isVisible(), "cancelling the descent leaves the view at aerial altitude");
 				assert.equal(await beacon.evaluate((node) => getComputedStyle(node).opacity), "0", "Escape clears the beacon");
 				await page.emulateMedia({ reducedMotion: "reduce" });
 				if (await cityHome.isVisible()) await cityHome.click();
