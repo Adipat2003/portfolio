@@ -12,7 +12,14 @@ import { moveRiverPan, RIVER_CENTER } from "@/lib/atlas-river-renderer";
 import type { RiverPan } from "@/lib/atlas-river-renderer";
 import AtlasRiverfrontView from "./AtlasRiverfrontView";
 import type { CityFlightControls } from "./AtlasRiverfrontView";
-import { atlas, landmarkNote } from "@/content/load";
+	import AtlasSeasonControls from "./AtlasSeasonControls";
+	import AtlasDiscoveryPanel from "./AtlasDiscoveryPanel";
+	import AtlasDiscoveryGuide from "./AtlasDiscoveryGuide";
+	import { atlasDiscoveries, discoveriesForSeason, type AtlasDiscovery } from "@/content/atlas-discoveries";
+	import { riverPointFromCoordinate } from "@/lib/atlas-geo";
+	import { readSeenDiscoveries, writeSeenDiscoveries } from "@/lib/atlas-discovery-progress";
+	import { rememberSeasonOverride, seasonFromLocation, storedSeasonOverride, writeSeasonOverride } from "@/lib/atlas-season-state";
+	import { prepareCityDestination } from "./AtlasRiverfrontView";import { atlas, landmarkNote } from "@/content/load";
 import { WILLIS_ORBIT_DEFAULT, WILLIS_TOWER } from "@/content/willis-tower";
 import WillisTowerOrbit, { TowerOrbitControls } from "./WillisTowerOrbit";
 import type { PanView, TowerOrbit } from "./WillisTowerOrbit";
@@ -159,11 +166,20 @@ export default function WillisRiverfront({
 	const landmarkSelected = !guided && selection?.kind === "landmark";
 	const [time, setTime] = useState<RiverTime>("live");
 	const [weather, setWeather] = useState<RiverWeatherMode>("live");
-	const [season, setSeason] = useState<RiverSeason>("auto");
+	const [season, setSeason] = useState<RiverSeason>(() => seasonFromLocation(window.location.search, window.location.hash) ?? storedSeasonOverride() ?? "auto");
+		const [activeDiscovery, setActiveDiscovery] = useState<AtlasDiscovery | null>(null);
+		const [guideOpen, setGuideOpen] = useState(false);
+		const guideTrigger = useRef<HTMLButtonElement | null>(null);
+		const [seenDiscoveries, setSeenDiscoveries] = useState<readonly string[]>(readSeenDiscoveries);
 	const [showCta, setShowCta] = useState<boolean | null>(null);
 	const hasOpened = useRef(false);
 	const [now, setNow] = useState(() => new Date());
 	const [observation, setObservation] = useState<RiverObservation | null>(null);
+
+	useEffect(() => {
+		rememberSeasonOverride(season);
+		writeSeasonOverride(season);
+	}, [season]);
 
 	useEffect(() => {
 		if (guided) setSelection(null);
@@ -215,6 +231,7 @@ export default function WillisRiverfront({
 		setDragMode("pan");
 		setExploreProgress(0);
 		const [x, , z] = riverLandmarks.willis.target;
+		if (point) void prepareCityDestination(point, zoom);
 		setPan(point ? [point[0] - x, point[1] - z] : RIVER_CENTER);
 		orbit.setView?.({ ...WILLIS_ORBIT_DEFAULT, zoom });
 		setCityFlight(({ id }) => ({ id: id + 1, destination }));
@@ -259,6 +276,21 @@ export default function WillisRiverfront({
 		const nearest = guidedStops.reduce((best, stop) => distance(stop) < distance(best) ? stop : best);
 		onStation?.(nearest.id);
 	}
+
+	function selectDiscovery(discovery: AtlasDiscovery) {
+		if (guided) explore?.();
+		setSelection(null);
+		setPlace("willis");
+		setActiveDiscovery(discovery);
+		const point = riverPointFromCoordinate(discovery.coordinate);
+		const [x, , z] = riverLandmarks.willis.target;
+		setPan([point[0] - x, point[1] - z]);
+		orbit.setView?.({ ...WILLIS_ORBIT_DEFAULT, zoom: Math.max(discovery.minimumZoom, .04) });
+		setSeenDiscoveries((seen) => (seen.includes(discovery.id) ? seen : [...seen, discovery.id]));
+	}
+	useEffect(() => {
+		writeSeenDiscoveries(seenDiscoveries);
+	}, [seenDiscoveries]);
 	const panControl = !guided && renderer === "ready" && dragMode === "pan" ? movePan : undefined;
 	const scalePan = (pan?: PanView): PanView | undefined => pan && ((right, forward) => {
 		cityControls.current?.interrupt();
@@ -268,8 +300,9 @@ export default function WillisRiverfront({
 	const overview = !guided && orbit.view.zoom <= CITY_MIN_ZOOM * 2;
 	const beyondRiverfront = !guided && (orbit.view.zoom < .2 || Math.hypot(...pan) > 2700);
 	const atGuideStop = guided && Boolean(children);
-	const { env, snow, simulated, sceneTime, liveWeather } = useMemo(() =>
+	const { env, snow, simulated, sceneTime, liveWeather, season: resolvedSeason } = useMemo(() =>
 		riverPreview(now, observation, time, weather, season), [now, observation, time, weather, season]);
+		const discoveryChoices = useMemo(() => discoveriesForSeason(resolvedSeason), [resolvedSeason]);
 	if (!active) return null;
 
 	const visiblePlace = renderer === "fallback" ? "willis" : place;
@@ -311,15 +344,6 @@ export default function WillisRiverfront({
 					<option value="rain">Rain</option>
 					<option value="snow">Snow</option>
 					<option value="storm">Storm</option>
-				</select>
-			</label>
-			<label>Season
-				<select aria-label="Season" value={season} onChange={(event) => setSeason(event.currentTarget.value as RiverSeason)}>
-					<option value="auto">Current season</option>
-					<option value="spring">Spring</option>
-					<option value="summer">Summer</option>
-					<option value="autumn">Autumn</option>
-					<option value="winter">Winter</option>
 				</select>
 			</label>
 		</div>
@@ -376,7 +400,7 @@ export default function WillisRiverfront({
 		</label>
 	);
 	return (
-		<section className="willis-riverfront" aria-labelledby="willis-heading" data-renderer={renderer} data-entry={entry} data-guided={guided} data-guide-stop={guideStop?.id} data-guide-card={atGuideStop} data-time={time} data-weather={weather} data-season={season}>
+		<section className="willis-riverfront" aria-labelledby="willis-heading" data-renderer={renderer} data-entry={entry} data-guided={guided} data-guide-stop={guideStop?.id} data-guide-card={atGuideStop} data-time={time} data-weather={weather} data-season={resolvedSeason}>
 			{renderer === "fallback" ? <IllustratedRiverfront orbit={orbit} close={close} /> :
 				<div className="willis-vista riverfront-vista">
 					<AtlasRiverfrontView orbit={orbit} env={env} place={place} landmarkSelected={landmarkSelected} close={entry && !guided && resume ? resume : close} status={(status) => {
@@ -385,7 +409,12 @@ export default function WillisRiverfront({
 							setRenderer(status);
 						}} entry={entry} autoZoom={entry && !hasOpened.current} onCityReady={entry ? () => setCityReady(true) : undefined} pan={pan} movePan={panControl} alternatePan={panControl ? undefined : movePan}
 						cityFlight={cityFlight} cityControls={cityControls} selectDestination={entry ? selectDestination : undefined} setPan={setPan}
-						showCta={ctaVisible} guided={guided} guideProgress={guideProgress}
+						discoveries={entry ? discoveryChoices : []}
+						activeDiscovery={activeDiscovery}
+						onSelectDiscovery={(discovery) => {
+							if (discovery) selectDiscovery(discovery);
+							else setActiveDiscovery(null);
+						}}						showCta={ctaVisible} guided={guided} guideProgress={guideProgress}
 						guideStops={entry ? guidedStops.map(({ id }) => id) : undefined}
 						activeStop={guided ? guideStop?.id : exploreStation ?? undefined} selectStop={entry ? selectStation : undefined}
 						selectOtherStop={entry ? () => {
@@ -419,6 +448,8 @@ export default function WillisRiverfront({
 						<summary>Map view</summary>
 						<div className="riverfront-popover">{mapView}</div>
 					</details>
+					<AtlasSeasonControls value={season} onChange={(next) => setSeason(next)} />
+					<button ref={guideTrigger} type="button" className="riverfront-details-toggle" onClick={() => setGuideOpen(true)}>Field guide {seenDiscoveries.length}/{atlasDiscoveries.length}</button>
 					{ctaToggle}
 					<button className="riverfront-city-extent" type="button" disabled={!cityReady}
 						onClick={() => overview ? selectCityView() : selectCityView(cityOverviewCenter(), CITY_MIN_ZOOM)}>
@@ -427,6 +458,8 @@ export default function WillisRiverfront({
 				</div>
 			) : null}
 
+			<AtlasDiscoveryPanel discovery={activeDiscovery} onClose={() => setActiveDiscovery(null)} />
+			<AtlasDiscoveryGuide season={resolvedSeason} open={guideOpen} triggerRef={guideTrigger} onClose={() => setGuideOpen(false)} onSelect={(discovery) => { selectDiscovery(discovery); setGuideOpen(false); }} />
 			<div className="willis-details">
 				{entry ? (
 					<>
