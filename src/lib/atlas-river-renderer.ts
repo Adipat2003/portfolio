@@ -257,7 +257,8 @@ vec3 coveredColor(vec3 color, float mat) {
 	vec2 p = vPosition.xz;
 	float edge = uCityLayer > .5 ? inset(p,uCityBounds) : max(inset(p,uDowntownBounds),
 		max(inset(p,uWestBounds)-530.0*(1.0-uCoverage.x),inset(p,uSouthBounds)-530.0*(1.0-uCoverage.y)));
-	float coverage = smoothstep(0.0,uCityLayer > .5 ? ${CITY_EDGE_MARGIN.toFixed(1)} : 350.0,edge);
+	float cityFeather = mix(${CITY_EDGE_MARGIN.toFixed(1)},4900.0,smoothstep(2.0,14.0,uMapScale));
+	float coverage = smoothstep(0.0,uCityLayer > .5 ? cityFeather : 350.0,edge);
 	if (coverage >= 1.0) return color;
 	// Reveal the city terrain already painted underneath the local mesh.
 	if (onBase) {
@@ -385,6 +386,9 @@ void main() {
 	air += uTwilight*vec3(.17,.16,.20);
 	air *= 1.0-uStorm*.33;
 	float haze = fog*mix(.87,.58,uVisibility);
+	// Aerial contrast returns continuously as the camera comes down through the city layers.
+	float aerial = uBaseVisible*smoothstep(2.0,14.0,uMapScale);
+	haze = mix(haze,.88,aerial*mix(.22,.52,smoothstep(.75,1.75,range/(uMapScale*1550.0))));
 	if (mat == 4.0) {
 		if (uReflection > .5) discard;
 		if (uMapScale > 3.8 || (uCityLayer > .5 && range > 2200.0)) {

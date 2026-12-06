@@ -345,6 +345,8 @@ export async function checkAtlasNeighborhoods(browser, baseUrl, capture) {
 				return canvas.dataset.cityCenter === "1972.00,21154.00" && canvas.dataset.cityFlight === "idle";
 			});
 			assert.equal(await pullman.isVisible(), false, "reduced-motion descent arrives immediately and removes aerial labels");
+			const beacon = scene.locator(".riverfront-city-beacon");
+			assert.equal(await beacon.evaluate((node) => getComputedStyle(node).opacity), "0", "reduced motion skips the beacon animation");
 			await canvas.press("Equal");
 			await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.renderZoom === "0.6000");
 			if (width > 500 && browser.browserType().name() === "chromium") {
@@ -362,11 +364,36 @@ export async function checkAtlasNeighborhoods(browser, baseUrl, capture) {
 				await scene.getByRole("button", { name: "All Chicago", exact: true }).click();
 				await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.renderZoom === "0.0120");
 				await page.emulateMedia({ reducedMotion: "no-preference" });
-				await pullman.click();
-				await scene.locator('canvas[data-city-flight="descending"]').waitFor();
-				await canvas.press("Escape");
+				const hydePark = scene.getByRole("button", { name: "Fly to Hyde Park", exact: true });
+				await hydePark.click();
+				await page.waitForFunction(() => {
+					const beacon = document.querySelector(".riverfront-city-beacon");
+					return Number(beacon?.style.opacity) > .3 && parseFloat(beacon.style.getPropertyValue("--beacon-height")) > 10;
+				}, undefined, { polling: "raf" });
+				await capture(page, "atlas-destination-beacon-1440");
+				await page.waitForFunction(() => {
+					const canvas = document.querySelector(".riverfront-canvas");
+					return canvas.dataset.cityFlight === "idle" && canvas.dataset.cityCenter === "3474.00,10051.00";
+				});
+				assert.equal(await beacon.evaluate((node) => getComputedStyle(node).opacity), "0", "landing clears the beacon");
+				await scene.getByRole("button", { name: "All Chicago", exact: true }).click();
+				await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.renderZoom === "0.0120");
 				await scene.locator('canvas[data-city-flight="idle"]').waitFor();
+				await canvas.evaluate((node) => {
+					// Cancel on the first rendered flight frame, even when software WebGL is slow.
+					const observer = new MutationObserver(() => {
+						if (node.dataset.cityFlight !== "descending") return;
+						observer.disconnect();
+						node.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+						node.dataset.testEscape = "sent";
+					});
+					observer.observe(node, { attributes: true, attributeFilter: ["data-city-flight"] });
+				});
+				await pullman.click();
+				await scene.locator('canvas[data-city-flight="idle"][data-test-escape="sent"]').waitFor();
 				assert.ok(Number(await canvas.getAttribute("data-render-zoom")) < .5, "Escape holds the current descent view");
+				assert.ok(await pullman.isVisible(), "cancelling the descent leaves the view at aerial altitude");
+				assert.equal(await beacon.evaluate((node) => getComputedStyle(node).opacity), "0", "Escape clears the beacon");
 				await page.emulateMedia({ reducedMotion: "reduce" });
 				if (await cityHome.isVisible()) await cityHome.click();
 			}

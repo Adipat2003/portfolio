@@ -842,18 +842,30 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
 .riverfront-city-label{
   position:absolute;z-index:1;transform:translate(-50%,calc(-50% - 18px));white-space:nowrap;
   min-width:44px;min-height:44px;padding:0 4px;border:0;background:none;cursor:pointer;
-  color:#fff4dc;font:650 12px/1.2 var(--sans);opacity:var(--city-label-opacity,1)
+  color:#fff4dc;font:750 12px/1.2 var(--sans);letter-spacing:.055em;text-transform:uppercase;
+  opacity:var(--city-label-opacity,1)
 }
 .riverfront-city-label span{
-  position:relative;display:inline-block;padding:4px 7px;border:1px solid #efcc88a8;border-radius:4px;
-  background:#17212cf5;box-shadow:0 2px 8px #08111d80
+  position:relative;display:inline-block;padding:4px 6px;
+  text-shadow:0 1px 3px #08111d,0 0 6px #08111d,0 0 12px #08111d;
+  background:radial-gradient(ellipse,#101b29e8,transparent 75%)
 }
 .riverfront-city-label span::after{
-  content:"";position:absolute;top:100%;left:50%;width:1px;height:7px;background:#efcc88;
-  box-shadow:0 1px 3px #08111d
+  content:"";position:absolute;top:100%;left:50%;width:1px;height:11px;
+  background:linear-gradient(#fff0cd,transparent)
 }
 .riverfront-city-label:is(:hover,:focus-visible){opacity:1}
-.riverfront-city-label:is(:hover,:focus-visible) span{background:#fff0cd;color:#17212c;border-color:#fff0cd}
+.riverfront-city-label:is(:hover,:focus-visible) span{color:#fff}
+.riverfront-city-beacon{
+  position:absolute;z-index:1;width:32px;height:18px;transform:translate(-50%,-50%);
+  pointer-events:none;opacity:0;color:#ffe292;filter:drop-shadow(0 0 5px #efb344)
+}
+.riverfront-city-beacon::before{
+  content:"";position:absolute;bottom:50%;left:calc(50% - 3px);width:6px;height:var(--beacon-height,0px);
+  background:linear-gradient(transparent,#ffd06ab0 72%,#fff3d5);border-radius:50% 50% 0 0
+}
+.riverfront-city-beacon svg{display:block;fill:currentColor}
+.riverfront-city-beacon ellipse{fill:none;stroke:currentColor;stroke-width:1.5}
 .riverfront-city-label:focus-visible{outline:2px solid #fff0cd;outline-offset:0;border-radius:5px}
 .river-landmark-pin {
   position: absolute;

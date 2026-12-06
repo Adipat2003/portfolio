@@ -7,7 +7,7 @@ import type { PointerEvent, RefObject } from "react";
 import { addWillisTower, WILLIS_ORBIT_DEFAULT } from "@/content/willis-tower";
 import { addMarinaCity } from "@/lib/atlas-marina-city";
 import { mountRiverRenderer, riverCamera, riverEntryZoom, RIVER_MARINA, RIVER_WILLIS } from "@/lib/atlas-river-renderer";
-import { CITY_CAPTURE_ZOOM, CITY_CPU_TILES, CITY_DESTINATIONS, CITY_LABEL_ZOOM, CITY_OVERVIEW, nearbyCityDetails } from "@/lib/atlas-city";
+import { CITY_CAPTURE_ZOOM, CITY_CPU_TILES, CITY_DESCENT_ZOOM, CITY_DESTINATIONS, CITY_LABEL_ZOOM, CITY_OVERVIEW, nearbyCityDetails } from "@/lib/atlas-city";
 import type { CityDestination } from "@/lib/atlas-city";
 import type { getRiverEnvironment } from "@/lib/atlas-river-environment";
 import { projectRailcar } from "@/lib/atlas-railcar";
@@ -39,7 +39,7 @@ type Props = {
 	setPan: (pan: RiverPan) => void;
 	movePan?: PanView;
 	alternatePan?: PanView;
-	cityFlight: number;
+	cityFlight: { id: number; destination?: CityDestination };
 	cityControls: RefObject<CityFlightControls | null>;
 	selectDestination?: (destination: CityDestination) => void;
 	close: () => void;
@@ -83,6 +83,7 @@ function loadMesh(id: string) {
 
 export default function AtlasRiverfrontView(props: Props) {
 	const canvas = useRef<HTMLCanvasElement>(null);
+	const cityBeacon = useRef<HTMLSpanElement>(null);
 	const landmarkPin = useRef<HTMLSpanElement>(null);
 	const cityPins = useRef<(HTMLButtonElement | null)[]>([]);
 	const visibleCityPins = useRef<CityPin[]>([]);
@@ -132,7 +133,7 @@ export default function AtlasRiverfrontView(props: Props) {
 			if (camera.depthOf(point) <= 0) { hide(); continue; }
 			const [left, top] = camera.project(point);
 			const x = left * rect.width, y = top * rect.height - 18;
-			const width = Math.max(66, destination.name.length * 7 + 18);
+			const width = Math.max(66, destination.name.length * 8 + 14);
 			if (x < width / 2 || x > rect.width - width / 2 || y < Math.max(24, header - rect.top + 24) || y > rect.height - 26) { hide(); continue; }
 			if (panels.some((panel) => panel.width > 0 && panel.height > 0 &&
 				rect.left + x + width / 2 > panel.left && rect.left + x - width / 2 < panel.right &&
@@ -144,6 +145,30 @@ export default function AtlasRiverfrontView(props: Props) {
 			pin.style.setProperty("--city-label-opacity", String(opacity));
 			pin.hidden = false;
 		}
+	}
+
+	function updateCityBeacon(camera: ReturnType<typeof riverCamera>, element: HTMLCanvasElement, destination: CityDestination | undefined, zoom: number) {
+		const beacon = cityBeacon.current;
+		if (!beacon) return;
+		if (!destination) { beacon.style.opacity = "0"; return; }
+		const [x, z] = destination.point;
+		const ground = [x, 0, z] as const;
+		const height = Math.min(2400, camera.distance * .08);
+		const [left, top] = camera.project(ground);
+		const [tipX, tipY] = camera.project([x, height, z]);
+		const opacity = Math.max(0, Math.min(1, (CITY_DESCENT_ZOOM - zoom) / .32));
+		if (camera.depthOf(ground) <= 0 || left < 0 || left > 1 || top < 0 || top > 1) {
+			beacon.style.opacity = "0";
+			return;
+		}
+		const { clientWidth, clientHeight } = element;
+		const dx = (tipX - left) * clientWidth;
+		const dy = (tipY - top) * clientHeight;
+		beacon.style.left = `${left * 100}%`;
+		beacon.style.top = `${top * 100}%`;
+		beacon.style.opacity = String(opacity * opacity);
+		// Keep the light upright and legible when the aerial camera is nearly overhead.
+		beacon.style.setProperty("--beacon-height", `${Math.max(52, Math.hypot(dx, dy)) * opacity}px`);
 	}
 
 	function updateCta(camera: ReturnType<typeof riverCamera>, element: HTMLCanvasElement, frameKey: string) {
@@ -240,7 +265,7 @@ export default function AtlasRiverfrontView(props: Props) {
 		}
 		if (current.current.showCta !== props.showCta || current.current.guided !== props.guided) ctaFrame.current = "";
 		const selectingStop = props.activeStop && (props.activeStop !== current.current.activeStop || current.current.guided);
-		if (!props.guided && current.current.cityFlight !== props.cityFlight && displayed.current) {
+		if (!props.guided && current.current.cityFlight.id !== props.cityFlight.id && displayed.current) {
 			flight.current = { from: displayed.current, start: performance.now(), city: true };
 		} else if (!props.guided && selectingStop && displayed.current?.place === props.place) {
 			flight.current = { from: displayed.current, start: performance.now(), city: false };
@@ -330,7 +355,13 @@ export default function AtlasRiverfrontView(props: Props) {
 					env, scheduledColors, reduced.matches ? 0 : ambientTime, snow, cameraPan, cameraGuide, reduced.matches);
 				displayed.current = { view, pan: cameraPan, guide: cameraGuide, place, center: camera.center };
 				element.dataset.cityFlight = selecting?.city && flight.current ? "descending" : "idle";
-				wanted = guided || element.dataset.cityOverview !== "ready" ? [] : nearbyCityDetails(...camera.center, camera.distance);
+				const destination = flight.current?.city && flight.current.from.view.zoom <= CITY_LABEL_ZOOM && !reduced.matches
+					? current.current.cityFlight.destination : undefined;
+				// Request the landing area before its detail is visible. The existing fade still follows the camera.
+				wanted = guided || element.dataset.cityOverview !== "ready" ? [] : destination
+					? nearbyCityDetails(destination.point[0], destination.point[1], Math.min(camera.distance, 4500))
+					: nearbyCityDetails(...camera.center, camera.distance);
+				updateCityBeacon(camera, element, destination, view.zoom);
 				renderer.keepDetails(wanted);
 				const resident = renderer.detailIds;
 				for (const id of failed) if (!wanted.includes(id)) failed.delete(id);
@@ -648,6 +679,10 @@ export default function AtlasRiverfrontView(props: Props) {
 					}, scaleKeyPan(props.movePan), scaleKeyPan(props.alternatePan));
 				}}
 			/>
+			{props.entry && <span className="riverfront-city-beacon" ref={cityBeacon} aria-hidden="true"><svg viewBox="0 0 32 18">
+				<ellipse cx="16" cy="9" rx="13" ry="5" />
+				<circle cx="16" cy="9" r="2" />
+			</svg></span>}
 			{props.entry && CITY_DESTINATIONS.map((destination, i) => (
 				<button type="button" className="riverfront-city-label" key={destination.name} hidden
 					aria-label={`Fly to ${destination.name}`}
