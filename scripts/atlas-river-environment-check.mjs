@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { fetchRiverObservation, getRiverEnvironment, parseRiverObservation } from "../src/lib/atlas-river-environment.ts";
+import { riverSeasonForMonth, riverSeasonThemes } from "../src/content/atlas-seasons.ts";
 
 // Resolve the same extensionless import that Next resolves in the browser bundle.
 const previewModule = new URL("../src/lib/atlas-river-preview.ts", import.meta.url).href;
 const previewImports = registerHooks({
   resolve(specifier, context, next) {
-    return next(context.parentURL === previewModule && specifier === "./atlas-river-environment" ? `${specifier}.ts` : specifier, context);
+    return next(context.parentURL === previewModule && ["./atlas-river-environment", "../content/atlas-seasons"].includes(specifier) ? `${specifier}.ts` : specifier, context);
   },
 });
 const { riverPreview } = await import(previewModule);
@@ -104,6 +105,9 @@ assert.equal(sceneTime("2026-11-01T07:15Z", "live"), "2026-11-01T07:15:00.000Z",
 const live = riverPreview(now, observation, "live", "live", "auto");
 assert.equal(live.sceneTime, now);
 assert.equal(live.simulated, false);
+assert.equal(live.season, "autumn");
+assert.equal(live.env.theme, riverSeasonThemes.autumn);
+assert.equal(live.snow, 0);
 const partlyCloudy = riverPreview(now, observation, 12, "partly-cloudy", "auto");
 assert.equal(partlyCloudy.simulated, true);
 assert.equal(partlyCloudy.env.daylight, 1);
@@ -117,6 +121,30 @@ const rain = riverPreview(now, null, "live", "rain", "auto").env.weather;
 const storm = riverPreview(now, null, "live", "storm", "auto").env.weather;
 assert.equal(storm.precipitation, "rain");
 assert.ok(storm.windSpeedKmh > rain.windSpeedKmh && storm.visibilityKm < rain.visibilityKm);
+
+assert.deepEqual(Object.keys(riverSeasonThemes), ["spring", "summer", "autumn", "winter"]);
+assert.deepEqual([2, 3, 5, 6, 8, 9, 11, 12].map(riverSeasonForMonth),
+  ["winter", "spring", "spring", "summer", "summer", "autumn", "autumn", "winter"]);
+const themeSignatures = new Set();
+for (const [season, theme] of Object.entries(riverSeasonThemes)) {
+  const colors = Object.values(theme).filter((value) => Array.isArray(value));
+  assert.ok(colors.length >= 15 && colors.every((rgb) => rgb.length === 3 && rgb.every((channel) => channel >= 0 && channel <= 1)),
+    `${season} has a complete in-gamut palette`);
+  assert.equal(theme.bloom, season === "spring" ? 1 : 0);
+  assert.equal(theme.snow > 0, season === "winter");
+  assert.equal(theme.gulls, season !== "winter");
+  themeSignatures.add(JSON.stringify(colors));
+}
+assert.equal(themeSignatures.size, 4, "each season has a distinct palette");
+const winter = riverPreview(new Date("2026-07-15T18:00Z"), null, "daylight", "clear", "winter");
+assert.equal(winter.season, "winter");
+assert.equal(winter.env.theme, riverSeasonThemes.winter);
+assert.equal(winter.snow, .82, "winter opens with its signature snow cover");
+assert.equal(winter.env.weather.cloudCover, .08, "season-first scenes retain independent weather controls");
+const spring = riverPreview(new Date("2026-11-25T23:58Z"), null, "daylight", "clear", "spring");
+assert.equal(spring.env.theme, riverSeasonThemes.spring);
+assert.equal(spring.snow, 0);
+assert.equal(riverPreview(now, observation, "live", "snow", "winter").snow, .85);
 console.log("atlas-river-environment-check: ephemerides, seasons, and observation fallback passed");
 
 const { readFileSync } = await import("node:fs");
@@ -157,7 +185,7 @@ console.log("atlas-river-environment-check: river mesh, water level, streets, si
 
 const rendererImports = registerHooks({
   resolve(specifier, context, next) {
-    return next(["../content/river-landmarks", "./atlas-city"].includes(specifier) ? `${specifier}.ts` : specifier, context);
+    return next(["../content/river-landmarks", "../content/atlas-seasons", "./atlas-city"].includes(specifier) ? `${specifier}.ts` : specifier, context);
   },
 });
 const { moveRiverPan, riverCamera, riverEntryZoom, RIVER_WILLIS } = await import("../src/lib/atlas-river-renderer.ts");
@@ -181,9 +209,8 @@ assert.deepEqual(moveRiverPan(defaultView, RIVER_WILLIS, outerWest, -120, 0), ou
 assert.deepEqual(moveRiverPan(defaultView, RIVER_WILLIS, outerWest, 50, 0), [outerWest[0] + 50, outerWest[1]]);
 assert.ok(nearbyCityDetails(0, 0, 740).includes("chicago-r07-c07"), "downtown exploration streams building infill");
 assert.ok(nearbyCityDetails(-650, 500, 740).includes("west-loop"), "preloads detail before the downtown cutline");
-assert.ok(nearbyCityDetails(100, 1570, 740).includes("near-south-side"), "preloads detail at the south cutline");
-assert.equal(cityDetailOpacity("west-loop", -1800, 500, 740), 1);
-assert.ok(cityDetailOpacity("west-loop", -850, 500, 740) > 0 && cityDetailOpacity("west-loop", -850, 500, 740) < 1);
+assert.ok(nearbyCityDetails(100, 1570, 740).includes("near-south-side"), "preloads detail at the south cutline");assert.equal(cityDetailOpacity("west-loop", -1800, 500, 740), 1);
+assert.ok(cityDetailOpacity("west-loop", -710, 500, 740) > 0 && cityDetailOpacity("west-loop", -710, 500, 740) < 1, "a mesh fades in across its preload margin");
 assert.equal(cityDetailOpacity("west-loop", 0, 500, 740), 0);
 const [centerX, centerZ] = cityOverviewCenter();
 const cityPan = [centerX - RIVER_WILLIS[0], centerZ - RIVER_WILLIS[2]];

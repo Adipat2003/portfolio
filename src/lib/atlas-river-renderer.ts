@@ -1,10 +1,12 @@
 import { CITY_DETAIL_DISTANCE, CITY_EDGE_MARGIN, CITY_MIN_ZOOM, CITY_OVERVIEW, cityDetailOpacity, clampCityPoint } from "./atlas-city";
 import neighborhoods from "../../content/atlas-neighborhoods.json" with { type: "json" };
 import { riverLandmarks } from "../content/river-landmarks";
+import { riverSeasonThemes } from "../content/atlas-seasons";
+import type { RiverSeasonTheme } from "../content/atlas-seasons";
 import type { OrbitView } from "@/content/willis-tower";
 import type { getRiverEnvironment } from "./atlas-river-environment";
 
-type RiverEnvironment = ReturnType<typeof getRiverEnvironment>;
+type RiverEnvironment = ReturnType<typeof getRiverEnvironment> & { theme?: RiverSeasonTheme };
 
 type Vec = readonly [number, number, number];
 export type RiverPan = readonly [east: number, south: number];
@@ -90,6 +92,9 @@ const sky = `
 uniform vec3 uSun, uMoon;
 uniform vec2 uCloudDrift;
 uniform float uDay, uTwilight, uClouds, uStorm, uMoonRadius, uSunRadius, uMapScale;
+uniform vec3 uZenithDay, uZenithNight, uHorizonDay, uHorizonNight;
+uniform vec3 uGroundDay, uGroundNight, uLandDay, uLandNight, uLakeDay, uLakeNight;
+uniform vec3 uWaterDay, uWaterNight, uAirDay, uAirNight;
 float hash(vec2 p) {
 	vec3 f = fract(vec3(p.xyx)*.1031);
 	f += dot(f, f.yzx+33.33);
@@ -103,8 +108,8 @@ float noise(vec2 p) {
 vec3 atmosphere(vec3 ray) {
 	float h = clamp(ray.y,0.0,1.0);
 	float toSun = max(dot(ray,uSun),0.0);
-	vec3 zenith = mix(vec3(.024,.044,.093),vec3(.25,.52,.76),uDay)+uTwilight*vec3(.038,.064,.132);
-	vec3 horizon = mix(vec3(.101,.146,.22),vec3(.67,.82,.89),uDay)+uTwilight*vec3(.12,.12,.146);
+	vec3 zenith = mix(uZenithNight,uZenithDay,uDay)+uTwilight*vec3(.038,.064,.132);
+	vec3 horizon = mix(uHorizonNight,uHorizonDay,uDay)+uTwilight*vec3(.12,.12,.146);
 	vec3 color = mix(horizon,zenith,pow(h,.50));
 	color += uTwilight * pow(1.0-h,5.0) * mix(vec3(.11,.09,.11),vec3(.56,.30,.15),pow(toSun,3.0));
 	color += (.04 + .12*uTwilight) * pow(toSun,24.0) * (1.0-uClouds*.7);
@@ -140,13 +145,13 @@ vec3 backdrop(vec3 ray, vec3 eye, float reflection) {
 	vec3 color = atmosphere(ray);
 	if (reflection < .5 && ray.y < -.0001) {
 		float distanceToGround = (-8.0-eye.y)/ray.y;
-		vec3 distantGround = mix(vec3(.085,.120,.164),vec3(.53,.64,.68),uDay);
+		vec3 distantGround = mix(uGroundNight,uGroundDay,uDay);
 		color = mix(distantGround,color,smoothstep(0.0,3600.0,distanceToGround));
 		vec2 position = eye.xz + ray.xz*distanceToGround;
 		// A soft horizon carries the land and lake tones beyond the detailed geography.
 		float coast = mix(-7200.0,19900.0,smoothstep(-24000.0,34300.0,position.y));
-		vec3 land = mix(vec3(.092,.12,.15),vec3(.59,.62,.58),uDay);
-		vec3 lake = mix(vec3(.064,.107,.16),vec3(.22,.43,.48),uDay);
+		vec3 land = mix(uLandNight,uLandDay,uDay);
+		vec3 lake = mix(uLakeNight,uLakeDay,uDay);
 		vec3 surroundings = mix(land,lake,smoothstep(coast-2000.0,coast+2200.0,position.x));
 		color = mix(color,surroundings,smoothstep(1.5,5.0,uMapScale)*smoothstep(.04,.31,-ray.y));
 	}
@@ -241,6 +246,8 @@ uniform vec3 uEye, uMastLow, uMastHigh;
 uniform vec2 uResolution;
 uniform float uReflection, uNight, uVisibility, uWind, uTime, uWet, uSnow, uLeaf, uAutumn;
 uniform float uDetailAlpha, uCityLayer, uBaseVisible;
+uniform vec3 uFoliageSpring, uFoliageSummer, uFoliageAutumn, uBlossom;
+uniform float uBloom;
 uniform vec4 uDowntownBounds, uWestBounds, uSouthBounds, uCityBounds;
 uniform vec2 uCoverage;
 uniform sampler2D uMirror, uShadow;
@@ -333,7 +340,7 @@ void facade(float mat, float seed, vec3 normal, vec3 eyeRay, float range, out ve
 	float glazing = mix(average,paneMask(grid,margin),detail);
 	float facing = max(0.0,-dot(eyeRay,normal));
 	float skyReflection = pow(1.0-facing,2.0);
-	vec3 reflected = mix(vec3(.055,.090,.157),vec3(.42,.63,.73),uDay)+vec3(.11,.17,.25)*uTwilight;
+	vec3 reflected = mix(uZenithNight,uZenithDay,uDay)+vec3(.11,.17,.25)*uTwilight;
 	glass = mix(glass,reflected,skyReflection*(.25+.39*(1.0-stone)));
 	glass *= .88+.17*smoothstep(6.0,160.0,vPosition.y);
 	surface = mix(frame,glass,glazing);
@@ -375,14 +382,14 @@ void main() {
 	vec3 eyeRay = normalize(vPosition-uEye);
 	float range = length(vPosition-uEye);
 	vec3 normal = normalize(vNormal);
-	vec3 ambient = mix(vec3(.34,.42,.58),vec3(.60,.72,.80),uDay) + uTwilight*vec3(.046,.065,.11);
+	vec3 ambient = mix(uAirNight,uAirDay,uDay)*.82 + uTwilight*vec3(.046,.065,.11);
 	ambient *= 1.0-uStorm*.22;
 	float lit = max(dot(normal,uSun),0.0)*uDay*(1.0-uClouds*.79);
 	vec3 surface = vec3(.35,.36,.36);
 	vec3 emit = vec3(0);
 	float fogRange = mix(220.0,4930.0,uVisibility);
 	float fog = 1.0-exp(-max(0.0,range-85.0)/(fogRange*uMapScale));
-	vec3 air = mix(vec3(.12,.16,.236),mix(vec3(.61,.70,.75),vec3(.70,.81,.87),uVisibility),uDay);
+	vec3 air = mix(uAirNight,mix(uAirDay*.88,uAirDay,uVisibility),uDay);
 	air += uTwilight*vec3(.17,.16,.20);
 	air *= 1.0-uStorm*.33;
 	float haze = fog*mix(.87,.58,uVisibility);
@@ -392,7 +399,7 @@ void main() {
 	if (mat == 4.0) {
 		if (uReflection > .5) discard;
 		if (uMapScale > 3.8 || (uCityLayer > .5 && range > 2200.0)) {
-			vec3 lake = mix(vec3(.028,.083,.131),vec3(.17,.43,.49),uDay);
+			vec3 lake = mix(uLakeNight,uLakeDay,uDay);
 			gl_FragColor = vec4(coveredColor(mix(lake,air,haze*.61),mat),1.0);
 			return;
 		}
@@ -414,7 +421,7 @@ void main() {
 			vec2((wave+small)*.008,wave*.003+sign(wave)*ripples*.0017)*(1.0+uWind);
 		vec3 reflected = texture2D(uMirror,clamp(uv,0.002,.998)).rgb;
 		float grazing = pow(1.0-abs(eyeRay.y),2.0);
-		vec3 water = mix(vec3(.026,.061,.096),vec3(.076,.31,.35),uDay*(1.0-uClouds*.34));
+		vec3 water = mix(uWaterNight,uWaterDay,uDay*(1.0-uClouds*.34));
 		water += vec3(.09,.15,.17)*(wave*.16+small*.08+ripples*.17);
 		float broken = .64+.36*smoothstep(-.42,.31,wave+small);
 		water = mix(water,reflected,clamp((.26+.59*grazing+.14*uWet)*broken,0.0,.92));
@@ -480,9 +487,13 @@ void main() {
 	}
 
 	if (mat == 5.0) {
-		vec3 summer = mix(vec3(.29,.36,.22),vec3(.40,.47,.29),seed);
-		vec3 fall = mix(vec3(.52,.33,.19),vec3(.70,.54,.26),seed);
-		surface = mix(vec3(.36,.32,.28),mix(summer,fall,uAutumn),uLeaf);
+		vec3 spring = mix(uFoliageSpring*.85,uFoliageSpring*1.14,seed);
+		vec3 summer = mix(uFoliageSummer*.82,uFoliageSummer*1.16,seed);
+		vec3 fall = mix(uFoliageAutumn*.78,uFoliageAutumn*1.18,seed);
+		vec3 growing = mix(summer,spring,uBloom);
+		surface = mix(vec3(.36,.32,.28),mix(growing,fall,uAutumn),uLeaf);
+		float blossomPatch = step(.63,hash(floor(vPosition.xz*.21)+seed));
+		surface = mix(surface,uBlossom,uBloom*uLeaf*blossomPatch*.72);
 	}
 	if (mat == 6.0) {
 		surface = vec3(.62,.60,.53);
@@ -702,6 +713,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	let lastSun = "";
 
 	function draw(view: OrbitView, target: Vec, env: RiverEnvironment, palette: string[], time: number, snow: number, pan: RiverPan, guide?: RiverGuide, reducedMotion = false) {
+		const theme = env.theme ?? riverSeasonThemes.summer;
 		const cssWidth = Math.max(1, canvas.clientWidth), cssHeight = Math.max(1, canvas.clientHeight);
 		const pixelRatio = Math.min(devicePixelRatio || 1, 2, 2560 / cssWidth, Math.sqrt(3_200_000 / (cssWidth * cssHeight)));
 		const width = Math.max(1, Math.round(cssWidth * pixelRatio));
@@ -783,6 +795,20 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			pass.value("uTwilight", env.twilight);
 			pass.value("uClouds", cloud);
 			pass.value("uStorm", storm);
+			pass.vector("uZenithDay", theme.zenithDay);
+			pass.vector("uZenithNight", theme.zenithNight);
+			pass.vector("uHorizonDay", theme.horizonDay);
+			pass.vector("uHorizonNight", theme.horizonNight);
+			pass.vector("uGroundDay", theme.groundDay);
+			pass.vector("uGroundNight", theme.groundNight);
+			pass.vector("uLandDay", theme.landDay);
+			pass.vector("uLandNight", theme.landNight);
+			pass.vector("uLakeDay", theme.lakeDay);
+			pass.vector("uLakeNight", theme.lakeNight);
+			pass.vector("uWaterDay", theme.waterDay);
+			pass.vector("uWaterNight", theme.waterNight);
+			pass.vector("uAirDay", theme.airDay);
+			pass.vector("uAirNight", theme.airNight);
 			pass.pair("uCloudDrift", [-windDirection[0] * cloudOffset, -windDirection[1] * cloudOffset]);
 		}
 		function paintScene(isReflection: boolean) {
@@ -820,6 +846,11 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			world.value("uSnow", snowCover);
 			world.value("uLeaf", env.foliage.cover);
 			world.value("uAutumn", env.foliage.autumn);
+			world.value("uBloom", theme.bloom);
+			world.vector("uFoliageSpring", theme.foliageSpring);
+			world.vector("uFoliageSummer", theme.foliageSummer);
+			world.vector("uFoliageAutumn", theme.foliageAutumn);
+			world.vector("uBlossom", theme.blossom);
 			world.pair("uResolution", [width, height]);
 			world.pair("uWindDirection", windDirection);
 			world.vector("uLightRight", lightRight);
@@ -861,7 +892,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			}
 			world.value("uCityLayer", 0);
 			world.value("uDetailAlpha", 1);
-			if (!isReflection && env.daylight > .9 && cloud < .24 && !precip && weatherVisibility > 8) {
+			if (!isReflection && theme.gulls && env.daylight > .9 && cloud < .24 && !precip && weatherVisibility > 8) {
 				writeGulls(flock, time);
 				gl.bindBuffer(gl.ARRAY_BUFFER, birds);
 				gl.bufferData(gl.ARRAY_BUFFER, flock, gl.DYNAMIC_DRAW);

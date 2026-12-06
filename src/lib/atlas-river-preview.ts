@@ -1,5 +1,6 @@
 import { getRiverEnvironment } from "./atlas-river-environment";
 import type { RiverObservation } from "./atlas-river-environment";
+import { riverSeasonForMonth, riverSeasonThemes } from "../content/atlas-seasons";
 
 /** A named time or a wall-clock hour in Chicago. */
 export type RiverTime = "live" | "dawn" | "daylight" | "dusk" | "night" | number;
@@ -74,6 +75,10 @@ export function riverPreview(
   season: RiverSeason,
 ) {
   const live = getRiverEnvironment(now, observation);
+  const resolvedSeason = season === "auto"
+    ? riverSeasonForMonth(Number(chicagoClock.formatToParts(now).find((part) => part.type === "month")?.value))
+    : season;
+  const theme = riverSeasonThemes[resolvedSeason];
   const sceneTime = time === "live" && season === "auto" ? now : previewDate(now, time, season);
   const sky = sceneTime === now ? live : getRiverEnvironment(sceneTime);
   const conditions = weather === "live" ? live.weather : {
@@ -85,10 +90,11 @@ export function riverPreview(
     ...weatherPresets[weather],
   };
   return {
-    env: { ...sky, weather: conditions },
+    env: { ...sky, weather: conditions, theme },
+    season: resolvedSeason,
     sceneTime,
     liveWeather: live.weather,
-    snow: weather === "snow" ? 0.85 : 0,
+    snow: Math.max(theme.snow, weather === "snow" ? 0.85 : 0),
     simulated: time !== "live" || weather !== "live" || season !== "auto",
   };
 }
