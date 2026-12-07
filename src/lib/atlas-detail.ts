@@ -118,23 +118,23 @@ type Gltf = {
 
 function parseGlb(buffer: ArrayBuffer): Gltf | null {
   if (buffer.byteLength < 28) return null;
-  const header = new Uint32Array(buffer, 0, 3);
-  const magic = new Uint8Array(buffer, 0, 4);
-  if (magic[0] !== 0x67 || magic[1] !== 0x6c || magic[2] !== 0x54 || magic[3] !== 0x46) return null;
-  if (header[1] !== 2) return null;
-  const jsonLength = new Uint32Array(buffer, 12, 1)[0];
-  const jsonType = new Uint8Array(buffer, 16, 4);
-  if (jsonType[0] !== 0x4a || jsonType[1] !== 0x53 || jsonType[2] !== 0x4f || jsonType[3] !== 0x4e) return null;
-  let json: Record<string, any>;
+  const header = new DataView(buffer);
+  if (header.getUint32(0, true) !== 0x46546c67 || header.getUint32(4, true) !== 2
+    || header.getUint32(8, true) !== buffer.byteLength
+    || header.getUint32(16, true) !== 0x4e4f534a) return null;
+  const jsonLength = header.getUint32(12, true);
+  const binaryHeader = 20 + jsonLength;
+  const binaryStart = binaryHeader + 8;
+  if (jsonLength % 4 || binaryStart > buffer.byteLength) return null;
+  const binaryLength = header.getUint32(binaryHeader, true);
+  if (header.getUint32(binaryHeader + 4, true) !== 0x004e4942
+    || binaryLength !== buffer.byteLength - binaryStart) return null;
   try {
-    json = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, jsonLength)));
+    const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, jsonLength)));
+    return { json, binary: buffer.slice(binaryStart) };
   } catch {
     return null;
   }
-  const binaryStart = 20 + jsonLength + 8;
-  if (binaryStart + 8 > buffer.byteLength) return null;
-  const binaryLength = new Uint32Array(buffer, binaryStart - 4, 1)[0];
-  return { json, binary: buffer.slice(binaryStart, binaryStart + binaryLength) };
 }
 
 type Reader = { count: number; read: (index: number, into: number[], offset: number) => void };
@@ -296,7 +296,7 @@ export function selectDetailChunks(index: DetailIndex, camera: DetailCamera,
       const depth = Math.max(20, camera.depthOf([midEast, midUp, midSouth]));
       const projected = (radius * 2) / depth * camera.focal[0];
       if (projected < REVEAL_NDC) continue;
-      const anchorGap = anchor ? Math.hypot(midEast - anchor[0], midSouth - anchor[1]) : Infinity;
+      const anchorGap = anchor ? Math.hypot(midEast - anchor[0], midSouth - anchor[1]) : 0;
       const centreBias = centreGap;
       const priority = anchorGap * .55 + centreBias - (Math.min(projected, .4) * 900);
       choices.push({
@@ -307,6 +307,18 @@ export function selectDetailChunks(index: DetailIndex, camera: DetailCamera,
     }
   }
   return choices.sort((left, right) => left.priority - right.priority).slice(0, limit);
+}
+
+/** Retire coarse coverage only when every currently visible fine chunk is ready. */
+export function coveredDetailAreas(choices: readonly ChunkChoice[], ready: ReadonlySet<string>): ReadonlySet<string> {
+  const covered = new Set<string>();
+  const missing = new Set<string>();
+  for (const { area, uri } of choices) {
+    if (ready.has(uri)) covered.add(area);
+    else missing.add(area);
+  }
+  for (const area of missing) covered.delete(area);
+  return covered;
 }
 
 export type DetailStreamStats = {
@@ -371,6 +383,7 @@ export class DetailStream {
         this.fetched += 1;
         this.failures.delete(uri);
         this.decoded.set(uri, vertices);
+        this.prune();
         return vertices;
       })
       .catch((error) => {
@@ -392,17 +405,12 @@ export class DetailStream {
     }
   }
 
-  /** Evict decoded copies beyond the CPU budget; the resident GL set stays. */
-  prune(resident: readonly string[], maxBytes = 48_000_000) {
-    this.resident = resident.length;
+  /** GPU buffers own their copies, so decoded chunks can be evicted independently. */
+  prune(maxBytes = 48_000_000) {
     let bytes = 0;
-    for (const uri of resident) {
-      const vertices = this.decoded.get(uri);
-      bytes += vertices ? vertices.byteLength : 0;
-    }
-    for (const [uri, vertices] of [...this.decoded].reverse()) {
+    for (const vertices of this.decoded.values()) bytes += vertices.byteLength;
+    for (const [uri, vertices] of this.decoded) {
       if (bytes <= maxBytes) break;
-      if (resident.includes(uri)) continue;
       bytes -= vertices.byteLength;
       this.decoded.delete(uri);
     }

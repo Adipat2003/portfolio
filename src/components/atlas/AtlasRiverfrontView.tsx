@@ -8,7 +8,7 @@ import { addWillisTower, WILLIS_ORBIT_DEFAULT } from "@/content/willis-tower";
 import { addMarinaCity } from "@/lib/atlas-marina-city";
 import { mountRiverRenderer, riverCamera, riverEntryZoom, RIVER_MARINA, RIVER_WILLIS } from "@/lib/atlas-river-renderer";
 import { CITY_CAPTURE_ZOOM, CITY_DESCENT_ZOOM, CITY_DESTINATIONS, CITY_GPU_TILES, CITY_LABEL_ZOOM, CITY_MIN_ZOOM, CITY_OVERVIEW, cityWarmQueue, clampCityPoint, initialCityDetails, nearbyCityDetails, planCityDestination } from "@/lib/atlas-city";
-import { DETAIL_LIMITS, DetailStream, detailOrigin, loadDetailIndex, selectDetailChunks } from "@/lib/atlas-detail";
+import { coveredDetailAreas, DETAIL_LIMITS, DetailStream, detailOrigin, loadDetailIndex, selectDetailChunks } from "@/lib/atlas-detail";
 import type { DetailIndex } from "@/lib/atlas-detail";
 import type { CityDestination } from "@/lib/atlas-city";import type { getRiverEnvironment } from "@/lib/atlas-river-environment";
 import { projectRailcar } from "@/lib/atlas-railcar";
@@ -384,7 +384,9 @@ export default function AtlasRiverfrontView(props: Props) {
 			let detailIndex: DetailIndex | null = null;
 			let stream: DetailStream | null = null;
 			const fineResident: string[] = [];
-			const fineReady = new Map<string, boolean>();
+			let wantedFine = new Set<string>();
+			let finePriority = "";
+			const budgetSkipped = new Set<string>();
 			const failedFine = new Set<string>();
 			let overviewReady = false;
 			let warmState: "scheduled" | "running" | "complete" | "skipped" = "scheduled";
@@ -508,103 +510,82 @@ export default function AtlasRiverfrontView(props: Props) {
 				const animating = inView && !document.hidden && !reduced.matches;
 				if (animating && ambientFrame !== undefined) ambientTime += Math.min(140, time - ambientFrame) / 1000;
 				ambientFrame = animating ? time : undefined;
-				const camera = renderer.draw(view, target,
-					env, scheduledColors, reduced.matches ? 0 : ambientTime, snow, cameraPan, cameraGuide, reduced.matches);
-					displayed.current = { view, pan: cameraPan, guide: cameraGuide, place, center: camera.center };
-					element.dataset.cityFlight = selecting?.city && flight.current ? "descending" : "idle";
-					const destination = flight.current?.city && flight.current.from.view.zoom <= CITY_LABEL_ZOOM && !reduced.matches
-						? current.current.cityFlight.destination : undefined;
-					// Request the landing area before its detail is visible. The existing fade still follows the camera.
-					wanted = guided || element.dataset.cityOverview !== "ready" ? [] : destination
-						? nearbyCityDetails(destination.point[0], destination.point[1], Math.min(camera.distance, 4500))
-					: nearbyCityDetails(...camera.center, camera.distance);
-					updateCityBeacon(camera, element, destination, view.zoom);
-					// The finest level streams only once the first interactive view is up.
-					const fineKeep: string[] = [];
-					if (stream && detailIndex && initialReady && !guided && element.dataset.cityOverview === "ready") {
-						const choices = selectDetailChunks(detailIndex, camera, detailAnchor.current.point,
-							camera.center, camera.distance, DETAIL_LIMITS.residentChunks);
-						const wantedFine = choices.filter((choice) => !failedFine.has(choice.uri)).map((choice) => choice.uri);
+				const destination = flight.current?.city && flight.current.from.view.zoom <= CITY_LABEL_ZOOM && !reduced.matches
+					? current.current.cityFlight.destination : undefined;
+				const camera = renderer.draw(view, target, env, scheduledColors, reduced.matches ? 0 : ambientTime,
+					snow, cameraPan, cameraGuide, reduced.matches, (camera, ready) => {
+						wanted = guided || !overviewReady ? [] : destination
+							? nearbyCityDetails(destination.point[0], destination.point[1], Math.min(camera.distance, 4500))
+							: nearbyCityDetails(...camera.center, camera.distance);
+						const choices = stream && detailIndex && initialReady && !guided && overviewReady
+							? selectDetailChunks(detailIndex, camera, detailAnchor.current.point,
+								camera.center, camera.distance, DETAIL_LIMITS.residentChunks + 1)
+							: [];
+						const selected = choices.slice(0, DETAIL_LIMITS.residentChunks);
+						const priority = [...wanted, ...selected.map(({ uri }) => uri)].join(",");
+						if (priority !== finePriority) {
+							finePriority = priority;
+							budgetSkipped.clear();
+						}
+						wantedFine = new Set(selected.filter(({ uri }) => !failedFine.has(uri)).map(({ uri }) => uri));
+						stream?.settle([...wantedFine]);
+
 						let started = 0;
 						for (const uri of wantedFine) {
 							if (started >= DETAIL_LIMITS.liveFetches) break;
-							if (fineResident.includes(uri)) continue;
-							const request = stream.want(uri, DETAIL_LIMITS.liveFetches);
+							if (fineResident.includes(uri) || budgetSkipped.has(uri)) continue;
+							const request = stream?.want(uri, DETAIL_LIMITS.liveFetches);
 							if (!request) continue;
 							started += 1;
 							void request.then((vertices) => {
-								if (stopped) return;
-								if (!vertices) return;
-								if (!wantedFine.includes(uri) && !fineResident.includes(uri)) return;
-								if (renderer.addDetail(uri, vertices) && !fineResident.includes(uri)) fineResident.push(uri);
+								if (stopped || !vertices || !wantedFine.has(uri)) return;
+								if (renderer.addDetail(uri, vertices)) fineResident.push(uri);
 								else failedFine.add(uri);
 							}).catch(() => failedFine.add(uri)).finally(() => {
 								if (!stopped) schedule();
 							});
 						}
-						stream.settle([...wantedFine, ...fineResident]);
-						// A coarse tile retires only once its own chunks are resident.
-						const wantedByArea = new Map<string, number>();
-						for (const choice of choices) wantedByArea.set(choice.area, (wantedByArea.get(choice.area) ?? 0) + 1);
-						const residentByArea = new Map<string, number>();
-						for (const uri of fineResident) {
-							const area = uri.split("/")[1];
-							residentByArea.set(area, (residentByArea.get(area) ?? 0) + 1);
+
+						// Keep coarse buffers ready to draw again in the same frame when the view changes.
+						const coarse = wanted.length ? [...new Set([...wanted, ...retention])].slice(0, CITY_GPU_TILES + 2) : [];
+						const fine = [...wantedFine].filter((uri) => fineResident.includes(uri));
+						renderer.keepDetails([...coarse, ...fine], DETAIL_LIMITS.gpuBytes);
+						const resident = renderer.detailIds;
+						for (const uri of fine) if (!resident.includes(uri)) budgetSkipped.add(uri);
+						fineResident.splice(0, fineResident.length, ...resident.filter((id) => id.includes("/")));
+						stream?.trackGpu(renderer.detailBytes, fineResident.length);
+						retention = resident.length
+							? [...new Set([...wanted, ...resident.filter((id) => !id.includes("/"))])].slice(0, CITY_GPU_TILES + 2)
+							: [];
+
+						const prepared = current.current.cityFlight.destination;
+						if (prepared && !destinationReady.current) {
+							const landing = planCityDestination(prepared.point, view.zoom);
+							if (landing.length && landing.every((id) => resident.includes(id))) destinationReady.current = true;
 						}
-						for (const [area, count] of wantedByArea) {
-							const residentNow = residentByArea.get(area) ?? 0;
-							const settled = fineReady.get(area) ?? false;
-							fineReady.set(area, settled ? residentNow >= count * .5 : count > 0 && residentNow >= count);
+						for (const id of failed) if (!wanted.includes(id)) failed.delete(id);
+						for (const id of wanted) {
+							if (pending.size >= 3) break;
+							if (pending.has(id) || resident.includes(id) || failed.has(id)) continue;
+							pending.add(id);
+							requestedTiles.add(id);
+							loadMesh(id).then((detail) => {
+								if (!stopped && wanted.includes(id) && !renderer.addDetail(id, detail)) failed.add(id);
+							}).catch(() => failed.add(id)).finally(() => {
+								pending.delete(id);
+								if (!stopped) schedule();
+							});
 						}
-						const rank = new Map(wantedFine.map((uri, index) => [uri, index]));
-						const residentNow = renderer.detailIds;
-						fineKeep.push(...fineResident
-							.filter((uri) => residentNow.includes(uri))
-							.sort((left, right) => (rank.get(left) ?? 999) - (rank.get(right) ?? 999))
-							.slice(0, DETAIL_LIMITS.residentChunks));
-						stream.prune(fineKeep);
-						stream.trackGpu(renderer.detailBytes, residentNow.filter((id) => id.includes("/")).length);
-					}
-					// Keep the last few resident meshes through a fast pan so the GPU
-					// does not unload geometry that is still on screen. Tiles the
-					// finest level has taken over stop counting here.
-					const settledTiles = [...fineReady].filter(([, ready]) => ready).map(([area]) => area);
-					const keep = wanted.filter((id) => !settledTiles.includes(id));
-					const retentionWindow = keep.length
-						? [...new Set([...keep, ...retention])].slice(0, CITY_GPU_TILES + 2)
-						: [];
-					// Fine chunks arrive in priority order and are evicted first.
-					renderer.keepDetails([...retentionWindow, ...fineKeep], DETAIL_LIMITS.gpuBytes);
-					const resident = renderer.detailIds;
-					// A destination is prepared once its own coarse meshes are resident,
-					// so the camera never waits on the landing area.
-					const prepared = current.current.cityFlight.destination;
-					if (prepared && !destinationReady.current) {
-						const landing = planCityDestination(prepared.point, view.zoom);
-						if (landing.length && landing.every((id) => resident.includes(id))) {
-							destinationReady.current = true;
-							writeDebugData(resident);
-						}
-					}
-					for (let index = fineResident.length - 1; index >= 0; index -= 1) {
-						if (!resident.includes(fineResident[index])) fineResident.splice(index, 1);
-					}
-				retention = resident.length
-					? [...new Set([...keep, ...resident.filter((id) => !id.includes("/"))])].slice(0, CITY_GPU_TILES + 2)
-					: [];
-				for (const id of failed) if (!keep.includes(id)) failed.delete(id);
-				for (const id of keep) {
-					if (pending.size >= 3) break;
-					if (pending.has(id) || resident.includes(id) || failed.has(id)) continue;
-					pending.add(id);
-					requestedTiles.add(id);
-					loadMesh(id).then((detail) => {
-						if (!stopped && wanted.includes(id) && !renderer.addDetail(id, detail)) failed.add(id);
-					}).catch(() => failed.add(id)).finally(() => {
-						pending.delete(id);
-						if (!stopped) schedule();
+
+						const refined = choices.length > DETAIL_LIMITS.residentChunks ? new Set<string>()
+							: coveredDetailAreas(choices, new Set(fineResident.filter(ready)));
+						element.dataset.refinedAreas = [...refined].join(",");
+						return refined;
 					});
-				}
+				displayed.current = { view, pan: cameraPan, guide: cameraGuide, place, center: camera.center };
+				element.dataset.cityFlight = selecting?.city && flight.current ? "descending" : "idle";
+				updateCityBeacon(camera, element, destination, view.zoom);
+				const resident = renderer.detailIds;
 				if (resident.length) element.dataset.neighborhoods = resident.join(",");
 				else delete element.dataset.neighborhoods;
 				writeDebugData(resident);

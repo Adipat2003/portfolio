@@ -61,10 +61,13 @@ localhost, and the finest level stays absent everywhere else. Set
   camera frustum, then a projected screen size, then priority (cursor anchor,
   view centre, leading margin). A chunk refines once it spans roughly three
   percent of the view.
-- The coarse tile keeps drawing until its own chunks are resident, then it
-  retires. `atlas-river-renderer.ts` evicts fine layers from the end of the
-  priority list under a 96 MB GPU budget and a 48 MB decoded CPU budget, with
-  at most three live fetches and an abort for stale work.
+- Coarse tiles stay on the GPU for the active view. A tile stops drawing only
+  when every selected fine chunk for that area is still on the GPU and fully
+  visible. A pan that exposes a missing chunk restores the coarse tile in the
+  same frame. The renderer evicts fine layers first under the 96 MB GPU
+  budget. The 48 MB decoded CPU cache counts all retained chunks, including
+  offscreen chunks, and evicts the least recently used copies first. The
+  stream runs at most three live fetches and aborts stale requests.
 - Feature types map to the shader's material vocabulary, and building walls
   reuse `river.building_material` so facades match the baked scenes.
 - Wheel and pinch zoom keep the world anchor under the cursor

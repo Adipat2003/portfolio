@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { coveredDetailAreas, DetailStream, parseDetailChunk } from "../src/lib/atlas-detail.ts";
 
 const root = process.argv[2] ?? "/private/tmp/atlas-full-detail-v1";
 const index = JSON.parse(await readFile(path.join(root, "index.json"), "utf8"));
@@ -71,4 +72,34 @@ for (let step = 0; step < areas.length; step += 3) {
   sampled += 1;
 }
 console.log(`glb: ${sampled} sampled headers match the index node counts`);
+const [largestArea, largest] = Object.values(index.areas).flatMap((area) =>
+  area.chunks.map((chunk) => [area, chunk])).reduce((left, right) => right[1][8] > left[1][8] ? right : left);
+const largeGlb = await readFile(path.join(root, largest[0]));
+const source = Uint8Array.from(largeGlb).buffer;
+assert.ok(parseDetailChunk(source, largestArea.toAtlas, new Set(index.landmarkBuildings))?.length,
+  "the largest production-format chunk decodes");
+assert.equal(parseDetailChunk(source.slice(0, -4), largestArea.toAtlas, new Set()), null,
+  "a truncated GLB is rejected before decoding");
+
+const stream = new DetailStream("http://localhost", index);
+const fetchBefore = globalThis.fetch;
+try {
+  globalThis.fetch = async () => new Response(source);
+  const area = largest[0].split("/")[1];
+  const keys = ["old", "middle", "new"].map((part) => `geometry/${area}/${part}`);
+  const first = await stream.want(keys[0]);
+  assert.ok(first?.byteLength);
+  for (const key of keys.slice(1)) assert.ok(await stream.want(key));
+  stream.prune(first.byteLength * 2);
+  assert.equal(stream.cached, 2, "the decoded cache evicts even when no chunks are on the GPU");
+  assert.equal(stream.stats().cpuBytes, first.byteLength * 2);
+} finally {
+  globalThis.fetch = fetchBefore;
+}
+
+const visible = [{ area: "tile", uri: "new-a" }, { area: "tile", uri: "new-b" }];
+assert.equal(coveredDetailAreas(visible, new Set(["old-a", "old-b", "new-a"])).has("tile"), false,
+  "old chunks in the same tile cannot cover a pan into a missing chunk");
+assert.equal(coveredDetailAreas(visible, new Set(["new-a", "new-b"])).has("tile"), true);
+assert.equal(coveredDetailAreas([], new Set(["old-a"])).size, 0);
 console.log("atlas-detail-check passed");

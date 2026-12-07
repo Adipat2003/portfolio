@@ -712,7 +712,8 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shadowDepth);
 	let lastSun = "";
 
-	function draw(view: OrbitView, target: Vec, env: RiverEnvironment, palette: string[], time: number, snow: number, pan: RiverPan, guide?: RiverGuide, reducedMotion = false) {
+	function draw(view: OrbitView, target: Vec, env: RiverEnvironment, palette: string[], time: number, snow: number, pan: RiverPan, guide?: RiverGuide, reducedMotion = false,
+		prepareDetails?: (camera: ReturnType<typeof riverCamera>, ready: (id: string) => boolean) => ReadonlySet<string>) {
 		const theme = env.theme ?? riverSeasonThemes.summer;
 		const cssWidth = Math.max(1, canvas.clientWidth), cssHeight = Math.max(1, canvas.clientHeight);
 		const pixelRatio = Math.min(devicePixelRatio || 1, 2, 2560 / cssWidth, Math.sqrt(3_200_000 / (cssWidth * cssHeight)));
@@ -751,6 +752,10 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 		const now = performance.now();
 		const fadeIn = (layer: Layer) => reducedMotion ? 1 : smoothstep(0, 320, now - layer.fadeStart);
 		const detailLevel = smoothstep(CITY_DETAIL_DISTANCE, 2300, camera.distance);
+		const refinedAreas = prepareDetails?.(camera, (id) => {
+			const layer = details.get(id);
+			return Boolean(layer && fadeIn(layer) === 1 && detailLevel === 1);
+		});
 		const detailAlpha = (id: string) => {
 			const detail = details.get(id);
 			if (!detail) return 0;
@@ -889,6 +894,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			world.value("uDetailAlpha", 1);
 			paintLayer(geometry, count);
 			for (const [id, detail] of details) {
+				if (refinedAreas?.has(id)) continue;
 				if (isReflection && (id.startsWith("chicago-") || id.includes("/"))) continue;
 				world.value("uCityLayer", id.startsWith("chicago-") ? 2 : 0);
 				world.value("uDetailAlpha", detailAlpha(id));
