@@ -430,7 +430,8 @@ const page = await browser.newPage({ viewport: { width, height }, hasTouch: widt
 					const canvas = document.querySelector(".riverfront-canvas");
 					const [x, z] = canvas.dataset.cityCenter.split(",").map(Number);
 					const resident = canvas.dataset.neighborhoods?.split(",");
-					return Math.hypot(x - point[0], z - point[1]) < 1 && resident?.includes(tile) && resident.length <= 6;
+					return Math.hypot(x - point[0], z - point[1]) < 1 && resident?.includes(tile)
+						&& resident.filter((id) => !id.includes("/")).length <= 6;
 				}, { point, tile });
 				await capture(page, `atlas-city-${tile}-${width}`);
 			}
