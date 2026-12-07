@@ -164,7 +164,9 @@ export default function WillisRiverfront({
 	const [selection, setSelection] = useState<{ kind: "station"; id: string } | { kind: "landmark" } | null>(null);
 	const exploreStation = selection?.kind === "station" ? selection.id : null;
 	const landmarkSelected = !guided && selection?.kind === "landmark";
-	const [time, setTime] = useState<RiverTime>("live");
+	// The map default is neutral daylight: no dark cast on first paint or on a
+	// restored session. Live conditions stay one selection away.
+	const [time, setTime] = useState<RiverTime>("daylight");
 	const [weather, setWeather] = useState<RiverWeatherMode>("live");
 	const [season, setSeason] = useState<RiverSeason>(() => seasonFromLocation(window.location.search, window.location.hash) ?? storedSeasonOverride() ?? "auto");
 		const [activeDiscovery, setActiveDiscovery] = useState<AtlasDiscovery | null>(null);
