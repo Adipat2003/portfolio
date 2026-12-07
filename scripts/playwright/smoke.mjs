@@ -684,7 +684,7 @@ try {
 		await lightingNote.getByText("Scheduled tonight · Red & Black", { exact: false }).waitFor();
 		assert.match(await lightingNote.getByRole("link").getAttribute("href"), /theskydeck\.com\/willis-tower-antennas-and-lights/);
 		await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.mastColors === "#e24353,#33333b");
-		await page.getByText(/^Midway · Mostly Cloudy · /).waitFor();
+		await page.getByText(/^(?:Preview · )?Midway · Mostly Cloudy · /).waitFor();
 		const conditions = page.getByLabel("Time");
 		await conditions.selectOption("daylight");
 		const facing = () => tower.getAttribute("data-frame");

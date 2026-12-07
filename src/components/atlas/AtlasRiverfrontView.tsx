@@ -7,7 +7,9 @@ import type { PointerEvent, RefObject } from "react";
 import { addWillisTower, WILLIS_ORBIT_DEFAULT } from "@/content/willis-tower";
 import { addMarinaCity } from "@/lib/atlas-marina-city";
 import { mountRiverRenderer, riverCamera, riverEntryZoom, RIVER_MARINA, RIVER_WILLIS } from "@/lib/atlas-river-renderer";
-import { CITY_CAPTURE_ZOOM, CITY_DESCENT_ZOOM, CITY_DESTINATIONS, CITY_GPU_TILES, CITY_LABEL_ZOOM, CITY_MIN_ZOOM, CITY_OVERVIEW, cityWarmQueue, initialCityDetails, nearbyCityDetails, planCityDestination } from "@/lib/atlas-city";
+import { CITY_CAPTURE_ZOOM, CITY_DESCENT_ZOOM, CITY_DESTINATIONS, CITY_GPU_TILES, CITY_LABEL_ZOOM, CITY_MIN_ZOOM, CITY_OVERVIEW, cityWarmQueue, clampCityPoint, initialCityDetails, nearbyCityDetails, planCityDestination } from "@/lib/atlas-city";
+import { coveredDetailAreas, DETAIL_LIMITS, DetailStream, detailOrigin, loadDetailIndex, selectDetailChunks } from "@/lib/atlas-detail";
+import type { DetailIndex } from "@/lib/atlas-detail";
 import type { CityDestination } from "@/lib/atlas-city";import type { getRiverEnvironment } from "@/lib/atlas-river-environment";
 import { projectRailcar } from "@/lib/atlas-railcar";
 import { orbitKeys } from "./WillisTowerOrbit";
@@ -114,6 +116,8 @@ export default function AtlasRiverfrontView(props: Props) {
 	const flight = useRef<{ from: CameraPose; start: number; city: boolean } | null>(null);
 	const rendererReady = useRef(false);
 	const destinationReady = useRef(false);
+	// The world point under the last cursor, and the direction of the last zoom.
+	const detailAnchor = useRef<{ point: readonly [number, number] | null; lead: number }>({ point: null, lead: 0 });
 	const pointer = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null);
 	const { view, adjust } = props.orbit;
 	const scaleKeyPan = (pan?: PanView): PanView | undefined => pan && ((right, forward) => {
@@ -337,6 +341,11 @@ export default function AtlasRiverfrontView(props: Props) {
 		element.dataset.warmedCount = "0";
 		element.dataset.requestedTiles = "0";
 		element.dataset.residentTiles = "";
+		element.dataset.detailChunks = "0";
+		element.dataset.detailBytes = "0";
+		element.dataset.detailRequests = "0";
+		element.dataset.detailCpuBytes = "0";
+		element.dataset.detailIndex = "pending";
 		destinationReady.current = false;
 
 		Promise.allSettled([
@@ -372,6 +381,13 @@ export default function AtlasRiverfrontView(props: Props) {
 			let wanted: string[] = [];
 			let retention: string[] = [];
 			let initialReady = false;
+			let detailIndex: DetailIndex | null = null;
+			let stream: DetailStream | null = null;
+			const fineResident: string[] = [];
+			let wantedFine = new Set<string>();
+			let finePriority = "";
+			const budgetSkipped = new Set<string>();
+			const failedFine = new Set<string>();
 			let overviewReady = false;
 			let warmState: "scheduled" | "running" | "complete" | "skipped" = "scheduled";
 
@@ -385,6 +401,10 @@ export default function AtlasRiverfrontView(props: Props) {
 				view.dataset.requestedTiles = String(requestedTiles.size);
 				view.dataset.residentTiles = resident.join(",");
 				view.dataset.failedDetails = [...failed].join(",");
+				view.dataset.detailChunks = String(fineResident.length);
+				view.dataset.detailBytes = String(scene.detailBytes);
+				view.dataset.detailRequests = stream ? String(stream.stats().requested) : "0";
+				view.dataset.detailCpuBytes = stream ? String(stream.stats().cpuBytes) : "0";
 			}
 
 			function startWarm(resident: readonly string[]) {
@@ -490,37 +510,82 @@ export default function AtlasRiverfrontView(props: Props) {
 				const animating = inView && !document.hidden && !reduced.matches;
 				if (animating && ambientFrame !== undefined) ambientTime += Math.min(140, time - ambientFrame) / 1000;
 				ambientFrame = animating ? time : undefined;
-				const camera = renderer.draw(view, target,
-					env, scheduledColors, reduced.matches ? 0 : ambientTime, snow, cameraPan, cameraGuide, reduced.matches);
-					displayed.current = { view, pan: cameraPan, guide: cameraGuide, place, center: camera.center };
-					element.dataset.cityFlight = selecting?.city && flight.current ? "descending" : "idle";
-					const destination = flight.current?.city && flight.current.from.view.zoom <= CITY_LABEL_ZOOM && !reduced.matches
-						? current.current.cityFlight.destination : undefined;
-					// Request the landing area before its detail is visible. The existing fade still follows the camera.
-					wanted = guided || element.dataset.cityOverview !== "ready" ? [] : destination
-						? nearbyCityDetails(destination.point[0], destination.point[1], Math.min(camera.distance, 4500))
-					: nearbyCityDetails(...camera.center, camera.distance);
-					updateCityBeacon(camera, element, destination, view.zoom);
-					// Keep the last few resident meshes through a fast pan so the GPU
-					// does not unload geometry that is still on screen.
-					const retentionWindow = wanted.length
-						? [...new Set([...wanted, ...retention])].slice(0, CITY_GPU_TILES + 2)
-					: [];
-					renderer.keepDetails(retentionWindow);				const resident = renderer.detailIds;
-				retention = resident.length ? [...new Set([...wanted, ...resident])].slice(0, CITY_GPU_TILES + 2) : [];
-				for (const id of failed) if (!wanted.includes(id)) failed.delete(id);
-				for (const id of wanted) {
-					if (pending.size >= 3) break;
-					if (pending.has(id) || resident.includes(id) || failed.has(id)) continue;
-					pending.add(id);
-					requestedTiles.add(id);
-					loadMesh(id).then((detail) => {
-						if (!stopped && wanted.includes(id) && !renderer.addDetail(id, detail)) failed.add(id);
-					}).catch(() => failed.add(id)).finally(() => {
-						pending.delete(id);
-						if (!stopped) schedule();
+				const destination = flight.current?.city && flight.current.from.view.zoom <= CITY_LABEL_ZOOM && !reduced.matches
+					? current.current.cityFlight.destination : undefined;
+				const camera = renderer.draw(view, target, env, scheduledColors, reduced.matches ? 0 : ambientTime,
+					snow, cameraPan, cameraGuide, reduced.matches, (camera, ready) => {
+						wanted = guided || !overviewReady ? [] : destination
+							? nearbyCityDetails(destination.point[0], destination.point[1], Math.min(camera.distance, 4500))
+							: nearbyCityDetails(...camera.center, camera.distance);
+						const choices = stream && detailIndex && initialReady && !guided && overviewReady
+							? selectDetailChunks(detailIndex, camera, detailAnchor.current.point,
+								camera.center, camera.distance, DETAIL_LIMITS.residentChunks + 1)
+							: [];
+						const selected = choices.slice(0, DETAIL_LIMITS.residentChunks);
+						const priority = [...wanted, ...selected.map(({ uri }) => uri)].join(",");
+						if (priority !== finePriority) {
+							finePriority = priority;
+							budgetSkipped.clear();
+						}
+						wantedFine = new Set(selected.filter(({ uri }) => !failedFine.has(uri)).map(({ uri }) => uri));
+						stream?.settle([...wantedFine]);
+
+						let started = 0;
+						for (const uri of wantedFine) {
+							if (started >= DETAIL_LIMITS.liveFetches) break;
+							if (fineResident.includes(uri) || budgetSkipped.has(uri)) continue;
+							const request = stream?.want(uri, DETAIL_LIMITS.liveFetches);
+							if (!request) continue;
+							started += 1;
+							void request.then((vertices) => {
+								if (stopped || !vertices || !wantedFine.has(uri)) return;
+								if (renderer.addDetail(uri, vertices)) fineResident.push(uri);
+								else failedFine.add(uri);
+							}).catch(() => failedFine.add(uri)).finally(() => {
+								if (!stopped) schedule();
+							});
+						}
+
+						// Keep coarse buffers ready to draw again in the same frame when the view changes.
+						const coarse = wanted.length ? [...new Set([...wanted, ...retention])].slice(0, CITY_GPU_TILES + 2) : [];
+						const fine = [...wantedFine].filter((uri) => fineResident.includes(uri));
+						renderer.keepDetails([...coarse, ...fine], DETAIL_LIMITS.gpuBytes);
+						const resident = renderer.detailIds;
+						for (const uri of fine) if (!resident.includes(uri)) budgetSkipped.add(uri);
+						fineResident.splice(0, fineResident.length, ...resident.filter((id) => id.includes("/")));
+						stream?.trackGpu(renderer.detailBytes, fineResident.length);
+						retention = resident.length
+							? [...new Set([...wanted, ...resident.filter((id) => !id.includes("/"))])].slice(0, CITY_GPU_TILES + 2)
+							: [];
+
+						const prepared = current.current.cityFlight.destination;
+						if (prepared && !destinationReady.current) {
+							const landing = planCityDestination(prepared.point, view.zoom);
+							if (landing.length && landing.every((id) => resident.includes(id))) destinationReady.current = true;
+						}
+						for (const id of failed) if (!wanted.includes(id)) failed.delete(id);
+						for (const id of wanted) {
+							if (pending.size >= 3) break;
+							if (pending.has(id) || resident.includes(id) || failed.has(id)) continue;
+							pending.add(id);
+							requestedTiles.add(id);
+							loadMesh(id).then((detail) => {
+								if (!stopped && wanted.includes(id) && !renderer.addDetail(id, detail)) failed.add(id);
+							}).catch(() => failed.add(id)).finally(() => {
+								pending.delete(id);
+								if (!stopped) schedule();
+							});
+						}
+
+						const refined = choices.length > DETAIL_LIMITS.residentChunks ? new Set<string>()
+							: coveredDetailAreas(choices, new Set(fineResident.filter(ready)));
+						element.dataset.refinedAreas = [...refined].join(",");
+						return refined;
 					});
-				}
+				displayed.current = { view, pan: cameraPan, guide: cameraGuide, place, center: camera.center };
+				element.dataset.cityFlight = selecting?.city && flight.current ? "descending" : "idle";
+				updateCityBeacon(camera, element, destination, view.zoom);
+				const resident = renderer.detailIds;
 				if (resident.length) element.dataset.neighborhoods = resident.join(",");
 				else delete element.dataset.neighborhoods;
 				writeDebugData(resident);
@@ -602,6 +667,22 @@ export default function AtlasRiverfrontView(props: Props) {
 				});
 			} else if (interaction.current) interaction.current.style.opacity = "1";
 			startWarm(renderer.detailIds);
+			// The corpus index waits for the first interactive view; the finest
+			// level never blocks first paint.
+			const detailServer = detailOrigin();
+			if (detailServer) {
+				void loadDetailIndex(detailServer).then((index) => {
+					if (stopped) return;
+					if (!index) {
+						element.dataset.detailIndex = "missing";
+						return;
+					}
+					detailIndex = index;
+					stream = new DetailStream(detailServer, index);
+					element.dataset.detailIndex = "ready";
+					schedule();
+				});
+			} else element.dataset.detailIndex = "absent";
 		}).catch(() => {
 			if (!stopped) unavailable();
 		});
@@ -627,31 +708,71 @@ export default function AtlasRiverfrontView(props: Props) {
 		return true;
 	}
 
+/** The world point where a screen ray meets ground level. */
+	function groundPoint(camera: ReturnType<typeof riverCamera>, u: number, v: number): [number, number, number] | null {
+		const horizontal = (u - .5) * 2 - camera.shift, vertical = (v - .5) * 2;
+		const direction: [number, number, number] = [
+			camera.right[0] * (horizontal * camera.focal[0]) - camera.up[0] * (vertical * camera.focal[1]) - camera.back[0],
+			camera.right[1] * (horizontal * camera.focal[0]) - camera.up[1] * (vertical * camera.focal[1]) - camera.back[1],
+			camera.right[2] * (horizontal * camera.focal[0]) - camera.up[2] * (vertical * camera.focal[1]) - camera.back[2],
+		];
+		const length = Math.hypot(...direction);
+		if (!length || direction[1] / length > -1e-4) return null; // A sky hit keeps the last anchor.
+		const travel = -camera.eye[1] / (direction[1] / length); // Ground sits at y = 0.
+		if (!(travel > 0) || travel > 60000) return null;
+		const scale = travel / length;
+		return [camera.eye[0] + direction[0] * scale, 0, camera.eye[2] + direction[2] * scale];
+	}
+
+	function clampPanTo(camera: ReturnType<typeof riverCamera>, pan: RiverPan): RiverPan {
+		const [east, south] = clampCityPoint(camera.focusX + pan[0], camera.focusZ + pan[1]);
+		return [east - camera.focusX, south - camera.focusZ];
+	}
+
+	/** Wheel and pinch keep the world anchor under the cursor through the zoom. */
 	function zoomAt(factor: number, client?: readonly [number, number]) {
-		const { guided, orbit, selectDestination } = current.current;
+		const { guided, orbit } = current.current;
 		const activeFlight = flight.current;
 		if (activeFlight?.city && factor > 1 && orbit.view.zoom > activeFlight.from.view.zoom) return;
 		interruptCityFlight();
-		const zoom = displayed.current?.view.zoom ?? orbit.view.zoom;
+		const pose = displayed.current;
 		const rect = canvas.current?.getBoundingClientRect();
-		if (!guided && selectDestination && rect && zoom <= CITY_CAPTURE_ZOOM && zoom * factor > CITY_CAPTURE_ZOOM) {
-			const [x, y] = client ? [client[0] - rect.left, client[1] - rect.top] : [rect.width / 2, rect.height / 2];
-			const radius = Math.min(104, Math.max(52, rect.width * .17));
-			let nearest: CityDestination | undefined;
-			let gap = radius;
-			for (const pin of visibleCityPins.current) {
-				const distance = Math.hypot(pin.x - x, pin.y - y);
-				if (distance < gap) {
-					gap = distance;
-					nearest = pin.destination;
-				}
-			}
-			if (nearest) {
-				selectDestination(nearest);
-				return;
-			}
+		if (guided || !pose || !rect || !client || !rect.width || !rect.height) {
+			orbit.adjust(0, 0, factor);
+			return;
 		}
+		const view = pose.view;
+		const after = { ...view, zoom: view.zoom * factor };
+		const u = (client[0] - rect.left) / rect.width, v = (client[1] - rect.top) / rect.height;
+		const camera = riverCamera(view, riverLandmarks[pose.place].target, rect.width / rect.height, pose.pan, pose.guide);
+		let anchor = groundPoint(camera, u, v);
+		if (!anchor) anchor = detailAnchor.current.point
+			? [...detailAnchor.current.point.slice(0, 2), 0] as [number, number, number]
+			: groundPoint(camera, .5, .5);
+		if (!anchor) {
+			orbit.adjust(0, 0, factor);
+			return;
+		}
+		detailAnchor.current = { point: [anchor[0], anchor[2]], lead: Math.sign(Math.log(factor)) };
 		orbit.adjust(0, 0, factor);
+		let pan = pose.pan;
+		let residual = 0;
+		for (let step = 0; step < 3; step += 1) {
+			const moved = riverCamera(after, riverLandmarks[pose.place].target, rect.width / rect.height, pan, pose.guide);
+			const [pu, pv] = moved.project(anchor);
+			const error = [u - pu, v - pv];
+			const eastProbe = riverCamera(after, riverLandmarks[pose.place].target, rect.width / rect.height, [pan[0] + 1, pan[1]], pose.guide).project(anchor);
+			const southProbe = riverCamera(after, riverLandmarks[pose.place].target, rect.width / rect.height, [pan[0], pan[1] + 1], pose.guide).project(anchor);
+			const determinant = (eastProbe[0] - pu) * (southProbe[1] - pv) - (southProbe[0] - pu) * (eastProbe[1] - pv);
+			if (!Number.isFinite(determinant) || Math.abs(determinant) < 1e-9) break;
+			const east = (error[0] * (southProbe[1] - pv) - error[1] * (southProbe[0] - pu)) / determinant;
+			const south = ((eastProbe[0] - pu) * error[1] - (eastProbe[1] - pv) * error[0]) / determinant;
+			pan = clampPanTo(moved, [pan[0] + east, pan[1] + south]);
+			residual = Math.hypot(error[0], error[1]);
+			if (residual < 1e-5) break;
+		}
+		if (canvas.current) canvas.current.dataset.zoomAnchorPx = (residual * rect.height).toFixed(2);
+		if (pan[0] !== pose.pan[0] || pan[1] !== pose.pan[1]) current.current.setPan(pan);
 	}
 
 	useLayoutEffect(() => {

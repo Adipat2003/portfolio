@@ -357,14 +357,15 @@ const page = await browser.newPage({ viewport: { width, height }, hasTouch: widt
 				await scene.getByRole("button", { name: "All Chicago", exact: true }).click();
 				await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.renderZoom === "0.0120");
 				const vicinity = scene.getByRole("button", { name: "Fly to Hyde Park", exact: true });
-				for (const expected of ["0.0234", "0.5000"]) {
+				for (const expected of ["0.0234", "0.0455"]) {
 					const area = await vicinity.boundingBox();
 					assert.ok(area, "Hyde Park remains labelable as the camera aims inland");
 					await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
 					await page.mouse.wheel(0, -300);
 					await page.waitForFunction((zoom) => document.querySelector(".riverfront-canvas")?.dataset.renderZoom === zoom, expected);
 				}
-				assert.equal(await canvas.getAttribute("data-city-center"), "3474.00,10051.00", "wheel capture descends to the visible destination nearest the cursor");
+				assert.equal(await canvas.getAttribute("data-city-flight"), "idle", "wheel zoom does not launch a destination flight");
+				assert.notEqual(await canvas.getAttribute("data-city-center"), "3474.00,10051.00", "zoom continues around the pointer without snapping to the neighborhood center");
 				await scene.getByRole("button", { name: "All Chicago", exact: true }).click();
 				await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.renderZoom === "0.0120");
 				await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -429,7 +430,8 @@ const page = await browser.newPage({ viewport: { width, height }, hasTouch: widt
 					const canvas = document.querySelector(".riverfront-canvas");
 					const [x, z] = canvas.dataset.cityCenter.split(",").map(Number);
 					const resident = canvas.dataset.neighborhoods?.split(",");
-					return Math.hypot(x - point[0], z - point[1]) < 1 && resident?.includes(tile) && resident.length <= 6;
+					return Math.hypot(x - point[0], z - point[1]) < 1 && resident?.includes(tile)
+						&& resident.filter((id) => !id.includes("/")).length <= 6;
 				}, { point, tile });
 				await capture(page, `atlas-city-${tile}-${width}`);
 			}

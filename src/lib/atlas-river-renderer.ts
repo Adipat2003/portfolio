@@ -670,7 +670,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	gl.bufferData(gl.ARRAY_BUFFER, mesh.byteLength + landmarks.byteLength, gl.STATIC_DRAW);
 	gl.bufferSubData(gl.ARRAY_BUFFER, 0, mesh);
 	gl.bufferSubData(gl.ARRAY_BUFFER, mesh.byteLength, landmarks);
-	type Layer = { buffer: WebGLBuffer; count: number; fadeStart: number };
+	type Layer = { buffer: WebGLBuffer; count: number; bytes: number; fadeStart: number };
 	const details = new Map<string, Layer>();
 	let overview: Layer | undefined;
 	function upload(vertices: Float32Array): Layer | undefined {
@@ -678,7 +678,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 		if (!buffer) return;
 		gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
 		gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
-		return { buffer, count: vertices.length / 8, fadeStart: performance.now() };
+		return { buffer, count: vertices.length / 8, bytes: vertices.byteLength, fadeStart: performance.now() };
 	}
 	const birds = gl.createBuffer();
 	const flock = new Float32Array(gulls.length * 12 * 8);
@@ -712,7 +712,8 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shadowDepth);
 	let lastSun = "";
 
-	function draw(view: OrbitView, target: Vec, env: RiverEnvironment, palette: string[], time: number, snow: number, pan: RiverPan, guide?: RiverGuide, reducedMotion = false) {
+	function draw(view: OrbitView, target: Vec, env: RiverEnvironment, palette: string[], time: number, snow: number, pan: RiverPan, guide?: RiverGuide, reducedMotion = false,
+		prepareDetails?: (camera: ReturnType<typeof riverCamera>, ready: (id: string) => boolean) => ReadonlySet<string>) {
 		const theme = env.theme ?? riverSeasonThemes.summer;
 		const cssWidth = Math.max(1, canvas.clientWidth), cssHeight = Math.max(1, canvas.clientHeight);
 		const pixelRatio = Math.min(devicePixelRatio || 1, 2, 2560 / cssWidth, Math.sqrt(3_200_000 / (cssWidth * cssHeight)));
@@ -751,9 +752,17 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 		const now = performance.now();
 		const fadeIn = (layer: Layer) => reducedMotion ? 1 : smoothstep(0, 320, now - layer.fadeStart);
 		const detailLevel = smoothstep(CITY_DETAIL_DISTANCE, 2300, camera.distance);
+		const refinedAreas = prepareDetails?.(camera, (id) => {
+			const layer = details.get(id);
+			return Boolean(layer && fadeIn(layer) === 1 && detailLevel === 1);
+		});
 		const detailAlpha = (id: string) => {
 			const detail = details.get(id);
-			return detail ? fadeIn(detail) * detailLevel * cityDetailOpacity(id, ...camera.center, camera.distance) : 0;
+			if (!detail) return 0;
+			// Finest-level chunks carry no opacity schedule of their own; the view
+			// only requests them when their projected size asks for them.
+			const own = id.includes("/") ? 1 : cityDetailOpacity(id, ...camera.center, camera.distance);
+			return fadeIn(detail) * detailLevel * own;
 		};
 		// A higher near plane keeps the terrain and street layers distinct when zoomed out.
 		const near = Math.max(2, camera.distance / (camera.distance > 3200 ? 110 : 500));
@@ -885,7 +894,8 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			world.value("uDetailAlpha", 1);
 			paintLayer(geometry, count);
 			for (const [id, detail] of details) {
-				if (isReflection && id.startsWith("chicago-")) continue;
+				if (refinedAreas?.has(id)) continue;
+				if (isReflection && (id.startsWith("chicago-") || id.includes("/"))) continue;
 				world.value("uCityLayer", id.startsWith("chicago-") ? 2 : 0);
 				world.value("uDetailAlpha", detailAlpha(id));
 				paintLayer(detail.buffer, detail.count);
@@ -933,10 +943,20 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			overview ??= upload(mesh);
 			return Boolean(overview);
 		},
-		keepDetails(ids: string[]) {
-			for (const [id, detail] of details) {
+		keepDetails(ids: readonly string[], maxBytes = Infinity) {
+			let bytes = 0;
+			for (const id of ids) bytes += details.get(id)?.bytes ?? 0;
+			// ids arrive in priority order; evict from the end once over budget.
+			for (let index = ids.length - 1; index >= 0 && bytes > maxBytes; index -= 1) {
+				const layer = details.get(ids[index]);
+				if (!layer) continue;
+				bytes -= layer.bytes;
+				gl.deleteBuffer(layer.buffer);
+				details.delete(ids[index]);
+			}
+			for (const [id, layer] of details) {
 				if (ids.includes(id)) continue;
-				gl.deleteBuffer(detail.buffer);
+				gl.deleteBuffer(layer.buffer);
 				details.delete(id);
 			}
 		},
@@ -948,6 +968,11 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			return true;
 		},
 		get detailIds() { return [...details.keys()].sort(); },
+		get detailBytes() {
+			let bytes = 0;
+			for (const layer of details.values()) bytes += layer.bytes;
+			return bytes;
+		},
 		dispose() {
 			for (const { buffer } of details.values()) gl.deleteBuffer(buffer);
 			if (overview) gl.deleteBuffer(overview.buffer);
