@@ -1,3 +1,4 @@
+import { WELLS_STREET_BRIDGE } from "@/content/atlas-walkthrough";
 import { atlas, landmarkNote } from "@/content/load";
 import { WILLIS_TOWER } from "@/content/willis-tower";
 import WillisLightingDetails from "./WillisLighting";
@@ -31,6 +32,13 @@ export default function LandmarksList({ id }: { id: string }) {
               </div>
             );
           })}
+          <div>
+            <dt className="chi-name">Wells Street Bridge</dt>
+            <dd className="chi-feature">
+              {WELLS_STREET_BRIDGE.caption}{" "}
+              <a href={WELLS_STREET_BRIDGE.sourceUrl}>{WELLS_STREET_BRIDGE.source}</a>
+            </dd>
+          </div>
         </dl>
       </div>
     </section>

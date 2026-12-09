@@ -1,5 +1,10 @@
 export type RideExtent = { rideTop: number; rideHeight: number; viewportHeight: number };
 
+/** Inactivity before the ride settles at the nearest stop of the current leg. */
+export const RIDE_IDLE_MS = 1000;
+/** Document scroll and train progress align over this sweep. */
+export const RIDE_SETTLE_MS = 450;
+
 const TERMINAL_START = .84;
 const TERMINAL_END = .92;
 
@@ -35,18 +40,35 @@ export function ridePhaseAtProgress(progress: number, stopCount: number): number
   return Math.min(stopCount + 1, stopCount + (progress - TERMINAL_END) / (1 - TERMINAL_END));
 }
 
-/** Capture the nearest stop within 45% of a station interval. */
-export function rideSnapPhase(progress: number, stopCount: number): number | null {
-  if (progress <= 0 || progress >= TERMINAL_START) return null;
-  const phase = ridePhaseAtProgress(progress, stopCount);
-  const stop = Math.round(phase);
-  return stop > 0 && Math.abs(stop - phase) <= .45 ? stop : null;
+/**
+ * Monotonic ease-in-out for the settle sweep: scroll and train share one
+ * curve, so a CSS smooth scroll and a scene tween cannot compete.
+ */
+export function settleEase(elapsed: number): number {
+	const t = Math.min(1, Math.max(0, elapsed));
+	return t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+}
+
+/**
+ * The nearest of the current leg's two stop endpoints. The opening scene and
+ * the terminal reading area stay free, an exact tie falls to the last travel
+ * direction, and a stop already parked is its own target.
+ */
+export function rideSettleTarget(phase: number, stopCount: number, direction = 0): number | null {
+	if (!(phase >= 1) || phase >= stopCount) return null;
+	if (Number.isInteger(phase)) return phase;
+	const lower = Math.floor(phase);
+	const upper = lower + 1;
+	const near = phase - lower;
+	if (Math.abs(near - .5) < 1e-9) return direction < 0 ? lower : upper;
+	return near < .5 ? lower : upper;
 }
 
 /** Stop positions follow the scene's progress warp, not uniform phase spacing. */
 export function ridePhaseOffset({ rideTop, rideHeight, viewportHeight, target, stopCount }: RideExtent & { target: number; stopCount: number }): number {
-  const progress = target <= stopCount
-    ? (target / stopCount) * TERMINAL_START
+  const terminalMiddle = (TERMINAL_START + TERMINAL_END) / 2;
+  const progress = target === stopCount ? terminalMiddle
+    : target < stopCount ? (target / stopCount) * TERMINAL_START
     : Math.min(.94, TERMINAL_END + (target - stopCount) * .02);
   return rideTop + progress * Math.max(0, rideHeight - viewportHeight);
 }

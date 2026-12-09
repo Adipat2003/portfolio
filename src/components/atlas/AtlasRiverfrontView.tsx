@@ -1,6 +1,6 @@
 "use client";
 
-import { riverLandmarks, type RiverLandmark } from "@/content/river-landmarks";
+import { landmarkKeys, riverLandmarks, type RiverLandmark } from "@/content/river-landmarks";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent, RefObject } from "react";
@@ -12,10 +12,17 @@ import type { CityDestination } from "@/lib/atlas-city";
 import type { getRiverEnvironment } from "@/lib/atlas-river-environment";
 import { projectRailcar } from "@/lib/atlas-railcar";
 import { orbitKeys } from "./WillisTowerOrbit";
-import { guidedPosition, guidedTrain, guidedTransfer } from "@/lib/atlas-guided-route";
+import { guidedPositionOn, guidedTrainOn, type ChapterRoute } from "@/lib/atlas-guided-route";
 import { riverCtaRoutes, riverCtaStations } from "@/lib/atlas-river-cta";
 import type { RiverGuide, RiverPan } from "@/lib/atlas-river-renderer";
 import type { PanView, TowerOrbit } from "./WillisTowerOrbit";
+
+/**
+ * One controller, three modes, one canvas. The guided ride owns the itinerary
+ * and keeps native scrolling; free roam owns the map interactions; the chooser
+ * is a read-only preview until a choice. The renderer never decides the mode.
+ */
+export type RiverfrontMode = "guide" | "explore" | "choose";
 
 type Props = {
 	orbit: TowerOrbit;
@@ -23,18 +30,21 @@ type Props = {
 	place: RiverLandmark;
 	landmarkSelected?: boolean;
 	snow: number;
-	entry: boolean;
+	mode: RiverfrontMode;
 	autoZoom: boolean;
 	onCityReady?: () => void;
 	showCta: boolean;
-	guided?: boolean;
+	/** The chapter under ride; the walkthrough moves this coordinate. */
+	route?: ChapterRoute;
 	guideProgress?: number;
-	guideStops?: readonly string[];
+	/** Wells Street Bridge reveal blend, 0 for every other leg and jump. */
+	reveal?: number;
 	activeStop?: string;
 	exploreGuide?: RiverGuide;
 	exploreOnDrag?: PanView;
 	selectStop?: (id: string) => void;
-	selectOtherStop?: () => void;
+	selectOtherStop?: (id: string) => void;
+	selectLandmark?: (landmark: RiverLandmark, trigger: HTMLElement) => void;
 	pan: RiverPan;
 	setPan: (pan: RiverPan) => void;
 	movePan?: PanView;
@@ -49,6 +59,13 @@ type Props = {
 export type CityFlightControls = { zoom: (factor: number) => void; interrupt: () => boolean };
 type CameraPose = { view: TowerOrbit["view"]; pan: RiverPan; guide?: RiverGuide; place: Props["place"]; center: RiverPan };
 type CityPin = { destination: CityDestination; x: number; y: number; width: number };
+
+/**
+ * The Wells Street Bridge reveal: a wider river framing that frames the
+ * crossing, the train and the Merchandise Mart together. The blend in
+ * AtlasRide drives it from route progress, so it never displaces the train.
+ */
+const REVEAL_VIEW = { yaw: 123, pitch: -4, zoom: .5 };
 
 const meshPromises = new Map<string, Promise<Float32Array>>();
 const tilePromises = new Map<string, Promise<Float32Array>>();
@@ -81,10 +98,39 @@ function loadMesh(id: string) {
 	return promise;
 }
 
+type GroundPoint = [number, number, number];
+
+/** The chapter's own overlay: its line paths and designated stops. */
+function chapterOverlay(route: ChapterRoute) {
+	const ground = -3;
+	const spans: GroundPoint[][] = route.legs.map((leg) => leg.transfer ? [] :
+		leg.segments.flatMap(({ start, end }) =>
+			[[start[0], ground, start[1]] as GroundPoint, [end[0], ground, end[1]] as GroundPoint]));
+	return {
+		spans,
+		stops: route.stops.map((stop) => ({ ...stop, x: stop.marker[0], z: stop.marker[1] })),
+	};
+}
+
+/** Polyline path for a chapter leg, skipping the part behind the camera. */
+function chapterPath(camera: ReturnType<typeof riverCamera>, points: GroundPoint[], width: number, height: number, near: number) {
+	let path = "";
+	let open = false;
+	for (const point of points) {
+		if (camera.depthOf(point) <= near) { open = false; continue; }
+		const [u, v] = camera.project(point);
+		const x = (u * width).toFixed(1), y = (v * height).toFixed(1);
+		path += `${open ? "L" : "M"}${x},${y}`;
+		open = true;
+	}
+	return path;
+}
+
 export default function AtlasRiverfrontView(props: Props) {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const cityBeacon = useRef<HTMLSpanElement>(null);
-	const landmarkPin = useRef<HTMLSpanElement>(null);
+	const landmarkPins = useRef<(HTMLButtonElement | null)[]>([]);
+	const guideJump = useRef<string | null>(null);
 	const cityPins = useRef<(HTMLButtonElement | null)[]>([]);
 	const visibleCityPins = useRef<CityPin[]>([]);
 	const interaction = useRef<HTMLDivElement>(null);
@@ -100,20 +146,26 @@ export default function AtlasRiverfrontView(props: Props) {
 	const flight = useRef<{ from: CameraPose; start: number; city: boolean } | null>(null);
 	const pointer = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null);
 	const { view, adjust } = props.orbit;
+	const guided = props.mode === "guide";
+	const exploring = props.mode === "explore";
+	const choosing = props.mode === "choose";
+	const chapter = props.route;
+	const overlay = useMemo(() => (guided && chapter ? chapterOverlay(chapter) : null), [guided, chapter]);
+	const displayedOverlay = useRef(overlay);
 	const scaleKeyPan = (pan?: PanView): PanView | undefined => pan && ((right, forward) => {
 		const scale = Math.max(1, .45 / (displayed.current?.view.zoom ?? view.zoom));
 		interruptCityFlight();
 		pan(right * scale, forward * scale);
 	});
 	const progress = props.guideProgress ?? 0;
-	const train = useMemo(() => guidedTrain(progress), [progress]);
-	const shownTrain = props.entry && (props.showCta || progress > .25);
+	const train = useMemo(() => (guided && props.route ? guidedTrainOn(props.route, progress) : null), [guided, props.route, progress]);
+	const shownTrain = guided && (props.showCta || progress > .25);
 	const displayedTrain = useRef(train);
 
 	function updateCityPins(camera: ReturnType<typeof riverCamera>, element: HTMLCanvasElement, zoom: number) {
 		const pins: CityPin[] = [];
 		visibleCityPins.current = pins;
-		const opacity = current.current.guided || element.dataset.cityOverview !== "ready" ? 0 :
+		const opacity = current.current.mode === "guide" || element.dataset.cityOverview !== "ready" ? 0 :
 			Math.max(0, Math.min(1, (CITY_LABEL_ZOOM - zoom) / (CITY_LABEL_ZOOM - CITY_CAPTURE_ZOOM)));
 		const rect = opacity > 0 ? element.getBoundingClientRect() : null;
 		const scene = rect && element.closest(".willis-riverfront");
@@ -172,8 +224,8 @@ export default function AtlasRiverfrontView(props: Props) {
 	}
 
 	function updateCta(camera: ReturnType<typeof riverCamera>, element: HTMLCanvasElement, frameKey: string) {
-		const overlay = ctaLayer.current;
-		if (!overlay) {
+		const layer = ctaLayer.current;
+		if (!layer) {
 			ctaFrame.current = "";
 			return;
 		}
@@ -181,7 +233,7 @@ export default function AtlasRiverfrontView(props: Props) {
 		const key = `${frameKey}:${width}:${height}`;
 		if (key === ctaFrame.current) return;
 		ctaFrame.current = key;
-		overlay.setAttribute("viewBox", `0 0 ${width} ${height}`);
+		layer.setAttribute("viewBox", `0 0 ${width} ${height}`);
 		const ground = -3;
 		const near = 4;
 		function screen(x: number, z: number) {
@@ -192,11 +244,11 @@ export default function AtlasRiverfrontView(props: Props) {
 		const marker = trainMarker.current;
 		if (marker) {
 			const { env } = current.current;
-			const { point, cars, color } = displayedTrain.current;
-			const [x, y] = screen(...point);
-			const visible = camera.depthOf([point[0], ground, point[1]]) > near &&
-				x >= -40 && x <= width + 40 && y >= -24 && y <= height + 24;
-			marker.style.display = visible ? "" : "none";
+			const { point, cars, color } = displayedTrain.current!;
+		const [x, y] = screen(...point);
+		const visible = camera.depthOf([point[0], ground, point[1]]) > near &&
+			x >= -40 && x <= width + 40 && y >= -24 && y <= height + 24;
+		marker.style.display = visible ? "" : "none";
 			if (visible) {
 				marker.querySelector("[data-train-anchor]")?.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
 				const groups = Array.from(marker.querySelectorAll("[data-train-car]"));
@@ -216,9 +268,45 @@ export default function AtlasRiverfrontView(props: Props) {
 				}
 			}
 		}
-		if (!current.current.showCta) return;
+		const drawing = current.current;
+		if (drawing.mode === "guide") {
+			// The chapter's own line and stops: one active route, its designated
+			// stops, and nothing from the rest of the network.
+			const routeOverlay = displayedOverlay.current;
+			for (const [index, span] of (routeOverlay?.spans ?? []).entries()) {
+				const d = chapterPath(camera, span, width, height, near);
+				layer.querySelectorAll(`[data-chapter="${index}"]`).forEach((path) => path.setAttribute("d", d));
+			}
+			for (const leg of drawing.route?.legs ?? []) {
+				if (!leg.transfer) continue;
+				const d = leg.segments.flatMap(({ start, end }) => [start, end])
+					.filter((point) => camera.depthOf([point[0], ground, point[1]]) > near)
+					.map((point) => { const [u, v] = screen(point[0], point[1]); return `${u.toFixed(1)},${v.toFixed(1)}`; })
+					.join("L");
+				layer.querySelectorAll("[data-transfer]").forEach((path) => path.setAttribute("d", d ? `M${d}` : ""));
+			}
+			layer.querySelectorAll<SVGGElement>("[data-chapter-stop]").forEach((station) => {
+				const stop = routeOverlay?.stops[Number(station.dataset.chapterStop)];
+				if (!stop) return;
+				const [u, v] = screen(stop.x, stop.z);
+				const visible = camera.depthOf([stop.x, ground, stop.z]) > near && u > 8 && v > 8 && u < width - 8 && v < height - 8;
+				station.style.display = visible ? "" : "none";
+				if (visible) station.setAttribute("transform", `translate(${u.toFixed(1)} ${v.toFixed(1)})`);
+			});
+			return;
+		}
+		if (!drawing.showCta) return;
 
+		// Free roam: draw only the lines whose geometry is near the camera.
 		for (const route of riverCtaRoutes) {
+			const far = route.segments.every(([x1, z1]) => {
+				const [cx, cz] = camera.center;
+				return Math.hypot(x1 - cx, z1 - cz) > camera.distance + 1500;
+			});
+			if (far) {
+				layer.querySelectorAll(`[data-route="${route.id}"]`).forEach((element) => element.setAttribute("d", ""));
+				continue;
+			}
 			let path = "";
 			for (let [x1, z1, x2, z2] of route.segments) {
 				const a = camera.depthOf([x1, ground, z1]), b = camera.depthOf([x2, ground, z2]);
@@ -236,15 +324,10 @@ export default function AtlasRiverfrontView(props: Props) {
 				const [u2, v2] = screen(x2, z2);
 				path += `M${u1.toFixed(1)},${v1.toFixed(1)}L${u2.toFixed(1)},${v2.toFixed(1)}`;
 			}
-			overlay.querySelectorAll(`[data-route="${route.id}"]`).forEach((element) => element.setAttribute("d", path));
-		}
-		if (current.current.guided) {
-			const visible = guidedTransfer.every(([x, z]) => camera.depthOf([x, ground, z]) > near);
-			const transfer = visible ? guidedTransfer.map(([x, z]) => screen(x, z).map((coordinate) => coordinate.toFixed(1)).join(",")).join("L") : "";
-			overlay.querySelectorAll("[data-transfer]").forEach((element) => element.setAttribute("d", transfer ? `M${transfer}` : ""));
+			layer.querySelectorAll(`[data-route="${route.id}"]`).forEach((element) => element.setAttribute("d", path));
 		}
 		for (const [i, stop] of riverCtaStations.entries()) {
-			const station = overlay.querySelector<SVGGElement>(`[data-stop-index="${i}"]`);
+			const station = layer.querySelector<SVGGElement>(`[data-stop-index="${i}"]`);
 			if (!station) continue;
 			const [x, z] = stop.point;
 			const [u, v] = screen(x, z);
@@ -255,7 +338,7 @@ export default function AtlasRiverfrontView(props: Props) {
 	}
 
 	useLayoutEffect(() => {
-		if (!current.current.entry) canvas.current?.focus({ preventScroll: true });
+		if (current.current.mode !== "guide") canvas.current?.focus({ preventScroll: true });
 	}, []);
 
 	useLayoutEffect(() => {
@@ -263,17 +346,21 @@ export default function AtlasRiverfrontView(props: Props) {
 			current.current.pan !== props.pan || current.current.place !== props.place || (props.guideProgress ?? 0) > .02) {
 			entryFinished.current = true;
 		}
-		if (current.current.showCta !== props.showCta || current.current.guided !== props.guided) ctaFrame.current = "";
-		const selectingStop = props.activeStop && (props.activeStop !== current.current.activeStop || current.current.guided);
-		if (!props.guided && current.current.cityFlight.id !== props.cityFlight.id && displayed.current) {
+		if (current.current.showCta !== props.showCta || current.current.mode !== props.mode || current.current.route !== props.route) ctaFrame.current = "";
+		const selectingStop = props.activeStop && (props.activeStop !== current.current.activeStop || current.current.mode !== props.mode);
+		if (current.current.mode !== "guide" && current.current.cityFlight.id !== props.cityFlight.id && displayed.current) {
 			flight.current = { from: displayed.current, start: performance.now(), city: true };
-		} else if (!props.guided && selectingStop && displayed.current?.place === props.place) {
+		} else if (selectingStop && displayed.current &&
+			(!guided || guideJump.current === props.activeStop)) {
 			flight.current = { from: displayed.current, start: performance.now(), city: false };
-		} else if (props.guided || current.current.pan !== props.pan || current.current.orbit.view !== props.orbit.view) {
+			guideJump.current = null;
+		} else if (current.current.guideProgress !== props.guideProgress ||
+			current.current.pan !== props.pan || current.current.orbit.view !== props.orbit.view) {
 			flight.current = null;
 		}
 		current.current = props;
 		displayedTrain.current = train;
+		displayedOverlay.current = overlay;
 		redraw.current?.();
 	}, [props, train]);
 
@@ -315,14 +402,27 @@ export default function AtlasRiverfrontView(props: Props) {
 				});
 			}
 			const paint = (time: number) => {
-				const { orbit, env, place, snow, pan, guided, guideProgress = 0, exploreGuide } = current.current;
-				const guide = guided && guideProgress > .02 ? { ...guidedPosition(guideProgress), progress: guideProgress } : undefined;
+				const { orbit, env, place, snow, pan, mode, guideProgress = 0, exploreGuide, reveal = 0, route } = current.current;
+				const guided = mode === "guide";
+				const exploring = mode === "explore";
+				const guide = guided && guideProgress > .02 ? { ...guidedPositionOn(route!, guideProgress), progress: guideProgress, orbitOrigin: WILLIS_ORBIT_DEFAULT } : undefined;
 				let cameraGuide = guided ? guide : exploreGuide;
 				entryFactor.current = entryFinished.current || reduced.matches ? 1 : riverEntryZoom(time - started);
 				entryFinished.current ||= entryFactor.current >= 1;
 				const baseView = guided ? WILLIS_ORBIT_DEFAULT : orbit.view;
 				let cameraPan = guided ? [0, 0] as const : pan;
 				let view = { ...baseView, zoom: baseView.zoom * entryFactor.current };
+				// The Wells Street Bridge reveal blends the ride camera toward the
+				// wide river framing over route progress; the guide point stays on
+				// the train, so the reveal never displaces it.
+				if (guided && reveal > 0 && !reduced.matches) {
+					const shortest = ((REVEAL_VIEW.yaw - baseView.yaw + 540) % 360) - 180;
+					view = {
+						yaw: view.yaw + shortest * reveal,
+						pitch: view.pitch + (REVEAL_VIEW.pitch - baseView.pitch) * reveal,
+						zoom: view.zoom * Math.exp(Math.log(REVEAL_VIEW.zoom / baseView.zoom) * reveal),
+					};
+				}
 				const selecting = flight.current;
 				const target = riverLandmarks[place].target;
 				if (selecting?.city && !reduced.matches && time - selecting.start < 1120) {
@@ -379,13 +479,15 @@ export default function AtlasRiverfrontView(props: Props) {
 				if (resident.length) element.dataset.neighborhoods = resident.join(",");
 				else delete element.dataset.neighborhoods;
 				element.dataset.cityCenter = camera.center.map((value) => value.toFixed(2)).join(",");
-				if (current.current.entry) updateCityPins(camera, element, view.zoom);
+				if (exploring) updateCityPins(camera, element, view.zoom);
 				const [x] = target;
-				if (landmarkPin.current) {
-					const [left, top] = camera.project(target);
-					landmarkPin.current.hidden = camera.depthOf(target) <= 0 || left < 0 || left > 1 || top < 0 || top > 1;
-					landmarkPin.current.style.left = `${left * 100}%`;
-					landmarkPin.current.style.top = `${top * 100}%`;
+				for (const [index, pin] of landmarkPins.current.entries()) {
+					if (!pin) continue;
+					const anchor = riverLandmarks[landmarkKeys[index]].target;
+					const [left, top] = camera.project(anchor);
+					pin.hidden = view.zoom < .45 || camera.depthOf(anchor) <= 0 || left < .1 || left > .9 || top < .12 || top > .88;
+					pin.style.left = `${left * 100}%`;
+					pin.style.top = `${top * 100}%`;
 				}
 				const focus = place === "willis" ? [x - 22.86, 521, RIVER_WILLIS[2]] as const : [x, riverLandmarks[place].target[1] * 2, riverLandmarks[place].target[2]] as const;
 				const foot = place === "willis" ? [x, -6, RIVER_WILLIS[2]] as const : [x, -6, riverLandmarks[place].target[2]] as const;
@@ -396,7 +498,8 @@ export default function AtlasRiverfrontView(props: Props) {
 				element.dataset.weather = env.weather.precipitation ?? "unknown";
 				element.dataset.snow = String(snow);
 				element.dataset.foliage = env.foliage.cover.toFixed(3);
-				element.dataset.ride = guided ? (guideProgress ?? 0).toFixed(4) : "explore";
+				element.dataset.ride = guided ? guideProgress.toFixed(4) : "explore";
+				element.dataset.reveal = guided ? reveal.toFixed(3) : "0";
 				updateCta(camera, element, `${place}:${view.yaw}:${view.pitch}:${view.zoom}:${cameraPan}:${guideProgress}:${cameraGuide?.progress}:${cameraGuide?.point}:${env.sun.direction}:${env.daylight}`);
 				element.dataset.frame = `${orbit.view.yaw}:${orbit.view.pitch}:${orbit.view.zoom}:${place}:${env.sun.elevation.toFixed(2)}`;
 			};
@@ -444,7 +547,11 @@ export default function AtlasRiverfrontView(props: Props) {
 			paint(started);
 			if (!entryFinished.current) schedule();
 			current.current.status("ready");
-			if (current.current.entry) loadOverview();
+			// The chooser preview and free roam both fly the city overview; the
+			// guide loads it only when its chapter leaves the authored scene.
+			const overviewNow = current.current.mode !== "guide" ||
+				Boolean(current.current.route?.stops.some((stop) => !stop.covered));
+			if (overviewNow) loadOverview();
 		}).catch(() => {
 			if (!stopped) unavailable();
 		});
@@ -471,13 +578,14 @@ export default function AtlasRiverfrontView(props: Props) {
 	}
 
 	function zoomAt(factor: number, client?: readonly [number, number]) {
-		const { guided, orbit, selectDestination } = current.current;
+		const { mode, orbit, selectDestination } = current.current;
+		if (mode !== "explore") return;
 		const activeFlight = flight.current;
 		if (activeFlight?.city && factor > 1 && orbit.view.zoom > activeFlight.from.view.zoom) return;
 		interruptCityFlight();
 		const zoom = displayed.current?.view.zoom ?? orbit.view.zoom;
 		const rect = canvas.current?.getBoundingClientRect();
-		if (!guided && selectDestination && rect && zoom <= CITY_CAPTURE_ZOOM && zoom * factor > CITY_CAPTURE_ZOOM) {
+		if (selectDestination && rect && zoom <= CITY_CAPTURE_ZOOM && zoom * factor > CITY_CAPTURE_ZOOM) {
 			const [x, y] = client ? [client[0] - rect.left, client[1] - rect.top] : [rect.width / 2, rect.height / 2];
 			const radius = Math.min(104, Math.max(52, rect.width * .17));
 			let nearest: CityDestination | undefined;
@@ -498,7 +606,7 @@ export default function AtlasRiverfrontView(props: Props) {
 	}
 
 	useLayoutEffect(() => {
-		if (!props.entry) return;
+		if (props.mode !== "explore") return;
 		const controls = props.cityControls;
 		controls.current = { zoom: zoomAt, interrupt: interruptCityFlight };
 		return () => { controls.current = null; };
@@ -506,7 +614,7 @@ export default function AtlasRiverfrontView(props: Props) {
 
 	useEffect(() => {
 		const element = interaction.current;
-		if (!element || !current.current.entry) return;
+		if (!element || current.current.mode !== "explore") return;
 		let baseline: { x: number; y: number; span: number } | null = null;
 		let claimed = false;
 		function measure(touches: TouchList) {
@@ -514,7 +622,7 @@ export default function AtlasRiverfrontView(props: Props) {
 			return {
 				x: (first.clientX + second.clientX) / 2,
 				y: (first.clientY + second.clientY) / 2,
-				span: Math.max(1, Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY)),
+				span: Math.max(1, Math.hypot(first.clientX - second.clientX, second.clientY - second.clientY)),
 			};
 		}
 		function touchStart(event: TouchEvent) {
@@ -552,13 +660,14 @@ export default function AtlasRiverfrontView(props: Props) {
 		return () => listeners.abort();
 	}, []);
 
-	// Free exploration claims drags over the canvas. The guided ride keeps native one-finger scrolling.
+	// Free exploration claims drags and wheel over the canvas; the guided ride
+	// keeps native one-finger scrolling, and the chooser stays read-only.
 	useEffect(() => {
 		const element = interaction.current;
 		if (!element) return;
 		let touch: { id: number; x: number; y: number } | null = null;
 		function startTouch(event: TouchEvent) {
-			if ((current.current.entry && current.current.guided) || event.touches.length !== 1) {
+			if (current.current.mode !== "explore" || event.touches.length !== 1) {
 				touch = null;
 				return;
 			}
@@ -579,8 +688,8 @@ export default function AtlasRiverfrontView(props: Props) {
 		}
 		function endTouch() { touch = null; }
 		function wheelZoom(event: WheelEvent) {
-			const { entry, guided } = current.current;
-			if (!entry || guided || !event.cancelable || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+			const { mode } = current.current;
+			if (mode !== "explore" || !event.cancelable || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
 			event.preventDefault();
 			event.stopPropagation();
 			stopEntryZoom();
@@ -612,19 +721,13 @@ export default function AtlasRiverfrontView(props: Props) {
 		if (!dx && !dy) return;
 		const zoom = displayed.current?.view.zoom;
 		interruptCityFlight();
-		const { guided, guideProgress = 0, movePan, exploreOnDrag, exploreGuide, orbit, place } = current.current;
+		const { mode, guideProgress = 0, movePan, exploreOnDrag, exploreGuide, orbit, place } = current.current;
 		const panView = exploreOnDrag ?? movePan;
-		if (!panView) {
-			orbit.adjust(dx * .55, dy * .4);
-			return;
-		}
+		if (mode !== "explore" || !panView) return;
 		const { width, height } = element.getBoundingClientRect();
 		const target = riverLandmarks[place].target;
-		const ride = guided && guideProgress > .02
-			? { ...guidedPosition(guideProgress), progress: guideProgress }
-			: undefined;
-		const { distance, focal } = riverCamera(ride ? WILLIS_ORBIT_DEFAULT : { ...orbit.view, zoom: zoom ?? orbit.view.zoom }, target,
-			width / Math.max(1, height), undefined, ride ?? exploreGuide);
+		const { distance, focal } = riverCamera({ ...orbit.view, zoom: zoom ?? orbit.view.zoom }, target,
+			width / Math.max(1, height), undefined, exploreGuide);
 		const metresPerPixel = 2 * distance * focal[1] / Math.max(1, height);
 		panView(-dx * metresPerPixel, dy * metresPerPixel * 1.5);
 	}
@@ -632,11 +735,11 @@ export default function AtlasRiverfrontView(props: Props) {
 	function drag(event: PointerEvent<HTMLDivElement>) {
 		const old = pointer.current;
 		if (!old || old.id !== event.pointerId) return;
-		const { guided } = current.current;
+		const { mode } = current.current;
 		const dx = event.clientX - old.x, dy = event.clientY - old.y;
 		const firstMove = !old.dragging;
 		if (Math.hypot(dx, dy) < (firstMove ? 5 : 2)) return;
-		if (guided && !firstMove) return;
+		if (mode !== "explore") return;
 		if (firstMove) {
 			old.dragging = true;
 			stopEntryZoom();
@@ -653,37 +756,36 @@ export default function AtlasRiverfrontView(props: Props) {
 	}
 
 	return (
-		<div className="riverfront-interaction" ref={interaction} data-guided={Boolean(props.guided)} data-entry={props.entry}
+		// The guide and the chooser keep native scrolling; only free roam claims the gesture.
+		<div className="riverfront-interaction" ref={interaction} data-guided={guided || choosing} data-entry={exploring || choosing}
 			onPointerDown={start} onPointerMove={drag} onPointerUp={finish}
 			onPointerLeave={(event) => { if (!pointer.current?.dragging) finish(event); }}
 			onLostPointerCapture={(event) => { if (event.target === event.currentTarget) finish(event); }} onPointerCancel={finish}>
-			<canvas ref={canvas} className={`riverfront-canvas tower-orbit-model${props.guided ? "" : " tower-orbit-drag"}`}
+			<canvas ref={canvas} className={`riverfront-canvas tower-orbit-model${guided ? "" : " tower-orbit-drag"}`}
 				role="application" tabIndex={0} aria-label="Chicago River 3D view"
-				aria-describedby={props.guided ? "atlas-riverfront-guide-help" : "atlas-tower-orbit-help"} data-yaw={view.yaw} data-pitch={view.pitch} data-zoom={view.zoom} data-pan={props.pan.join(",")}
+				aria-describedby={guided ? "atlas-riverfront-guide-help" : "atlas-tower-orbit-help"} data-yaw={view.yaw} data-pitch={view.pitch} data-zoom={view.zoom} data-pan={props.pan.join(",")}
 				onKeyDown={(event) => {
 					if (event.key === "Escape") {
-						if (props.guided) return;
+						if (guided) return;
 						event.stopPropagation();
-						if (!interruptCityFlight()) props.close();
-					} else if (props.guided) {
+						const interrupted = interruptCityFlight();
+						if (props.landmarkSelected || !interrupted) props.close();
+					} else if (!guided) {
 						orbitKeys(event, (yaw, pitch, zoom) => {
-							props.exploreOnDrag?.(0, 0);
-							adjust(yaw, pitch, zoom);
-						}, props.exploreOnDrag);
-					} else orbitKeys(event, (yaw, pitch, zoom) => {
-						if (zoom && props.entry) zoomAt(zoom);
-						else {
-							interruptCityFlight();
-							adjust(yaw, pitch, zoom);
-						}
-					}, scaleKeyPan(props.movePan), scaleKeyPan(props.alternatePan));
+							if (zoom && exploring) zoomAt(zoom);
+							else {
+								interruptCityFlight();
+								adjust(yaw, pitch, zoom);
+							}
+						}, scaleKeyPan(props.movePan), scaleKeyPan(props.alternatePan));
+					}
 				}}
 			/>
-			{props.entry && <span className="riverfront-city-beacon" ref={cityBeacon} aria-hidden="true"><svg viewBox="0 0 32 18">
+			{exploring && <span className="riverfront-city-beacon" ref={cityBeacon} aria-hidden="true"><svg viewBox="0 0 32 18">
 				<ellipse cx="16" cy="9" rx="13" ry="5" />
 				<circle cx="16" cy="9" r="2" />
 			</svg></span>}
-			{props.entry && CITY_DESTINATIONS.map((destination, i) => (
+			{exploring && CITY_DESTINATIONS.map((destination, i) => (
 				<button type="button" className="riverfront-city-label" key={destination.name} hidden
 					aria-label={`Fly to ${destination.name}`}
 					ref={(pin) => { cityPins.current[i] = pin; }} onClick={() => {
@@ -691,55 +793,71 @@ export default function AtlasRiverfrontView(props: Props) {
 						props.selectDestination?.(destination);
 					}}><span>{destination.name}</span></button>
 			))}
-			{props.landmarkSelected && <span className="river-landmark-pin" ref={landmarkPin} aria-hidden="true">{riverLandmarks[props.place].name}</span>}
-			{props.showCta || shownTrain ? (
-				<svg className="riverfront-cta" ref={ctaLayer} role="group" aria-label={props.showCta ? "CTA Red and Blue subway routes" : "Atlas ride position"}>
-					{props.showCta ? riverCtaRoutes.map((route) => (
+			{exploring && landmarkKeys.map((key, index) => (
+				<button type="button" className="river-landmark-pin" key={key} hidden
+					ref={(pin) => { landmarkPins.current[index] = pin; }}
+					aria-pressed={props.landmarkSelected && props.place === key}
+					onClick={(event) => props.selectLandmark?.(key, event.currentTarget)}>{riverLandmarks[key].name}</button>
+			))}
+			{(guided || props.showCta) ? (
+				<svg className="riverfront-cta" ref={ctaLayer} role="group" aria-label={guided ? "Walkthrough route" : "CTA network routes"}>
+					{guided && chapter ? (
+						<>
+							{chapter.legs.map((leg, index) => leg.transfer ? (
+								<g key={`t${index}`} aria-hidden="true">
+									<path className="cta-route-casing" data-transfer="" />
+									<path className="cta-transfer-line" data-transfer="" />
+								</g>
+							) : (
+								<g key={`l${index}`} aria-hidden="true">
+									<path className="cta-route-casing" data-chapter={`${index}`} />
+									<path className="cta-route-line" data-chapter={`${index}`} stroke={leg.color} />
+								</g>
+							))}
+							{chapter.stops.map((stop) => !stop.terminal && (
+								<g key={stop.id} data-chapter-stop={stop.index - 1} role="button" tabIndex={0} className={`riverfront-cta-stop${stop.covered ? "" : " riverfront-cta-stop-schematic"}`}
+									aria-label={`${stop.name}, ${stop.lineName}`}
+									aria-pressed={props.activeStop === stop.id || selectedStop === stop.id}
+									onClick={() => props.selectStop?.(stop.id)} onKeyDown={(event) => {
+										if (event.key === " " || event.key === "Enter") { event.preventDefault(); props.selectStop?.(stop.id); }
+									}}>
+									<circle r="22" fill="transparent" />
+									<circle className="riverfront-cta-dot" r="5" stroke={stop.color} />
+									<text x="9" y="-8" aria-hidden="true">{stop.name}</text>
+								</g>
+							))}
+						</>
+					) : riverCtaRoutes.map((route) => (
 						<g key={route.id} aria-hidden="true">
 							<path className="cta-route-casing" data-route={route.id} />
 							<path className="cta-route-line" data-route={route.id} stroke={route.color} />
 						</g>
-					)) : null}
-					{props.guided && props.showCta ? (
-						<g aria-hidden="true">
-							<path className="cta-route-casing" data-transfer="" />
-							<path className="cta-transfer-line" data-transfer="" />
+					))}
+					{props.showCta && !guided ? riverCtaStations.map((stop, i) => (
+						<g key={`${stop.route}-${stop.id}`} data-stop-index={i} role="button" tabIndex={0} className="riverfront-cta-stop"
+							aria-label={`${stop.name}, CTA ${stop.route === "red" ? "Red" : stop.route === "blue" ? "Blue" : stop.route.toUpperCase()} Line`}
+							aria-pressed={props.activeStop === stop.id || selectedStop === `${stop.route}-${stop.id}`}
+							onClick={() => {
+								setSelectedStop(selectedStop === `${stop.route}-${stop.id}` ? null : `${stop.route}-${stop.id}`);
+								props.selectOtherStop?.(stop.id);
+							}} onKeyDown={(event) => {
+								if (event.key === " " || event.key === "Enter") { event.preventDefault(); setSelectedStop(selectedStop === `${stop.route}-${stop.id}` ? null : `${stop.route}-${stop.id}`); props.selectOtherStop?.(stop.id); }
+							}}>
+							<circle r="22" fill="transparent" />
+							<circle className="riverfront-cta-dot" r="5" stroke={stop.color} />
+							<text x="9" y="-8" aria-hidden="true">{stop.name}</text>
 						</g>
-					) : null}
-					{props.showCta ? riverCtaStations.map((stop, i) => {
-						const projectStop = props.guideStops?.includes(stop.id);
-						if (props.guided && !projectStop) return null;
-						const key = `${stop.route}-${stop.id}`;
-						const select = () => {
-							if (projectStop && props.selectStop) props.selectStop(stop.id);
-							else {
-								setSelectedStop(selectedStop === key ? null : key);
-								props.selectOtherStop?.();
-							}
-						};
-						return (
-							<g key={key} data-stop-index={i} role="button" tabIndex={0} className="riverfront-cta-stop"
-								aria-label={`${stop.name}, CTA ${stop.route === "red" ? "Red" : "Blue"} Line`}
-								aria-pressed={props.activeStop === stop.id || selectedStop === key}
-								onClick={select} onKeyDown={(event) => {
-									if (event.key === " " || event.key === "Enter") { event.preventDefault(); select(); }
-								}}>
-								<circle r="15" fill="transparent" />
-								<circle className="riverfront-cta-dot" r="5" stroke={stop.color} />
-								<text x="9" y="-8" aria-hidden="true">{stop.name}</text>
-							</g>
-						);
-					}) : null}
+					)) : null}
 					{shownTrain ? (
 						<g ref={trainMarker} className="riverfront-ride-train" role="img"
-							aria-label={train.transfer ? "Your position in the Jackson transfer" : "Your train on the Atlas route"}
+							aria-label={train?.transfer ? "Your position in the transfer" : "Your train on the walkthrough route"}
 							data-train-progress={progress.toFixed(4)}
-							data-transfer-marker={train.transfer}>
+							data-transfer-marker={train?.transfer}>
 							<g data-train-anchor="">
-								<circle r={train.transfer ? 8 : 2.5} />
-								{train.transfer ? <path d="M0 -4.4h.1M-3 0l2-2 2 .6 1.2 1.5H4M1-1.4L0 1l2 3M0 1l-2 3" /> : null}
+								<circle r={train?.transfer ? 8 : 2.5} />
+								{train?.transfer ? <path d="M0 -4.4h.1M-3 0l2-2 2 .6 1.2 1.5H4M1-1.4L0 1l2 3M0 1l-2 3" /> : null}
 							</g>
-							{!train.transfer ? <><g data-train-car="0" /><g data-train-car="1" /></> : null}
+							{!train?.transfer ? <><g data-train-car="0" /><g data-train-car="1" /></> : null}
 						</g>
 					) : null}
 				</svg>

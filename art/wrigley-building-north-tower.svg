@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Wrigley Building (north tower): lower north block with a restrained rooftop pavilion. Authored geometry from content/atlas.json, exported by scripts/art-export.mjs. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="690 322 52 112" width="104" height="224">
   <defs>
     <linearGradient id="towerGlass" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#222b42"/>
@@ -8,11 +8,13 @@
     </linearGradient>
     <clipPath id="landmark-windows"><path d="M704 420 L704 350 L709 350 L709 340 L712 336 L720 336 L723 340 L723 350 L728 350 L728 420 Z"/></clipPath>
   </defs>
-  <rect width="1200" height="470" fill="#0b0e18"/>
+  <rect x="690" y="322" width="52" height="112" fill="#0b0e18"/>
   <g>
     <title>Wrigley Building (north tower): lower north block with a restrained rooftop pavilion</title>
       <path d="M704 420 L704 350 L709 350 L709 340 L712 336 L720 336 L723 340 L723 350 L728 350 L728 420 Z" fill="url(#towerGlass)" stroke="#3a4a6e" stroke-width="1"/>
       <g clip-path="url(#landmark-windows)" fill="#e8b04b" opacity=".7">
+        <rect x="693" y="362" width="2" height="3"/>
+        <rect x="693" y="407" width="2" height="3"/>
         <rect x="717" y="363" width="2" height="3"/>
         <rect x="709" y="378" width="2" height="3"/>
         <rect x="717" y="408" width="2" height="3"/>
