@@ -15,6 +15,9 @@
  * open, at most 24 vertices, counter-clockwise in the x-z plane. Convert to
  * longitude and latitude with coordinateFromRiver in the same module.
  *
+ * Willis Tower also ships its three setback rings, traced from the nine-tube
+ * grid in src/content/willis-tower.ts at the 200, 260 and 355 m stage heights.
+ *
  * Camera anchors are the authored riverfront scene camera aims for the six
  * landmarks that carry them in content/river-landmarks.ts; ground anchors are
  * the area centroid of the matched footprint. No label anchor is verified, so
@@ -22,17 +25,23 @@
  *
  * Coverage notes, one per data caveat found during matching:
  * - Willis Tower: the City record still carries the former Sears Tower name.
- * - One Eleven: the City record still stands as Waterview Tower with status
- *   PROPOSED in the snapshot, and the tower stands today as OneEleven.
- * - 353 North Clark: the City record status is PROPOSED in the snapshot and
- *   the cited source dates completion to 2009.
- * - CNA Center: the City record name is CNA Plaza; CNA moved its headquarters
- *   to 151 N Franklin in 2018 and the authored art keeps its own name.
+ * - One Eleven: the snapshot also carries a Waterview Tower record on the W Wacker
+ *   bank with status PROPOSED, which marks a different site and is rejected; the
+ *   built tower is the 51-story 111 SOUTH WACKER record at S Wacker (bldg 824755).
+ * - 353 North Clark: the record stands PROPOSED in the snapshot while carrying
+ *   46 stories and year built 2008, and no owner page was reachable to date
+ *   the opening.
+ * - CNA Center: the City record name is CNA Plaza at 325 S Wabash Ave while the
+ *   authored art keeps its own name, and no owner page was reachable.
  * - Chicago Board of Trade: a second City record covers the 1983 annex at
  *   400 S La Salle (bldg 814836); this entry matches the 1930 landmark tower
  *   (Individual Landmarks L-14) because that is the authored art.
  * - Hancock Center: the footprint sits north of the authored riverfront scene
  *   extent (scene north bound -1470 m), so the renderer decides its placement.
+ * - Two Prudential Plaza, CNA Center and 353 North Clark: no building owner or
+ *   architectural page was reachable during matching, so the confirming source is
+ *   the current footprint map view carrying the same record and the identity rests
+ *   on the City record's own name, address, story count and year built.
  * - The name index in content/atlas-building-name-index.json covers only the
  *   bounded downtown box the matching downloaded, never the full archive.
  */
@@ -73,6 +82,8 @@ export type AtlasBuildingHighlight = {
   /** Ground anchor at the footprint centroid, camera anchor when authored. */
   anchors?: { ground: readonly [number, number, number]; camera?: readonly [number, number, number] };
   motion: AtlasBuildingMotion;
+  /** Willis Tower setback rings with the height each one is drawn at. */
+  setbacks?: readonly { height: number; ring: readonly (readonly [number, number])[] }[];
   sources: readonly string[];
 };
 
@@ -96,9 +107,47 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
       [-242.0, 694.6],
       [-317.0, 697.2],
     ],
+    setbacks: [
+      { height: 200, ring: [
+        [-271.0, 668.5],
+        [-271.0, 691.4],
+        [-293.9, 691.4],
+        [-316.7, 691.4],
+        [-316.7, 668.5],
+        [-316.7, 645.7],
+        [-293.9, 645.7],
+        [-293.9, 622.8],
+        [-271.0, 622.8],
+        [-248.1, 622.8],
+        [-248.1, 645.7],
+        [-248.1, 668.5],
+      ] },
+      { height: 260, ring: [
+        [-293.9, 645.7],
+        [-293.9, 622.8],
+        [-271.0, 622.8],
+        [-271.0, 645.7],
+        [-248.1, 645.7],
+        [-248.1, 668.5],
+        [-271.0, 668.5],
+        [-271.0, 691.4],
+        [-293.9, 691.4],
+        [-293.9, 668.5],
+        [-316.7, 668.5],
+        [-316.7, 645.7],
+      ] },
+      { height: 355, ring: [
+        [-316.7, 668.5],
+        [-316.7, 645.7],
+        [-293.9, 645.7],
+        [-271.0, 645.7],
+        [-271.0, 668.5],
+        [-293.9, 668.5],
+      ] },
+    ],
     anchors: { ground: [-279.5, 0, 658.9], camera: [-282.44, 234.00, 657.10] },
-    motion: { id: "setback-trace", order: "west-to-east", reason: "the bundled tubes step back at the 50th and 66th floors and the ground footprint already records the steps, so the trace walks the stair-shaped ring west to east" },
-    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://en.wikipedia.org/wiki/Willis_Tower"],
+    motion: { id: "setback-trace", order: "sequential", reason: "the bundled tubes step back at the 50th, 66th and 90th floors, so the trace walks the setback rings up the tower in turn" },
+    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://www.som.com/projects/willis-tower-formerly-sears-tower/"],
   },
   {
     id: "hancock-center",
@@ -127,7 +176,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
     ],
     anchors: { ground: [790.8, 0, -1554.4] },
     motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
-    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://en.wikipedia.org/wiki/875_North_Michigan_Avenue"],
+    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://875northmichiganavenue.com/"],
   },
   {
     id: "aon-center",
@@ -158,7 +207,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
     ],
     anchors: { ground: [911.8, 0, -53.7] },
     motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
-    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://en.wikipedia.org/wiki/Aon_Center_(Chicago)"],
+    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://www.aon.com/"],
   },
   {
     id: "two-prudential-plaza",
@@ -172,7 +221,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
     ],
     anchors: { ground: [812.9, 0, -68.3] },
     motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
-    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://en.wikipedia.org/wiki/Two_Prudential_Plaza"],
+    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/hz9b-7nh8"],
   },
   {
     id: "marina-city-east",
@@ -199,7 +248,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
     ],
     anchors: { ground: [337.1, 0, -377.3], camera: [305.90, 85.00, -364.60] },
     motion: { id: "towers-in-succession", order: "east-to-west", staggerMs: 240, reason: "two corncob towers share one base on the river bend, so the reveal walks from the east tower to the west tower with a short stagger" },
-    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://en.wikipedia.org/wiki/Marina_City"],
+    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://bertrandgoldberg.org/"],
   },
   {
     id: "marina-city-west",
@@ -226,7 +275,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
     ],
     anchors: { ground: [280.1, 0, -350.1] },
     motion: { id: "towers-in-succession", order: "east-to-west", staggerMs: 240, reason: "two corncob towers share one base on the river bend, so the reveal walks from the east tower to the west tower with a short stagger" },
-    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://en.wikipedia.org/wiki/Marina_City"],
+    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://bertrandgoldberg.org/"],
   },
   {
     id: "trump-international-hotel-and-tower",
@@ -257,7 +306,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
     ],
     anchors: { ground: [503.5, 0, -452.7] },
     motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
-    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://en.wikipedia.org/wiki/Trump_International_Hotel_and_Tower_(Chicago)"],
+    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://trumphotels.com/chicago"],
   },
   {
     id: "cna-center",
@@ -271,22 +320,22 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
     ],
     anchors: { ground: [569.6, 0, 822.6] },
     motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
-    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://en.wikipedia.org/wiki/CNA_Center"],
+    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/hz9b-7nh8"],
   },
   {
     id: "one-eleven",
     name: "One Eleven (former Wolf Point)",
-    aliases: ["OneEleven", "Waterview Tower"],
-    city: { bldgId: 857901, address: "101-111 W Wacker Dr", recordName: "Waterview Tower", yearBuilt: 2007, status: "PROPOSED" },
+    aliases: ["OneEleven"],
+    city: { bldgId: 824755, address: "101 S Wacker Dr", recordName: "111 SOUTH WACKER", yearBuilt: 2005, status: "ACTIVE" },
     outline: [
-      [117.4, -214.5],
-      [116.7, -172.1],
-      [70.5, -172.8],
-      [67.6, -213.8],
+      [-341.2, 474.2],
+      [-291.5, 473.3],
+      [-290.9, 532.1],
+      [-340.4, 533.3],
     ],
-    anchors: { ground: [93.2, 0, -193.6] },
+    anchors: { ground: [-316.0, 0, 503.2] },
     motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
-    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://en.wikipedia.org/wiki/OneEleven"],
+    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://www.111southwacker.com/"],
   },
   {
     id: "wrigley-building-south-tower",
@@ -303,8 +352,8 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
       [649.8, -536.1],
     ],
     anchors: { ground: [627.7, 0, -516.9] },
-    motion: { id: "clock-tower", reason: "the clock tower is the 1921 south tower, 425 ft with 19 ft 7 in clock faces on every side, so a group selection highlights the south member first" },
-    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/uct4-hrvh", "https://en.wikipedia.org/wiki/Wrigley_Building"],
+    motion: { id: "clock-tower", reason: "the clock tower is the taller south record at 400 N Michigan, 27 stories against the 18-story north addition, so a group selection highlights the south member first" },
+    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/uct4-hrvh"],
   },
   {
     id: "wrigley-building-north-tower",
@@ -323,7 +372,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
     ],
     anchors: { ground: [637.7, 0, -563.5], camera: [431.90, 45.00, -761.80] },
     motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
-    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/uct4-hrvh", "https://en.wikipedia.org/wiki/Wrigley_Building"],
+    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/uct4-hrvh"],
   },
   {
     id: "tribune-tower",
@@ -345,7 +394,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
     ],
     anchors: { ground: [764.5, 0, -638.7], camera: [553.70, 52.00, -838.80] },
     motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
-    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/uct4-hrvh", "https://en.wikipedia.org/wiki/Tribune_Tower"],
+    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/uct4-hrvh", "https://www.tribunetower.com/"],
   },
   {
     id: "chicago-board-of-trade",
@@ -372,7 +421,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
     ],
     anchors: { ground: [18.9, 0, 811.6], camera: [2.00, 64.00, 750.00] },
     motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
-    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/uct4-hrvh", "https://en.wikipedia.org/wiki/Chicago_Board_of_Trade_Building"],
+    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/uct4-hrvh"],
   },
   {
     id: "monadnock-building",
@@ -388,7 +437,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
     ],
     anchors: { ground: [245.1, 0, 809.0] },
     motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
-    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/uct4-hrvh", "https://en.wikipedia.org/wiki/Monadnock_Building"],
+    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/uct4-hrvh"],
   },
   {
     id: "fisher-building",
@@ -402,7 +451,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
     ],
     anchors: { ground: [291.4, 0, 843.3] },
     motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
-    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/uct4-hrvh", "https://en.wikipedia.org/wiki/Fisher_Building_(Chicago)"],
+    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/uct4-hrvh"],
   },
   {
     id: "353-north-clark",
@@ -420,7 +469,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
     ],
     anchors: { ground: [185.2, 0, -450.7] },
     motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
-    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://en.wikipedia.org/wiki/353_North_Clark"],
+    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/hz9b-7nh8"],
   },
   {
     id: "aqua-tower",
@@ -438,7 +487,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
     ],
     anchors: { ground: [1034.2, 0, -194.8], camera: [838.10, 95.00, -369.40] },
     motion: { id: "balcony-sweep", reason: "the cantilevered balcony bands wrap the core in waves, so the trace sweeps the wavy perimeter instead of walking it flat" },
-    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://en.wikipedia.org/wiki/Aqua_(Chicago)"],
+    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://studiogang.com/project/aqua/"],
   },
   {
     id: "merchandise-mart",
@@ -449,20 +498,18 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
       [-356.2, -448.6],
       [-351.8, -459.7],
       [-341.9, -456.5],
-      [-149.4, -463.7],
+      [-143.0, -463.8],
       [-138.3, -459.6],
-      [-139.9, -450.9],
-      [-137.1, -378.1],
+      [-136.9, -371.8],
       [-141.5, -367.0],
-      [-150.5, -369.0],
-      [-215.6, -364.4],
+      [-210.8, -367.9],
+      [-237.7, -363.8],
       [-242.5, -368.4],
-      [-302.8, -363.9],
-      [-312.9, -367.9],
+      [-309.2, -363.6],
     ],
-    anchors: { ground: [-236.3, 0, -415.2] },
+    anchors: { ground: [-235.7, 0, -415.3] },
     motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
-    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://en.wikipedia.org/wiki/Merchandise_Mart"],
+    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://themart.com/"],
   },
 ] as const;
 

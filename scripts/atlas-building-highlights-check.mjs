@@ -127,6 +127,42 @@ for (const chapter of [...walkthrough.CHAPTERS, walkthrough.FEATURED_CHAPTER]) {
 }
 for (const name of rideNames) assert.ok(names.has(name), "walkthrough landmark " + name + " has no registry entry");
 
+// Willis Tower ships the three setback rings traced from the nine-tube grid in
+// src/content/willis-tower.ts, at the heights the tubes step back.
+const willisEntry = entries.find((entry) => entry.id === "willis-tower");
+const TUBE = 22.86;
+const GRID_BASE_X = -282.44;
+const GRID_BASE_Z = 657.1;
+const gridLines = (base) => [-1.5, -0.5, 0.5, 1.5].map((step) => base + step * TUBE);
+const onGrid = (value, lines) => lines.some((line) => Math.abs(value - line) < 0.11);
+assert.ok(Array.isArray(willisEntry.setbacks), "Willis Tower needs its setback rings");
+assert.deepEqual(willisEntry.setbacks.map((stage) => stage.height), [200, 260, 355]);
+const TUBE_LEVELS = [[50, 90, 66], [110, 110, 90], [66, 90, 50]];
+const TUBE_TOPS = { 50: 200, 66: 260, 90: 355, 110: 442.1 };
+let previousRing = willisEntry.outline;
+for (const stage of willisEntry.setbacks) {
+	assert.ok(stage.ring.length >= 4, "a setback ring needs its corners");
+	for (const [x, z] of stage.ring) {
+		assert.ok(onGrid(x, gridLines(GRID_BASE_X)) && onGrid(z, gridLines(GRID_BASE_Z)),
+			"the setback ring at " + stage.height + " m leaves the tube grid");
+	}
+	const stageCells = TUBE_LEVELS.flat().filter((floors, index) => {
+		const row = Math.floor(index / 3);
+		return TUBE_TOPS[TUBE_LEVELS[row][index % 3]] > stage.height;
+	}).length;
+	const expected = stageCells * TUBE * TUBE;
+	assert.ok(Math.abs(Math.abs(ringArea(stage.ring)) - expected) < 12,
+		"the setback ring at " + stage.height + " m must cover the tubes still standing");
+	assert.ok(Math.abs(ringArea(stage.ring)) < Math.abs(ringArea(previousRing)),
+		"the setback ring at " + stage.height + " m must nest inside the ring below it");
+	previousRing = stage.ring;
+}
+
+// One Eleven matches the built tower on the south bank, never the W Wacker proposal.
+const oneEleven = entries.find((entry) => entry.id === "one-eleven");
+assert.match(oneEleven.city.address, /^\d+ S Wacker Dr$/, "One Eleven must match the S Wacker record");
+assert.notEqual(oneEleven.city.bldgId, 857901, "the PROPOSED Waterview Tower record marks another site");
+
 // The clock tower attribution stays with the south tower, per the landmark record and the cited source.
 const wrigley = entries.filter((entry) => entry.group === "wrigley-building");
 assert.equal(wrigley.length, 2, "Wrigley groups exactly two towers");

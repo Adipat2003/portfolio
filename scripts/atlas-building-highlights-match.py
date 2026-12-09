@@ -46,7 +46,15 @@ NORTH_SCALE = WGS84_A * (1 - WGS84_E2) / ECC_FACTOR ** 1.5
 FOOTPRINTS_DATASET = "https://data.cityofchicago.org/d/syp8-uezg"
 FOOTPRINTS_MAP_VIEW = "https://data.cityofchicago.org/d/hz9b-7nh8"
 LANDMARKS_DATASET = "https://data.cityofchicago.org/d/uct4-hrvh"
-WIKI = "https://en.wikipedia.org/wiki/"
+SOM_WILLIS = "https://www.som.com/projects/willis-tower-formerly-sears-tower/"
+HANCOCK = "https://875northmichiganavenue.com/"
+AON = "https://www.aon.com/"
+MARINA_GOLDBERG = "https://bertrandgoldberg.org/"
+TRUMP = "https://trumphotels.com/chicago"
+ONE_ELEVEN = "https://www.111southwacker.com/"
+AQUA_GANG = "https://studiogang.com/project/aqua/"
+MART = "https://themart.com/"
+TRIBUNE = "https://www.tribunetower.com/"
 
 SNIPPET_TOLERANCE = 0.75
 VERTEX_CAP = 24
@@ -57,12 +65,12 @@ DIRECTIONS = {"N": "N", "S": "S", "E": "E", "W": "W"}
 
 DEFAULT_REASON = "no verified sub-structure drives the effect, so the default footprint trace applies"
 
-SETBACK_REASON = ("the bundled tubes step back at the 50th and 66th floors and the ground "
-                  "footprint already records the steps, so the trace walks the stair-shaped ring west to east")
+SETBACK_REASON = ("the bundled tubes step back at the 50th, 66th and 90th floors, so the trace "
+                  "walks the setback rings up the tower in turn")
 TOWERS_REASON = ("two corncob towers share one base on the river bend, so the reveal walks from the "
                  "east tower to the west tower with a short stagger")
-CLOCK_REASON = ("the clock tower is the 1921 south tower, 425 ft with 19 ft 7 in clock faces on every "
-                "side, so a group selection highlights the south member first")
+CLOCK_REASON = ("the clock tower is the taller south record at 400 N Michigan, 27 stories against the "
+                "18-story north addition, so a group selection highlights the south member first")
 BALCONY_REASON = ("the cantilevered balcony bands wrap the core in waves, so the trace sweeps the "
                   "wavy perimeter instead of walking it flat")
 
@@ -83,8 +91,8 @@ SPECS = [
         "aliases": ["Sears Tower"],
         "bldg": 358897,
         "match": {"dir": "S", "low": 205, "high": 233, "street": "WACKER"},
-        "motion": {"id": "setback-trace", "order": "west-to-east", "reason": SETBACK_REASON},
-        "sources": [FOOTPRINTS_DATASET, WIKI + "Willis_Tower"],
+        "motion": {"id": "setback-trace", "order": "sequential", "reason": SETBACK_REASON},
+        "sources": [FOOTPRINTS_DATASET, SOM_WILLIS],
     },
     {
         "id": "hancock-center",
@@ -93,7 +101,7 @@ SPECS = [
         "bldg": 331204,
         "match": {"dir": "N", "low": 875, "high": 875, "street": "MICHIGAN"},
         "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
-        "sources": [FOOTPRINTS_DATASET, WIKI + "875_North_Michigan_Avenue"],
+        "sources": [FOOTPRINTS_DATASET, HANCOCK],
     },
     {
         "id": "aon-center",
@@ -102,7 +110,7 @@ SPECS = [
         "bldg": 353242,
         "match": {"dir": "E", "low": 200, "high": 200, "street": "RANDOLPH"},
         "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
-        "sources": [FOOTPRINTS_DATASET, WIKI + "Aon_Center_(Chicago)"],
+        "sources": [FOOTPRINTS_DATASET, AON],
     },
     {
         "id": "two-prudential-plaza",
@@ -110,7 +118,7 @@ SPECS = [
         "bldg": 815725,
         "match": {"dir": "N", "low": 180, "high": 180, "street": "STETSON"},
         "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
-        "sources": [FOOTPRINTS_DATASET, WIKI + "Two_Prudential_Plaza"],
+        "sources": [FOOTPRINTS_DATASET, FOOTPRINTS_MAP_VIEW],
     },
     {
         "id": "marina-city-east",
@@ -119,7 +127,7 @@ SPECS = [
         "bldg": 351489,
         "match": {"dir": "N", "low": 300, "high": 300, "street": "STATE"},
         "motion": {"id": "towers-in-succession", "order": "east-to-west", "staggerMs": 240, "reason": TOWERS_REASON},
-        "sources": [FOOTPRINTS_DATASET, WIKI + "Marina_City"],
+        "sources": [FOOTPRINTS_DATASET, MARINA_GOLDBERG],
     },
     {
         "id": "marina-city-west",
@@ -128,7 +136,7 @@ SPECS = [
         "bldg": 351634,
         "match": {"dir": "N", "low": 300, "high": 300, "street": "STATE"},
         "motion": {"id": "towers-in-succession", "order": "east-to-west", "staggerMs": 240, "reason": TOWERS_REASON},
-        "sources": [FOOTPRINTS_DATASET, WIKI + "Marina_City"],
+        "sources": [FOOTPRINTS_DATASET, MARINA_GOLDBERG],
     },
     {
         "id": "trump-international-hotel-and-tower",
@@ -137,7 +145,7 @@ SPECS = [
         "bldg": 834535,
         "match": {"dir": "N", "low": 401, "high": 413, "street": "WABASH"},
         "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
-        "sources": [FOOTPRINTS_DATASET, WIKI + "Trump_International_Hotel_and_Tower_(Chicago)"],
+        "sources": [FOOTPRINTS_DATASET, TRUMP],
     },
     {
         "id": "cna-center",
@@ -145,16 +153,16 @@ SPECS = [
         "bldg": 360907,
         "match": {"dir": "S", "low": 325, "high": 333, "street": "WABASH"},
         "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
-        "sources": [FOOTPRINTS_DATASET, WIKI + "CNA_Center"],
+        "sources": [FOOTPRINTS_DATASET, FOOTPRINTS_MAP_VIEW],
     },
     {
         "id": "one-eleven",
         "name": "One Eleven (former Wolf Point)",
-        "aliases": ["OneEleven", "Waterview Tower"],
-        "bldg": 857901,
-        "match": {"dir": "W", "low": 101, "high": 111, "street": "WACKER"},
+        "aliases": ["OneEleven"],
+        "bldg": 824755,
+        "match": {"dir": "S", "low": 101, "high": 101, "street": "WACKER"},
         "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
-        "sources": [FOOTPRINTS_DATASET, WIKI + "OneEleven"],
+        "sources": [FOOTPRINTS_DATASET, ONE_ELEVEN],
     },
     {
         "id": "wrigley-building-south-tower",
@@ -164,7 +172,7 @@ SPECS = [
         "match": {"dir": "N", "low": 400, "high": 400, "street": "MICHIGAN"},
         "landmark": {"name": "Wrigley Building", "street": "MICHIGAN"},
         "motion": {"id": "clock-tower", "reason": CLOCK_REASON},
-        "sources": [FOOTPRINTS_DATASET, LANDMARKS_DATASET, WIKI + "Wrigley_Building"],
+        "sources": [FOOTPRINTS_DATASET, LANDMARKS_DATASET],
     },
     {
         "id": "wrigley-building-north-tower",
@@ -174,7 +182,7 @@ SPECS = [
         "match": {"dir": "N", "low": 410, "high": 410, "street": "MICHIGAN"},
         "landmark": {"name": "Wrigley Building", "street": "MICHIGAN"},
         "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
-        "sources": [FOOTPRINTS_DATASET, LANDMARKS_DATASET, WIKI + "Wrigley_Building"],
+        "sources": [FOOTPRINTS_DATASET, LANDMARKS_DATASET],
     },
     {
         "id": "tribune-tower",
@@ -183,7 +191,7 @@ SPECS = [
         "match": {"dir": "N", "low": 435, "high": 445, "street": "MICHIGAN"},
         "landmark": {"name": "Tribune Tower", "street": "MICHIGAN"},
         "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
-        "sources": [FOOTPRINTS_DATASET, LANDMARKS_DATASET, WIKI + "Tribune_Tower"],
+        "sources": [FOOTPRINTS_DATASET, LANDMARKS_DATASET, TRIBUNE],
     },
     {
         "id": "chicago-board-of-trade",
@@ -192,7 +200,7 @@ SPECS = [
         "match": {"dir": "W", "low": 141, "high": 141, "street": "JACKSON"},
         "landmark": {"name": "Chicago Board of Trade Building", "street": "JACKSON"},
         "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
-        "sources": [FOOTPRINTS_DATASET, LANDMARKS_DATASET, WIKI + "Chicago_Board_of_Trade_Building"],
+        "sources": [FOOTPRINTS_DATASET, LANDMARKS_DATASET],
     },
     {
         "id": "monadnock-building",
@@ -201,7 +209,7 @@ SPECS = [
         "match": {"dir": "W", "low": 53, "high": 53, "street": "JACKSON"},
         "landmark": {"name": "Monadnock Block", "street": "JACKSON"},
         "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
-        "sources": [FOOTPRINTS_DATASET, LANDMARKS_DATASET, WIKI + "Monadnock_Building"],
+        "sources": [FOOTPRINTS_DATASET, LANDMARKS_DATASET],
     },
     {
         "id": "fisher-building",
@@ -210,7 +218,7 @@ SPECS = [
         "match": {"dir": "S", "low": 343, "high": 343, "street": "DEARBORN"},
         "landmark": {"name": "Fisher Building", "street": "DEARBORN"},
         "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
-        "sources": [FOOTPRINTS_DATASET, LANDMARKS_DATASET, WIKI + "Fisher_Building_(Chicago)"],
+        "sources": [FOOTPRINTS_DATASET, LANDMARKS_DATASET],
     },
     {
         "id": "353-north-clark",
@@ -218,7 +226,7 @@ SPECS = [
         "bldg": 886000,
         "match": {"dir": "N", "low": 353, "high": 353, "street": "CLARK"},
         "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
-        "sources": [FOOTPRINTS_DATASET, WIKI + "353_North_Clark"],
+        "sources": [FOOTPRINTS_DATASET, FOOTPRINTS_MAP_VIEW],
     },
     {
         "id": "aqua-tower",
@@ -226,7 +234,7 @@ SPECS = [
         "bldg": 883629,
         "match": {"dir": "N", "low": 225, "high": 225, "street": "COLUMBUS"},
         "motion": {"id": "balcony-sweep", "reason": BALCONY_REASON},
-        "sources": [FOOTPRINTS_DATASET, WIKI + "Aqua_(Chicago)"],
+        "sources": [FOOTPRINTS_DATASET, AQUA_GANG],
     },
     {
         "id": "merchandise-mart",
@@ -234,7 +242,7 @@ SPECS = [
         "bldg": 351004,
         "match": {"dir": "N", "low": 350, "high": 350, "street": "WELLS"},
         "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
-        "sources": [FOOTPRINTS_DATASET, WIKI + "Merchandise_Mart"],
+        "sources": [FOOTPRINTS_DATASET, MART],
     },
 ]
 
@@ -242,6 +250,7 @@ SPECS = [
 # log stays checkable offline.
 REJECTS = [
     {"bldg": 351639, "why": "adjacent building sharing the number 111 with One Eleven on the opposite bank"},
+    {"bldg": 857901, "why": "Waterview Tower record on the W Wacker bank stands PROPOSED in the snapshot and marks a different site from the built tower at S Wacker"},
     {"bldg": 352508, "why": "shares the Willis address range across the street on W Wacker"},
     {"bldg": 358051, "why": "adjacent block corner on S Wacker overlapping the Willis range"},
     {"bldg": 351869, "why": "shares the number 233 with the Willis record on E Wacker"},
@@ -367,15 +376,74 @@ def prepare_outline(source_ring):
     local = [river_point(lon, lat) for lon, lat in source_ring]
     local = drop_near_duplicates(local)
     closed = local + [local[0]]
-    simplified = drop_near_duplicates(simplify(closed, SNIPPET_TOLERANCE))
+    # Coarsen the tolerance rather than thin a simplified ring, so every vertex
+    # the cap drops is one the tolerance had already covered.
+    tolerance = SNIPPET_TOLERANCE
+    simplified = drop_near_duplicates(simplify(closed, tolerance))
+    while len(simplified) > VERTEX_CAP and tolerance < 64:
+        tolerance *= 2
+        simplified = drop_near_duplicates(simplify(closed, tolerance))
     if simplified and simplified[0] == simplified[-1]:
         simplified.pop()
     if len(simplified) < 3:
         raise SystemExit("ring simplified below a triangle: " + repr(source_ring))
-    simplified = thin_to_cap(simplified, VERTEX_CAP)
+    if len(simplified) > VERTEX_CAP:
+        simplified = thin_to_cap(simplified, VERTEX_CAP)
     if ring_signed_area(simplified) < 0:
         simplified.reverse()
     return [[round(x, 1), round(z, 1)] for x, z in simplified]
+
+# The bundled-tube layout from src/content/willis-tower.ts: nine 22.86 m tubes
+# in a 3x3 grid, topping out at the 50th, 66th, 90th and 110th floors. The
+# setback rings are the unions of the tubes that rise past each stage.
+TUBE_WIDTH = 22.86
+TUBE_LEVELS = [[50, 90, 66], [110, 110, 90], [66, 90, 50]]
+TUBE_TOPS = {50: 200, 66: 260, 90: 355, 110: 442.1}
+
+def setback_ring(cells, origin_x, origin_z):
+    edges = set()
+    for (i, j) in cells:
+        x0, z0 = origin_x + i * TUBE_WIDTH, origin_z + j * TUBE_WIDTH
+        corners = [(x0, z0), (x0 + TUBE_WIDTH, z0), (x0 + TUBE_WIDTH, z0 + TUBE_WIDTH), (x0, z0 + TUBE_WIDTH)]
+        for index in range(4):
+            a, b = corners[index], corners[(index + 1) % 4]
+            if (b, a) in edges:
+                edges.discard((b, a))
+            else:
+                edges.add((a, b))
+    adjacent = {}
+    for a, b in edges:
+        adjacent.setdefault(a, []).append(b)
+    rings = []
+    while adjacent:
+        start = next(iter(adjacent))
+        ring = [start]
+        node = start
+        while node in adjacent:
+            nxt = adjacent[node].pop()
+            if not adjacent[node]:
+                del adjacent[node]
+            ring.append(nxt)
+            node = nxt
+            if nxt == start:
+                break
+        rings.append(ring)
+    assert len(rings) == 1, "the tube union must trace one ring"
+    ring = [[round(v, 1) for v in point] for point in rings[0][:-1]]
+    if ring_signed_area(ring) < 0:
+        ring.reverse()
+    return ring
+
+def willis_setbacks():
+    camera = CAMERA_ANCHORS["willis-tower"]
+    origin_x = camera[0] - 1.5 * TUBE_WIDTH
+    origin_z = camera[2] - 1.5 * TUBE_WIDTH
+    stages = []
+    for stage in (200, 260, 355):
+        cells = sorted((i, j) for j, row in enumerate(TUBE_LEVELS)
+                       for i, floors in enumerate(row) if TUBE_TOPS[floors] > stage)
+        stages.append({"height": stage, "ring": setback_ring(cells, origin_x, origin_z)})
+    return stages
 
 def num(value):
     text = ("%.1f" % value)
@@ -444,6 +512,8 @@ def main():
             if record is None or spec["landmark"]["street"] not in (record.get("address") or "").upper():
                 raise SystemExit("spec %s has no landmark confirmation for %s" % (spec["id"], spec["landmark"]["name"]))
             entry["landmarkId"] = record.get("id")
+        if spec["id"] == "willis-tower":
+            entry["setbacks"] = willis_setbacks()
         camera = CAMERA_ANCHORS.get(spec["id"])
         if camera:
             delta = math.hypot(centroid[0] - camera[0], centroid[1] - camera[2])
@@ -504,6 +574,9 @@ def write_registry(path, registry):
     lines.append(" * open, at most 24 vertices, counter-clockwise in the x-z plane. Convert to")
     lines.append(" * longitude and latitude with coordinateFromRiver in the same module.")
     lines.append(" *")
+    lines.append(" * Willis Tower also ships its three setback rings, traced from the nine-tube")
+    lines.append(" * grid in src/content/willis-tower.ts at the 200, 260 and 355 m stage heights.")
+    lines.append(" *")
     lines.append(" * Camera anchors are the authored riverfront scene camera aims for the six")
     lines.append(" * landmarks that carry them in content/river-landmarks.ts; ground anchors are")
     lines.append(" * the area centroid of the matched footprint. No label anchor is verified, so")
@@ -511,17 +584,23 @@ def write_registry(path, registry):
     lines.append(" *")
     lines.append(" * Coverage notes, one per data caveat found during matching:")
     lines.append(" * - Willis Tower: the City record still carries the former Sears Tower name.")
-    lines.append(" * - One Eleven: the City record still stands as Waterview Tower with status")
-    lines.append(" *   PROPOSED in the snapshot, and the tower stands today as OneEleven.")
-    lines.append(" * - 353 North Clark: the City record status is PROPOSED in the snapshot and")
-    lines.append(" *   the cited source dates completion to 2009.")
-    lines.append(" * - CNA Center: the City record name is CNA Plaza; CNA moved its headquarters")
-    lines.append(" *   to 151 N Franklin in 2018 and the authored art keeps its own name.")
+    lines.append(" * - One Eleven: the snapshot also carries a Waterview Tower record on the W Wacker")
+    lines.append(" *   bank with status PROPOSED, which marks a different site and is rejected; the")
+    lines.append(" *   built tower is the 51-story 111 SOUTH WACKER record at S Wacker (bldg 824755).")
+    lines.append(" * - 353 North Clark: the record stands PROPOSED in the snapshot while carrying")
+    lines.append(" *   46 stories and year built 2008, and no owner page was reachable to date")
+    lines.append(" *   the opening.")
+    lines.append(" * - CNA Center: the City record name is CNA Plaza at 325 S Wabash Ave while the")
+    lines.append(" *   authored art keeps its own name, and no owner page was reachable.")
     lines.append(" * - Chicago Board of Trade: a second City record covers the 1983 annex at")
     lines.append(" *   400 S La Salle (bldg 814836); this entry matches the 1930 landmark tower")
     lines.append(" *   (Individual Landmarks L-14) because that is the authored art.")
     lines.append(" * - Hancock Center: the footprint sits north of the authored riverfront scene")
     lines.append(" *   extent (scene north bound -1470 m), so the renderer decides its placement.")
+    lines.append(" * - Two Prudential Plaza, CNA Center and 353 North Clark: no building owner or")
+    lines.append(" *   architectural page was reachable during matching, so the confirming source is")
+    lines.append(" *   the current footprint map view carrying the same record and the identity rests")
+    lines.append(" *   on the City record's own name, address, story count and year built.")
     lines.append(" * - The name index in content/atlas-building-name-index.json covers only the")
     lines.append(" *   bounded downtown box the matching downloaded, never the full archive.")
     lines.append(" */")
@@ -562,6 +641,8 @@ def write_registry(path, registry):
     lines.append("  /** Ground anchor at the footprint centroid, camera anchor when authored. */")
     lines.append("  anchors?: { ground: readonly [number, number, number]; camera?: readonly [number, number, number] };")
     lines.append("  motion: AtlasBuildingMotion;")
+    lines.append("  /** Willis Tower setback rings with the height each one is drawn at. */")
+    lines.append("  setbacks?: readonly { height: number; ring: readonly (readonly [number, number])[] }[];")
     lines.append("  sources: readonly string[];")
     lines.append("};")
     lines.append("")
@@ -594,6 +675,14 @@ def write_registry(path, registry):
         for point in entry["outline"]:
             lines.append("      [%s, %s]," % (num(point[0]), num(point[1])))
         lines.append("    ],")
+        if entry.get("setbacks"):
+            lines.append("    setbacks: [")
+            for stage in entry["setbacks"]:
+                lines.append("      { height: %d, ring: [" % stage["height"])
+                for point in stage["ring"]:
+                    lines.append("        [%s, %s]," % (num(point[0]), num(point[1])))
+                lines.append("      ] },")
+            lines.append("    ],")
         camera = CAMERA_ANCHORS.get(entry["id"])
         ground = [entry["centroid"][0], 0, entry["centroid"][1]]
         anchor = "    anchors: { ground: [%s, 0, %s]" % (num(ground[0]), num(ground[2]))
