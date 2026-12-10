@@ -130,7 +130,14 @@ try {
 	// keyboard path to the first record.
 	await select.locator(".highlight-list button").first().click();
 	await select.waitForFunction(() => Boolean(document.querySelector('.riverfront-highlight[aria-pressed="true"]')));
-	await select.waitForTimeout(320);
+	// The reveal is a short line settle, so wait for it to finish rather than
+	// guessing a duration and reading a mid-transition color.
+	await select.evaluate(() => new Promise((resolve) => {
+		const shape = document.querySelector('.riverfront-highlight[aria-pressed="true"] .highlight-shape');
+		const running = shape ? shape.getAnimations() : [];
+		if (!running.length) { resolve(); return; }
+		Promise.all(running.map((animation) => animation.finished)).then(resolve, resolve);
+	}));
 	const card = await select.evaluate(() => {
 		const panel = document.querySelector(".willis-details");
 		const joint = document.querySelector(".detail-head .detail-joint");
