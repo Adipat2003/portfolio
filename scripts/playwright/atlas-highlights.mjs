@@ -168,6 +168,24 @@ try {
 	await capture(desktop, "highlights-map-tools");
 	await desktop.keyboard.press("Escape");
 
+	// The corrected One Eleven record must measure at the W Wacker bank, and the
+	// office tower that shares the 111 number must not take its place.
+	const oneEleven = desktop.locator('.riverfront-highlight[data-highlight="building-one-eleven"]');
+	const oneElevenPath = await oneEleven.locator(".highlight-shape").getAttribute("d");
+	assert.ok(oneElevenPath && oneElevenPath.length > 10, "the corrected outline paints a real ring");
+	const oneElevenBox = await oneEleven.locator(".highlight-shape").evaluate((node) => {
+		const box = node.getBoundingClientRect();
+		return { left: Math.round(box.left), top: Math.round(box.top), width: Math.round(box.width) };
+	});
+	assert.ok(oneElevenBox.width > 4 && oneElevenBox.left > -200,
+		"the corrected outline is on screen at close zoom: " + JSON.stringify(oneElevenBox));
+	await desktop.getByRole("button", { name: /One Eleven/ }).first().click();
+	await desktop.waitForFunction(() => Boolean(document.querySelector('.riverfront-highlight[aria-pressed="true"]')));
+	const oneElevenCard = await desktop.getByRole("heading", { level: 2 }).first().textContent();
+	assert.match(oneElevenCard ?? "", /One Eleven/, "the card names the corrected record");
+	await capture(desktop, "highlights-one-eleven");
+	await desktop.keyboard.press("Escape");
+
 	assert.deepEqual(problems, [], "no page errors during the exploration pass");
 
 	// 4. Label occlusion: the marks never claim the header band or the panel.

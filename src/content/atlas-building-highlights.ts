@@ -25,12 +25,10 @@
  *
  * Coverage notes, one per data caveat found during matching:
  * - Willis Tower: the City record still carries the former Sears Tower name.
- * - One Eleven: the City record carries 101 S Wacker Dr while the building's own
- *   verified address is 111 S Wacker Dr, so city.address holds the verified one and
- *   city.recordAddress keeps what the record says.
- * - One Eleven: the snapshot also carries a Waterview Tower record on the W Wacker
- *   bank with status PROPOSED, which marks a different site and is rejected; the
- *   built tower is the 51-story 111 SOUTH WACKER record at S Wacker (bldg 824755).
+ * - One Eleven: the City record at 101-111 W Wacker Dr still carries the Waterview
+ *   Tower name with status PROPOSED, which is stale, since the residential tower
+ *   opened in 2014 per the developer and the Skyscraper Center. The 51-story 111
+ *   SOUTH WACKER record is a different building and stays rejected.
  * - 353 North Clark: the record stands PROPOSED in the snapshot while carrying
  *   46 stories and year built 2008, and no owner page was reachable to date
  *   the opening.
@@ -61,16 +59,16 @@ export type AtlasBuildingMotion = {
 export type AtlasBuildingCityRef = {
   /** BLDG_ID in the City of Chicago Building Footprints dataset (syp8-uezg). */
   bldgId: number;
-  /** Verified street address of the building. */
+  /** Normalized address from the record. */
   address: string;
-  /** Normalized address from the record, when it differs. */
-  recordAddress?: string;
   /** BLDG_NAME1 as the record stands, which may carry a former name. */
   recordName?: string;
   /** YEAR_BUILT from the record, omitted when the record carries 0. */
   yearBuilt?: number;
   /** BLDG_STATU in the August 2015 snapshot. */
   status?: string;
+  /** Labels a stale or otherwise caveated status, e.g. PROPOSED past the opening date. */
+  statusNote?: string;
 };
 
 export type AtlasBuildingHighlight = {
@@ -330,17 +328,17 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
   {
     id: "one-eleven",
     name: "One Eleven (former Wolf Point)",
-    aliases: ["OneEleven"],
-    city: { bldgId: 824755, address: "111 S Wacker Dr", recordAddress: "101 S Wacker Dr", recordName: "111 SOUTH WACKER", yearBuilt: 2005, status: "ACTIVE" },
+    aliases: ["OneEleven", "Waterview Tower"],
+    city: { bldgId: 857901, address: "101-111 W Wacker Dr", recordName: "Waterview Tower", yearBuilt: 2007, status: "PROPOSED", statusNote: "stale: PROPOSED in the August 2015 snapshot while the residential tower opened in 2014 per the developer and the Skyscraper Center completion date" },
     outline: [
-      [-341.2, 474.2],
-      [-291.5, 473.3],
-      [-290.9, 532.1],
-      [-340.4, 533.3],
+      [117.4, -214.5],
+      [116.7, -172.1],
+      [70.5, -172.8],
+      [67.6, -213.8],
     ],
-    anchors: { ground: [-316.0, 0, 503.2] },
+    anchors: { ground: [93.2, 0, -193.6] },
     motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
-    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://www.111southwacker.com/"],
+    sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://www.relatedmidwest.com/our-company/properties/oneeleven", "https://www.skyscrapercenter.com/building/oneeleven/14291"],
   },
   {
     id: "wrigley-building-south-tower",

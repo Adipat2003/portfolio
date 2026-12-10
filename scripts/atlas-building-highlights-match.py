@@ -51,7 +51,8 @@ HANCOCK = "https://875northmichiganavenue.com/"
 AON = "https://www.aon.com/"
 MARINA_GOLDBERG = "https://bertrandgoldberg.org/"
 TRUMP = "https://trumphotels.com/chicago"
-ONE_ELEVEN = "https://www.111southwacker.com/"
+RELATED_MIDWEST = "https://www.relatedmidwest.com/our-company/properties/oneeleven"
+SKYSCRAPER_CENTER = "https://www.skyscrapercenter.com/building/oneeleven/14291"
 AQUA_GANG = "https://studiogang.com/project/aqua/"
 MART = "https://themart.com/"
 TRIBUNE = "https://www.tribunetower.com/"
@@ -158,12 +159,12 @@ SPECS = [
     {
         "id": "one-eleven",
         "name": "One Eleven (former Wolf Point)",
-        "aliases": ["OneEleven"],
-        "bldg": 824755,
-        "match": {"dir": "S", "low": 101, "high": 101, "street": "WACKER"},
-        "address": "111 S Wacker Dr",
+        "aliases": ["OneEleven", "Waterview Tower"],
+        "bldg": 857901,
+        "match": {"dir": "W", "low": 101, "high": 111, "street": "WACKER"},
+        "statusNote": "stale: PROPOSED in the August 2015 snapshot while the residential tower opened in 2014 per the developer and the Skyscraper Center completion date",
         "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
-        "sources": [FOOTPRINTS_DATASET, ONE_ELEVEN],
+        "sources": [FOOTPRINTS_DATASET, RELATED_MIDWEST, SKYSCRAPER_CENTER],
     },
     {
         "id": "wrigley-building-south-tower",
@@ -251,7 +252,7 @@ SPECS = [
 # log stays checkable offline.
 REJECTS = [
     {"bldg": 351639, "why": "adjacent building sharing the number 111 with One Eleven on the opposite bank"},
-    {"bldg": 857901, "why": "Waterview Tower record on the W Wacker bank stands PROPOSED in the snapshot and marks a different site from the built tower at S Wacker"},
+    {"bldg": 824755, "why": "the 51-story 111 SOUTH WACKER office tower at S Wacker, a different building that shares the 111 number with OneEleven"},
     {"bldg": 352508, "why": "shares the Willis address range across the street on W Wacker"},
     {"bldg": 358051, "why": "adjacent block corner on S Wacker overlapping the Willis range"},
     {"bldg": 351869, "why": "shares the number 233 with the Willis record on E Wacker"},
@@ -498,12 +499,12 @@ def main():
             "id": spec["id"],
             "name": spec["name"],
             "bldgId": spec["bldg"],
-            "address": spec.get("address") or normalize_address(prop),
-            "recordAddress": normalize_address(prop),
+            "address": normalize_address(prop),
             "outline": outline,
             "area": round(area, 1),
             "centroid": [round(centroid[0], 1), round(centroid[1], 1)],
             "status": prop.get("bldg_statu"),
+            "statusNote": spec.get("statusNote"),
             "yearBuilt": prop.get("year_built"),
             "recordName": (prop.get("bldg_name1") or "").strip() or None,
             "endDate": prop.get("bldg_end_d"),
@@ -586,12 +587,10 @@ def write_registry(path, registry):
     lines.append(" *")
     lines.append(" * Coverage notes, one per data caveat found during matching:")
     lines.append(" * - Willis Tower: the City record still carries the former Sears Tower name.")
-    lines.append(" * - One Eleven: the City record carries 101 S Wacker Dr while the building's own")
-    lines.append(" *   verified address is 111 S Wacker Dr, so city.address holds the verified one and")
-    lines.append(" *   city.recordAddress keeps what the record says.")
-    lines.append(" * - One Eleven: the snapshot also carries a Waterview Tower record on the W Wacker")
-    lines.append(" *   bank with status PROPOSED, which marks a different site and is rejected; the")
-    lines.append(" *   built tower is the 51-story 111 SOUTH WACKER record at S Wacker (bldg 824755).")
+    lines.append(" * - One Eleven: the City record at 101-111 W Wacker Dr still carries the Waterview")
+    lines.append(" *   Tower name with status PROPOSED, which is stale, since the residential tower")
+    lines.append(" *   opened in 2014 per the developer and the Skyscraper Center. The 51-story 111")
+    lines.append(" *   SOUTH WACKER record is a different building and stays rejected.")
     lines.append(" * - 353 North Clark: the record stands PROPOSED in the snapshot while carrying")
     lines.append(" *   46 stories and year built 2008, and no owner page was reachable to date")
     lines.append(" *   the opening.")
@@ -622,16 +621,16 @@ def write_registry(path, registry):
     lines.append("export type AtlasBuildingCityRef = {")
     lines.append("  /** BLDG_ID in the City of Chicago Building Footprints dataset (syp8-uezg). */")
     lines.append("  bldgId: number;")
-    lines.append("  /** Verified street address of the building. */")
+    lines.append("  /** Normalized address from the record. */")
     lines.append("  address: string;")
-    lines.append("  /** Normalized address from the record, when it differs. */")
-    lines.append("  recordAddress?: string;")
     lines.append("  /** BLDG_NAME1 as the record stands, which may carry a former name. */")
     lines.append("  recordName?: string;")
     lines.append("  /** YEAR_BUILT from the record, omitted when the record carries 0. */")
     lines.append("  yearBuilt?: number;")
     lines.append('  /** BLDG_STATU in the August 2015 snapshot. */')
     lines.append("  status?: string;")
+    lines.append("  /** Labels a stale or otherwise caveated status, e.g. PROPOSED past the opening date. */")
+    lines.append("  statusNote?: string;")
     lines.append("};")
     lines.append("")
     lines.append("export type AtlasBuildingHighlight = {")
@@ -671,14 +670,14 @@ def write_registry(path, registry):
         if spec.get("group"):
             lines.append('    group: "%s",' % spec["group"])
         city = '    city: { bldgId: %d, address: "%s"' % (entry["bldgId"], entry["address"])
-        if entry["recordAddress"] != entry["address"]:
-            city += ', recordAddress: "%s"' % entry["recordAddress"]
         if entry["recordName"]:
             city += ', recordName: "%s"' % entry["recordName"].replace('"', "")
         if entry["yearBuilt"] and int(float(entry["yearBuilt"])) > 0:
             city += ", yearBuilt: %d" % int(float(entry["yearBuilt"]))
         if entry["status"]:
             city += ', status: "%s"' % entry["status"]
+        if entry.get("statusNote"):
+            city += ", statusNote: " + quote(entry["statusNote"])
         lines.append(city + " },")
         lines.append("    outline: [")
         for point in entry["outline"]:

@@ -158,13 +158,27 @@ for (const stage of willisEntry.setbacks) {
 	previousRing = stage.ring;
 }
 
-// One Eleven matches the built tower on the south bank, never the W Wacker proposal,
-// and ships the building's verified address rather than the City record's number.
+// One Eleven matches the residential tower at 111 W Wacker, recorded as Waterview Tower.
 const oneEleven = entries.find((entry) => entry.id === "one-eleven");
-assert.equal(oneEleven.city.address, "111 S Wacker Dr", "One Eleven ships its verified address");
-assert.equal(oneEleven.city.recordAddress, "101 S Wacker Dr", "the City record address stays recorded");
-assert.match(oneEleven.city.address, /^\d+ S Wacker Dr$/, "One Eleven must match the S Wacker record");
-assert.notEqual(oneEleven.city.bldgId, 857901, "the PROPOSED Waterview Tower record marks another site");
+assert.equal(oneEleven.city.bldgId, 857901, "One Eleven must match the Waterview Tower record at 101-111 W Wacker Dr");
+assert.match(oneEleven.city.address, /^\d+-\d+ W Wacker Dr$/, "One Eleven must match the W Wacker record");
+assert.equal(oneEleven.city.recordName, "Waterview Tower", "the W Wacker record still carries the Waterview Tower name");
+assert.equal(oneEleven.city.status, "PROPOSED", "the W Wacker record stands PROPOSED in the snapshot");
+assert.match(oneEleven.city.statusNote, /stale/, "the stale PROPOSED status must be labeled");
+assert.ok(oneEleven.aliases.includes("Waterview Tower"), "Waterview Tower stays an alias");
+const centroid = oneEleven.anchors.ground;
+const ringXs = oneEleven.outline.map((point) => point[0]);
+const ringZs = oneEleven.outline.map((point) => point[1]);
+assert.ok(centroid[0] >= Math.min(...ringXs) && centroid[0] <= Math.max(...ringXs) &&
+	centroid[2] >= Math.min(...ringZs) && centroid[2] <= Math.max(...ringZs),
+	"the One Eleven ground anchor sits inside the W Wacker footprint");
+for (const source of oneEleven.sources) {
+	assert.ok(!source.includes("111southwacker"), "One Eleven must not cite the 111 South Wacker operator");
+}
+assert.ok(oneEleven.sources.some((source) => source.includes("relatedmidwest.com")), "One Eleven cites the developer page");
+assert.ok(oneEleven.sources.some((source) => source.includes("skyscrapercenter.com")), "One Eleven cites the Skyscraper Center");
+const southWacker = entries.find((entry) => entry.city && entry.city.bldgId === 824755);
+assert.equal(southWacker, undefined, "the 111 South Wacker office tower is a different building");
 
 // The clock tower attribution stays with the south tower, per the landmark record and the cited source.
 const wrigley = entries.filter((entry) => entry.group === "wrigley-building");
