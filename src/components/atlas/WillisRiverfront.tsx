@@ -18,6 +18,8 @@ import { WALKTHROUGH_CHOOSER } from "@/content/atlas-walkthrough";
 import { WILLIS_ORBIT_DEFAULT, WILLIS_TOWER } from "@/content/willis-tower";
 import WillisTowerOrbit, { TowerOrbitControls } from "./WillisTowerOrbit";
 import HighlightList from "./HighlightList";
+import { BridgeJointIcon, ChevronDownIcon, CloseIcon, CompassIcon, LayersIcon } from "./AtlasIcons";
+
 import { allHighlights, type AtlasHighlight, type HighlightCategory, type LocalMetres } from "@/content/atlas-highlights";
 import type { PanView, TowerOrbit } from "./WillisTowerOrbit";
 
@@ -373,9 +375,20 @@ export default function WillisRiverfront({
 	) : null;
 	// One Map tools disclosure in the bottom panel holds every free-roam control.
 	const mapTools = !guided ? (
-		<details className="riverfront-disclosure" name="atlas-map-tools" onKeyDown={closeDisclosure}>
-			<summary>Map tools</summary>
+		<details className="riverfront-disclosure" name="atlas-map-tools" onKeyDown={closeDisclosure} onToggle={measureMapTools}>
+			<summary>Map tools<ChevronDownIcon /></summary>
 			<div className="riverfront-popover">
+				<div className="map-tools-row">
+					<button type="button" className="map-tools-icon" aria-label="Face north" disabled={!cityReady}
+						onClick={() => selectCityView(overview ? undefined : cityOverviewCenter(), overview ? 1 : CITY_MIN_ZOOM)}>
+						<CompassIcon />
+					</button>
+					<button type="button" className="map-tools-icon" aria-pressed={ctaVisible} disabled={!cityReady}
+						onClick={() => setShowCta(!ctaVisible)}>
+						<LayersIcon />
+						<span>CTA network</span>
+					</button>
+				</div>
 				{settings}
 				<HighlightList highlights={highlightList} selected={selectedHighlight}
 					categories={highlightCategories} onCategoriesChange={setHighlightCategories}
@@ -430,10 +443,7 @@ export default function WillisRiverfront({
 						showLighting={visiblePlace === "willis"} />
 					<button type="button" className="riverfront-now" disabled={!simulated} onClick={resetConditions}>Back to now</button>
 				</div>
-				<label className="riverfront-rail-toggle">
-					<input type="checkbox" checked={ctaVisible} onChange={(event) => setShowCta(event.currentTarget.checked)} />
-					<span>CTA network</span>
-				</label>
+				
 			</div>
 		</details>
 	) : null;
@@ -444,6 +454,33 @@ export default function WillisRiverfront({
 		setSelection(null);
 		detailTrigger.current?.focus({ preventScroll: true });
 	};
+	// The popover must stay inside the viewport. Downward is the reference
+	// layout, so it is measured first and kept whenever the room below the
+	// summary holds a usable popover; only when that room runs out does the
+	// popover open upward, capped to the room above the header. Either way the
+	// contents scroll inside the popover instead of pushing the page.
+	function measureMapTools(event: React.SyntheticEvent<HTMLDetailsElement>) {
+		const details = event.currentTarget;
+		const popover = details.querySelector<HTMLElement>(".riverfront-popover");
+		const summary = details.querySelector("summary");
+		if (!popover || !summary) return;
+		if (!details.open) {
+			popover.dataset.mapTools = "down";
+			popover.style.removeProperty("--map-tools-limit");
+			return;
+		}
+		const header = document.getElementById("concept-bar")?.getBoundingClientRect().bottom ?? 0;
+		popover.dataset.mapTools = "down";
+		popover.style.removeProperty("--map-tools-limit");
+		const below = window.innerHeight - summary.getBoundingClientRect().bottom - 12;
+		if (below >= 200) {
+			popover.style.setProperty("--map-tools-limit", Math.round(Math.max(160, below)) + "px");
+			return;
+		}
+		popover.dataset.mapTools = "up";
+		const above = Math.max(160, summary.getBoundingClientRect().top - header - 12);
+		popover.style.setProperty("--map-tools-limit", Math.round(above) + "px");
+	}
 	return (
 		<section className="willis-riverfront" aria-labelledby="willis-heading" data-renderer={renderer} data-mode={mode} data-guide-stop={guideStop?.id} data-time={time} data-weather={weather} data-season={season}>
 			{renderer === "fallback" ? <IllustratedRiverfront orbit={orbit} close={close} /> :
@@ -479,7 +516,16 @@ export default function WillisRiverfront({
 					</>
 				) : (
 					<>
-						{landmarkSelected || selectedStation || selectedHighlightRecord ? <h2 id="willis-heading">{selectedStation?.name ?? selectedHighlightRecord?.name ?? heading}</h2> : <h1 id="willis-heading" tabIndex={-1}>Explore Chicago</h1>}
+						{landmarkSelected || selectedStation || selectedHighlightRecord ? (
+							<div className="detail-head">
+								<span className="detail-joint"><BridgeJointIcon /></span>
+								<h2 id="willis-heading">{selectedStation?.name ?? selectedHighlightRecord?.name ?? heading}</h2>
+								<button type="button" className="map-tools-icon detail-close" onClick={closeDetail}>
+									<CloseIcon />
+									<span className="sr-only">Close the selected place</span>
+								</button>
+							</div>
+						) : <h1 id="willis-heading" tabIndex={-1}>Explore Chicago</h1>}
 						{selectedHighlightRecord ? (
 							<div className="highlight-detail">
 								<p className="highlight-detail-cadence">{selectedHighlightRecord.cadence}{selectedHighlightRecord.neighborhood ? " · " + selectedHighlightRecord.neighborhood : ""}</p>

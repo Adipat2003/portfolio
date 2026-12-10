@@ -385,7 +385,11 @@ try {
 			assert.ok(await page.getByLabel(label).count() >= 1, `Map tools contains the ${label} control`);
 		}
 		assert.ok(await page.getByRole("button", { name: /^(Downtown|All Chicago)$/ }).count() >= 1, "Map tools contains the city extent control");
-		assert.ok(await page.getByLabel("CTA network").count() === 1, "Map tools contains the CTA network toggle");
+		// The CTA network is a layers chip with an accessible name, so the toggle
+		// is found by its button role rather than by a wrapping label.
+		assert.equal(await page.getByRole("button", { name: "CTA network" }).count(), 1, "Map tools contains the CTA network toggle");
+		assert.ok(await page.getByRole("button", { name: "Zoom in" }).count() === 1, "Map tools contains one zoom-in control");
+		assert.ok(await page.getByRole("button", { name: "Face north" }).count() === 1, "Map tools contains the compass");
 		assert.equal(await page.getByRole("button", { name: "Simple view" }).count(), 0, "the public Simple view action is gone");
 		assert.ok(await page.getByRole("button", { name: "Reset view" }).count() === 1, "Map tools contains a view reset");
 		await page.getByLabel("Time", { exact: true }).selectOption("night");
