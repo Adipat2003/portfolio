@@ -1,6 +1,6 @@
 "use client";
 
-import { landmarkKeys, riverLandmarks, type RiverLandmark } from "@/content/river-landmarks";
+import { riverLandmarks, type RiverLandmark } from "@/content/river-landmarks";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent, RefObject } from "react";
@@ -16,6 +16,8 @@ import { guidedPositionOn, guidedTrainOn, type ChapterRoute } from "@/lib/atlas-
 import { riverCtaRoutes, riverCtaStations } from "@/lib/atlas-river-cta";
 import type { RiverGuide, RiverPan } from "@/lib/atlas-river-renderer";
 import type { PanView, TowerOrbit } from "./WillisTowerOrbit";
+import AtlasHighlightMaps, { updateHighlightShapes, type HighlightCamera, type HighlightShapeRefs } from "./AtlasHighlightMarks";
+import type { AtlasHighlight, LocalMetres } from "@/content/atlas-highlights";
 
 /**
  * One controller, three modes, one canvas. The guided ride owns the itinerary
@@ -45,6 +47,15 @@ type Props = {
 	selectStop?: (id: string) => void;
 	selectOtherStop?: (id: string) => void;
 	selectLandmark?: (landmark: RiverLandmark, trigger: HTMLElement) => void;
+	/** City-anchored highlight records, already filtered for the mode. */
+	highlights?: readonly AtlasHighlight[];
+	/** Selected highlight record id. */
+	selectedHighlight?: string | null;
+	/** Highlight record a CTA stop names, emphasised without a selection. */
+	relatedHighlight?: string | null;
+	/** The settled stop or selection the marks stay related to. */
+	highlightFocus?: LocalMetres | null;
+	selectHighlight?: (highlight: AtlasHighlight, trigger: SVGGElement) => void;
 	pan: RiverPan;
 	setPan: (pan: RiverPan) => void;
 	movePan?: PanView;
@@ -128,8 +139,9 @@ function chapterPath(camera: ReturnType<typeof riverCamera>, points: GroundPoint
 
 export default function AtlasRiverfrontView(props: Props) {
 	const canvas = useRef<HTMLCanvasElement>(null);
-	const cityBeacon = useRef<HTMLSpanElement>(null);
-	const landmarkPins = useRef<(HTMLButtonElement | null)[]>([]);
+	const highlightLayer = useRef<SVGSVGElement>(null);
+	const highlightFrame = useRef("");
+	const highlightShapes = useRef<HighlightShapeRefs>(new Map());
 	const guideJump = useRef<string | null>(null);
 	const cityPins = useRef<(HTMLButtonElement | null)[]>([]);
 	const visibleCityPins = useRef<CityPin[]>([]);
@@ -197,30 +209,6 @@ export default function AtlasRiverfrontView(props: Props) {
 			pin.style.setProperty("--city-label-opacity", String(opacity));
 			pin.hidden = false;
 		}
-	}
-
-	function updateCityBeacon(camera: ReturnType<typeof riverCamera>, element: HTMLCanvasElement, destination: CityDestination | undefined, zoom: number) {
-		const beacon = cityBeacon.current;
-		if (!beacon) return;
-		if (!destination) { beacon.style.opacity = "0"; return; }
-		const [x, z] = destination.point;
-		const ground = [x, 0, z] as const;
-		const height = Math.min(2400, camera.distance * .08);
-		const [left, top] = camera.project(ground);
-		const [tipX, tipY] = camera.project([x, height, z]);
-		const opacity = Math.max(0, Math.min(1, (CITY_DESCENT_ZOOM - zoom) / .32));
-		if (camera.depthOf(ground) <= 0 || left < 0 || left > 1 || top < 0 || top > 1) {
-			beacon.style.opacity = "0";
-			return;
-		}
-		const { clientWidth, clientHeight } = element;
-		const dx = (tipX - left) * clientWidth;
-		const dy = (tipY - top) * clientHeight;
-		beacon.style.left = `${left * 100}%`;
-		beacon.style.top = `${top * 100}%`;
-		beacon.style.opacity = String(opacity * opacity);
-		// Keep the light upright and legible when the aerial camera is nearly overhead.
-		beacon.style.setProperty("--beacon-height", `${Math.max(52, Math.hypot(dx, dy)) * opacity}px`);
 	}
 
 	function updateCta(camera: ReturnType<typeof riverCamera>, element: HTMLCanvasElement, frameKey: string) {
@@ -461,7 +449,6 @@ export default function AtlasRiverfrontView(props: Props) {
 				wanted = guided || element.dataset.cityOverview !== "ready" ? [] : destination
 					? nearbyCityDetails(destination.point[0], destination.point[1], Math.min(camera.distance, 4500))
 					: nearbyCityDetails(...camera.center, camera.distance);
-				updateCityBeacon(camera, element, destination, view.zoom);
 				renderer.keepDetails(wanted);
 				const resident = renderer.detailIds;
 				for (const id of failed) if (!wanted.includes(id)) failed.delete(id);
@@ -481,14 +468,6 @@ export default function AtlasRiverfrontView(props: Props) {
 				element.dataset.cityCenter = camera.center.map((value) => value.toFixed(2)).join(",");
 				if (exploring) updateCityPins(camera, element, view.zoom);
 				const [x] = target;
-				for (const [index, pin] of landmarkPins.current.entries()) {
-					if (!pin) continue;
-					const anchor = riverLandmarks[landmarkKeys[index]].target;
-					const [left, top] = camera.project(anchor);
-					pin.hidden = view.zoom < .45 || camera.depthOf(anchor) <= 0 || left < .1 || left > .9 || top < .12 || top > .88;
-					pin.style.left = `${left * 100}%`;
-					pin.style.top = `${top * 100}%`;
-				}
 				const focus = place === "willis" ? [x - 22.86, 521, RIVER_WILLIS[2]] as const : [x, riverLandmarks[place].target[1] * 2, riverLandmarks[place].target[2]] as const;
 				const foot = place === "willis" ? [x, -6, RIVER_WILLIS[2]] as const : [x, -6, riverLandmarks[place].target[2]] as const;
 				element.dataset.landmarkFrame = JSON.stringify({ tip: camera.project(focus), base: camera.project(foot) });
@@ -500,7 +479,27 @@ export default function AtlasRiverfrontView(props: Props) {
 				element.dataset.foliage = env.foliage.cover.toFixed(3);
 				element.dataset.ride = guided ? guideProgress.toFixed(4) : "explore";
 				element.dataset.reveal = guided ? reveal.toFixed(3) : "0";
-				updateCta(camera, element, `${place}:${view.yaw}:${view.pitch}:${view.zoom}:${cameraPan}:${guideProgress}:${cameraGuide?.progress}:${cameraGuide?.point}:${env.sun.direction}:${env.daylight}`);
+				const frameKey = `${place}:${view.yaw}:${view.pitch}:${view.zoom}:${cameraPan}:${guideProgress}:${cameraGuide?.progress}:${cameraGuide?.point}:${env.sun.direction}:${env.daylight}`;
+				updateCta(camera, element, frameKey);
+				// The marks ride the same frame key as the CTA overlay: they
+				// re-trace when the camera moves and skip when it does not.
+				const highlightKey = frameKey + ":" + (props.selectedHighlight ?? "") + ":" + (props.relatedHighlight ?? "") + ":" + (props.highlightFocus ? "1" : "0");
+				if (props.highlights?.length && highlightKey !== highlightFrame.current) {
+					highlightFrame.current = highlightKey;
+					updateHighlightShapes({
+						camera: camera as unknown as HighlightCamera,
+						layer: highlightLayer.current,
+						refs: highlightShapes.current,
+						width: element.clientWidth,
+						height: element.clientHeight,
+						zoom: view.zoom,
+						selected: props.selectedHighlight ?? null,
+						related: props.relatedHighlight ?? null,
+						sparseZoom: .07,
+						focus: props.highlightFocus ?? null,
+						revealRadius: props.highlightFocus ? 450 : Infinity,
+					});
+				}
 				element.dataset.frame = `${orbit.view.yaw}:${orbit.view.pitch}:${orbit.view.zoom}:${place}:${env.sun.elevation.toFixed(2)}`;
 			};
 			const schedule = () => {
@@ -781,10 +780,6 @@ export default function AtlasRiverfrontView(props: Props) {
 					}
 				}}
 			/>
-			{exploring && <span className="riverfront-city-beacon" ref={cityBeacon} aria-hidden="true"><svg viewBox="0 0 32 18">
-				<ellipse cx="16" cy="9" rx="13" ry="5" />
-				<circle cx="16" cy="9" r="2" />
-			</svg></span>}
 			{exploring && CITY_DESTINATIONS.map((destination, i) => (
 				<button type="button" className="riverfront-city-label" key={destination.name} hidden
 					aria-label={`Fly to ${destination.name}`}
@@ -793,12 +788,11 @@ export default function AtlasRiverfrontView(props: Props) {
 						props.selectDestination?.(destination);
 					}}><span>{destination.name}</span></button>
 			))}
-			{exploring && landmarkKeys.map((key, index) => (
-				<button type="button" className="river-landmark-pin" key={key} hidden
-					ref={(pin) => { landmarkPins.current[index] = pin; }}
-					aria-pressed={props.landmarkSelected && props.place === key}
-					onClick={(event) => props.selectLandmark?.(key, event.currentTarget)}>{riverLandmarks[key].name}</button>
-			))}
+			{props.highlights?.length ? (
+				<AtlasHighlightMaps highlights={props.highlights} selected={props.selectedHighlight ?? null}
+					related={props.relatedHighlight ?? null} onSelect={(highlight, trigger) => props.selectHighlight?.(highlight, trigger)}
+					layerRef={highlightLayer} refs={highlightShapes.current} />
+			) : null}
 			{(guided || props.showCta) ? (
 				<svg className="riverfront-cta" ref={ctaLayer} role="group" aria-label={guided ? "Walkthrough route" : "CTA network routes"}>
 					{guided && chapter ? (

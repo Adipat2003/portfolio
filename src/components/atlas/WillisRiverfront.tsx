@@ -17,6 +17,8 @@ import { atlas, landmarkNote } from "@/content/load";
 import { WALKTHROUGH_CHOOSER } from "@/content/atlas-walkthrough";
 import { WILLIS_ORBIT_DEFAULT, WILLIS_TOWER } from "@/content/willis-tower";
 import WillisTowerOrbit, { TowerOrbitControls } from "./WillisTowerOrbit";
+import HighlightList from "./HighlightList";
+import { allHighlights, type AtlasHighlight, type HighlightCategory, type LocalMetres } from "@/content/atlas-highlights";
 import type { PanView, TowerOrbit } from "./WillisTowerOrbit";
 
 const skyline = atlas.buildings.filter((building) => building.name !== WILLIS_TOWER);
@@ -112,6 +114,8 @@ function IllustratedRiverfront({ orbit, close }: { orbit: TowerOrbit; close: () 
 	);
 }
 
+const landmarkKeyByBuilding = new Map<string, RiverLandmark>(landmarkKeys.map((key) => [riverLandmarks[key].building, key] as const));
+
 const chicagoTime = new Intl.DateTimeFormat("en-US", {
 	timeZone: "America/Chicago", hour: "numeric", minute: "2-digit", timeZoneName: "short",
 });
@@ -167,13 +171,24 @@ export default function WillisRiverfront({
 	const position = useRef<RiverPan>(RIVER_CENTER);
 	const [cityFlight, setCityFlight] = useState<{ id: number; destination?: CityDestination }>({ id: 0 });
 	const cityControls = useRef<CityFlightControls>(null);
-	const [selection, setSelection] = useState<{ kind: "station"; id: string } | { kind: "landmark" } | null>(null);
-	const detailTrigger = useRef<HTMLElement | null>(null);
+	const [selection, setSelection] = useState<{ kind: "station"; id: string } | { kind: "landmark" } | { kind: "highlight"; id: string } | null>(null);
+	const detailTrigger = useRef<SVGElement | HTMLElement | null>(null);
+	const [highlightCategories, setHighlightCategories] = useState<HighlightCategory[]>(["restaurant", "seasonal", "public-space", "architecture"]);
 	const exploreStation = selection?.kind === "station" ? selection.id : null;
 	const guided = mode === "guide";
 	const choosing = mode === "choose";
 	const exploring = mode === "explore";
 	const landmarkSelected = !guided && selection?.kind === "landmark";
+	// A landmark selection lights the building mark it belongs to, so the mark
+	// and the scene card always agree.
+	const selectedHighlight = !guided
+		? selection?.kind === "highlight"
+			? selection.id
+			: selection?.kind === "landmark"
+				? allHighlights.find((entry) => entry.category === "architecture" && entry.name === riverLandmarks[place].building)?.id ?? null
+				: null
+		: null;
+	const selectedHighlightRecord = selectedHighlight ? allHighlights.find((entry) => entry.id === selectedHighlight) ?? null : null;
 	const [time, setTime] = useState<RiverTime>("daylight");
 	const [weather, setWeather] = useState<RiverWeatherMode>("clear");
 	const [season, setSeason] = useState<RiverSeason>("auto");
@@ -241,6 +256,41 @@ export default function WillisRiverfront({
 		if (destination.name === "Downtown") selectCityView(undefined, 1, destination);
 		else selectCityView(destination.point, CITY_DESCENT_ZOOM, destination);
 	}
+	// The ride shows the marks its settled stop names; free roam shows them all.
+	const highlightList = useMemo(() => {
+		if (!guided || !guideStop?.marker) return guided ? [] : allHighlights;
+		const [x, z] = guideStop.marker;
+		return allHighlights.filter((highlight) =>
+			Math.hypot(highlight.anchor[0] - x, highlight.anchor[1] - z) <= 450);
+	}, [guided, guideStop?.id, guideStop?.marker]);
+	// A CTA stop names the building it stands in, emphasised without a selection.
+	const relatedHighlight = useMemo(() => {
+		if (guided || selection?.kind !== "station") return null;
+		const stop = featuredRoute.stops.find((entry) => entry.id === selection.id);
+		if (!stop) return null;
+		let best: string | null = null;
+		let gap = 260;
+		for (const highlight of allHighlights) {
+			if (highlight.category !== "architecture") continue;
+			const distance = Math.hypot(highlight.anchor[0] - stop.marker[0], highlight.anchor[1] - stop.marker[1]);
+			if (distance < gap) { gap = distance; best = highlight.id; }
+		}
+		return best;
+	}, [guided, selection]);
+	// A highlight flies the camera to its anchor; a landmark keeps its own scene.
+	function selectHighlight(highlight: AtlasHighlight, trigger: SVGElement | HTMLElement) {
+		if (highlight.category === "architecture") {
+			const key = landmarkKeyByBuilding.get(highlight.name);
+			if (key) { selectLandmark(key as unknown as typeof place, trigger as HTMLElement); return; }
+		}
+		detailTrigger.current = trigger;
+		setSelection({ kind: "highlight", id: highlight.id });
+		const [x, , z] = riverLandmarks.willis.target;
+		setPan([highlight.anchor[0] - x, highlight.anchor[1] - z]);
+		orbit.setView?.({ ...WILLIS_ORBIT_DEFAULT, zoom: CITY_DESCENT_ZOOM });
+		setCityFlight(({ id }) => ({ id: id + 1 }));
+	}
+
 	function selectStation(id: string) {
 		const index = featuredRoute.stops.findIndex((stop) => stop.id === id);
 		if (index >= 0) {
@@ -327,6 +377,9 @@ export default function WillisRiverfront({
 			<summary>Map tools</summary>
 			<div className="riverfront-popover">
 				{settings}
+				<HighlightList highlights={highlightList} selected={selectedHighlight}
+					categories={highlightCategories} onCategoriesChange={setHighlightCategories}
+					onSelect={selectHighlight} />
 				<div className="riverfront-settings">
 					<label>Landmark
 						<select aria-label="Landmark" value={place} onChange={(event) => selectLandmark(event.currentTarget.value as typeof place, event.currentTarget)}>
@@ -404,6 +457,9 @@ export default function WillisRiverfront({
 						showCta={Boolean(guided) || ctaVisible} guideProgress={guideProgress} reveal={reveal} route={route}
 						activeStop={guided ? guideStop?.id : exploreStation ?? undefined} selectStop={guided ? onSelectStop : undefined}
 						selectOtherStop={exploring ? selectStation : undefined} selectLandmark={exploring ? selectLandmark : undefined}
+						highlights={highlightList} selectedHighlight={selectedHighlight} relatedHighlight={relatedHighlight}
+						highlightFocus={guided ? guideStop?.marker ?? null : null}
+						selectHighlight={exploring ? selectHighlight : undefined}
 						exploreOnDrag={exploring ? movePan : undefined}
 						snow={snow} />
 					{renderer === "ready" ? <a className="riverfront-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> : null}
@@ -423,8 +479,21 @@ export default function WillisRiverfront({
 					</>
 				) : (
 					<>
-						{landmarkSelected || selectedStation ? <h2 id="willis-heading">{selectedStation?.name ?? heading}</h2> : <h1 id="willis-heading" tabIndex={-1}>Explore Chicago</h1>}
-						{landmarkSelected ? (
+						{landmarkSelected || selectedStation || selectedHighlightRecord ? <h2 id="willis-heading">{selectedStation?.name ?? selectedHighlightRecord?.name ?? heading}</h2> : <h1 id="willis-heading" tabIndex={-1}>Explore Chicago</h1>}
+						{selectedHighlightRecord ? (
+							<div className="highlight-detail">
+								<p className="highlight-detail-cadence">{selectedHighlightRecord.cadence}{selectedHighlightRecord.neighborhood ? " · " + selectedHighlightRecord.neighborhood : ""}</p>
+								<p className="willis-feature">{selectedHighlightRecord.detail}</p>
+								{selectedHighlightRecord.listing ? <p className="highlight-detail-listing">{selectedHighlightRecord.listing}</p> : null}
+								{selectedHighlightRecord.access ? <p className="highlight-detail-access">{selectedHighlightRecord.access}</p> : null}
+								{selectedHighlightRecord.notice ? <p className="highlight-detail-notice">{selectedHighlightRecord.notice}</p> : null}
+								<p className="highlight-detail-sources">
+									{selectedHighlightRecord.sources.map((url, index) => (
+										<a key={url} href={url} target="_blank" rel="noreferrer">Source {index + 1}</a>
+									))}
+								</p>
+							</div>
+						) : landmarkSelected ? (
 							<>
 								<p className="willis-feature">{landmark.feature}</p>
 								{note ? <p className="willis-feature">{note}</p> : null}

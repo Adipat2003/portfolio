@@ -221,7 +221,8 @@ try {
 		await session.send("Network.setCacheDisabled", { cacheDisabled: true });
 		await page.goto(new URL("#atlas-ride", baseUrl).href, { waitUntil: "domcontentloaded" });
 		await page.locator(".station-panel .station-heading").waitFor();
-		const matrix = await checkMatrix(page, "guide", true);
+		// The post-deploy spot check runs three viewports; MATRIX_FULL runs all nine.
+		const matrix = await checkMatrix(page, "guide", process.env.MATRIX_FULL !== "1");
 		console.log(JSON.stringify({ result: "passed", baseUrl: baseUrl.href, cacheDisabled: true, matrix }, null, 2));
 	} else {
 		// Keyboard focus is visible from the first control, and the facade switch
@@ -378,8 +379,8 @@ try {
 		assert.equal(await disclosures.locator("summary").textContent(), "Map tools");
 		await disclosures.locator("summary").click();
 		await capture(page, "explore-tools");
-		assert.equal(await page.getByLabel("Time").inputValue(), "daylight");
-		assert.equal(await page.getByLabel("Weather").inputValue(), "clear");
+		assert.equal(await page.getByLabel("Time", { exact: true }).inputValue(), "daylight");
+		assert.equal(await page.getByLabel("Weather", { exact: true }).inputValue(), "clear");
 		for (const label of ["Landmark", "Drag", "Go to", "Time", "Weather", "Season", "Preview hour"]) {
 			assert.ok(await page.getByLabel(label).count() >= 1, `Map tools contains the ${label} control`);
 		}
@@ -387,18 +388,18 @@ try {
 		assert.ok(await page.getByLabel("CTA network").count() === 1, "Map tools contains the CTA network toggle");
 		assert.equal(await page.getByRole("button", { name: "Simple view" }).count(), 0, "the public Simple view action is gone");
 		assert.ok(await page.getByRole("button", { name: "Reset view" }).count() === 1, "Map tools contains a view reset");
-		await page.getByLabel("Time").selectOption("night");
-		await page.getByLabel("Weather").selectOption("snow");
-		await page.getByLabel("Season").selectOption("winter");
+		await page.getByLabel("Time", { exact: true }).selectOption("night");
+		await page.getByLabel("Weather", { exact: true }).selectOption("snow");
+		await page.getByLabel("Season", { exact: true }).selectOption("winter");
 		await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.weather === "snow");
-		await page.getByLabel("Time").selectOption("dusk");
-		assert.equal(await page.getByLabel("Weather").inputValue(), "snow");
-		assert.equal(await page.getByLabel("Season").inputValue(), "winter");
+		await page.getByLabel("Time", { exact: true }).selectOption("dusk");
+		assert.equal(await page.getByLabel("Weather", { exact: true }).inputValue(), "snow");
+		assert.equal(await page.getByLabel("Season", { exact: true }).inputValue(), "winter");
 		await page.getByRole("button", { name: "Back to now" }).click();
-		assert.equal(await page.getByLabel("Time").inputValue(), "live");
-		assert.equal(await page.getByLabel("Weather").inputValue(), "live");
-		await page.getByLabel("Time").selectOption("daylight");
-		await page.getByLabel("Weather").selectOption("clear");
+		assert.equal(await page.getByLabel("Time", { exact: true }).inputValue(), "live");
+		assert.equal(await page.getByLabel("Weather", { exact: true }).inputValue(), "live");
+		await page.getByLabel("Time", { exact: true }).selectOption("daylight");
+		await page.getByLabel("Weather", { exact: true }).selectOption("clear");
 		// A drag pans the camera, and the mode never changes on its own.
 		const canvas = page.locator(".riverfront-canvas");
 		const grip = await canvas.boundingBox();
@@ -413,15 +414,19 @@ try {
 		// A landmark selection keeps the mode and can be released with Escape.
 		await page.getByRole("button", { name: "Reset view" }).click();
 		await disclosures.locator("summary").click();
-		const landmark = page.locator(".river-landmark-pin").filter({ hasText: /^Willis Tower$/ });
+		const landmark = page.locator('.riverfront-highlight[data-highlight="building-willis-tower"]');
 		await landmark.click();
-		await page.waitForFunction(() => document.querySelector('.river-landmark-pin[aria-pressed="true"]'));
+		await page.waitForFunction(() => document.querySelector('.riverfront-highlight[aria-pressed="true"]'));
 		assert.equal(await page.locator(".willis-riverfront").getAttribute("data-mode"), "explore", "a landmark click never changes the mode");
-		assert.equal(await landmark.getAttribute("aria-pressed"), "true", "the landmark pin gets a selected edge");
+		assert.equal(await landmark.getAttribute("aria-pressed"), "true", "the building outline gets a selected edge");
 		assert.ok(await page.getByRole("heading", { name: "Willis Tower", level: 2 }).isVisible(), "the landmark card describes the selection");
 		await page.locator(".riverfront-canvas").press("Escape");
 		await page.waitForFunction(() => !document.querySelector(".willis-details h2"));
-		assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Willis Tower", "Escape returns focus to the map landmark");
+		// The mark carries its name in aria-label, so focus return reads that.
+		assert.match(await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? ""),
+			/^Willis Tower/, "Escape returns focus to the map landmark");
+		assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-highlight")),
+			"building-willis-tower", "Escape returns focus to the building mark");
 
 		// The route menu opens from explore and resumes the ride at its stop.
 		await page.getByRole("button", { name: "Route menu" }).click();
@@ -489,6 +494,7 @@ try {
 
 		// The Jackson transfer walks between the two projected platforms.
 		await page.getByRole("button", { name: "Jump to Jackson (Red)" }).click();
+		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.guideStop === "40560");
 		assert.equal((await page.locator(".trip-line").textContent()).trim(), "Red Line");
 		await page.getByRole("button", { name: "Jump to Jackson (Blue)" }).click();
 		assert.ok(await page.getByText(/Transfer to the Red Line at Jackson/).count() >= 1, "the transfer is labeled");
@@ -511,7 +517,15 @@ try {
 		const terminalChip = page.locator(".terminal-card .chip:not(.ask-submit)").first();
 		await terminalChip.click();
 			await page.waitForFunction(() => document.querySelector(".terminal-card .chip:not(.ask-submit)")?.getAttribute("aria-pressed") === "true");
-			await page.locator(".terminal-card .answer").first().scrollIntoViewIfNeeded();
+			// The answer re-renders as it streams, so re-attach before scrolling.
+			for (let attempt = 0; attempt < 3; attempt += 1) {
+				try {
+					await page.locator(".terminal-card .answer").first().scrollIntoViewIfNeeded({ timeout: 4000 });
+					break;
+				} catch (error) {
+					if (attempt === 2) throw error;
+				}
+			}
 			assert.ok(await page.locator(".terminal-card .ask-result").first().isVisible(), "the terminal answer renders from the portfolio records");
 			assert.ok(await page.locator(".terminal-card .answer .src").first().isVisible(), "the terminal answer keeps its source");
 		await capture(page, "terminal");
