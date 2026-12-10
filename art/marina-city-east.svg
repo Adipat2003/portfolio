@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Marina City (east): rounded corncob tower with petal-shaped balcony bands. Authored geometry from content/atlas.json, exported by scripts/art-export.mjs. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="438 254 58 181" width="116" height="362">
   <defs>
     <linearGradient id="towerGlass" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#222b42"/>
@@ -8,7 +8,7 @@
     </linearGradient>
     <clipPath id="landmark-windows"><path d="M452 420 L452 276 L455 271 L460 268 L474 268 L479 271 L482 276 L482 280 L480 283 L482 285 L482 288 L480 291 L482 293 L482 296 L480 299 L482 301 L482 304 L480 307 L482 309 L482 312 L480 315 L482 317 L482 320 L480 323 L482 325 L482 328 L480 331 L482 333 L482 336 L480 339 L482 341 L482 344 L480 347 L482 349 L482 352 L480 355 L482 357 L482 360 L480 363 L482 365 L482 368 L480 371 L482 373 L482 376 L480 379 L482 381 L482 384 L480 387 L482 389 L482 392 L480 395 L482 397 L482 400 L480 403 L482 405 L482 408 L480 411 L482 413 L482 416 L480 419 L482 421 L482 420 Z"/></clipPath>
   </defs>
-  <rect width="1200" height="470" fill="#0b0e18"/>
+  <rect x="438" y="254" width="58" height="181" fill="#0b0e18"/>
   <g>
     <title>Marina City (east): rounded corncob tower with petal-shaped balcony bands</title>
       <path d="M452 420 L452 276 L455 271 L460 268 L474 268 L479 271 L482 276 L482 280 L480 283 L482 285 L482 288 L480 291 L482 293 L482 296 L480 299 L482 301 L482 304 L480 307 L482 309 L482 312 L480 315 L482 317 L482 320 L480 323 L482 325 L482 328 L480 331 L482 333 L482 336 L480 339 L482 341 L482 344 L480 347 L482 349 L482 352 L480 355 L482 357 L482 360 L480 363 L482 365 L482 368 L480 371 L482 373 L482 376 L480 379 L482 381 L482 384 L480 387 L482 389 L482 392 L480 395 L482 397 L482 400 L480 403 L482 405 L482 408 L480 411 L482 413 L482 416 L480 419 L482 421 L482 420 Z" fill="url(#towerGlass)" stroke="#3a4a6e" stroke-width="1"/>

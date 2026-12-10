@@ -41,53 +41,27 @@ For the full run against a Pages-format static build, set
 `http://localhost:3000/atlas-fixture`. The browser intercepts the service
 arrival requests used in the terminal checks.
 
-The script checks keyboard focus visibility, the no-JavaScript Dispatch view,
-reduced-motion behavior, Atlas deep-link and facade state, all nine ride-stage
-geometries from `AGENTS.md` at mid-ride in both 3D and Simple view, native wheel steps and idle camera work,
-touch station settling and wheel steps that stop between stations, station and stop jumps, keyboard landmark
-selection/release, the terminal's sourced answer, Skip the ride, Dispatch
-search and tag filters, project details and return navigation, phone ride swipes and trip-strip
-touch scrolling, horizontal overflow, and uncaught browser errors. It prints
-the measured matrix as JSON for use in a PR body. Keep the viewport list and
-assertions aligned with the invariants in the repository's `AGENTS.md`.
-To save viewport JPEGs for visual review, set `SCREENSHOT_DIR=.preview-browser`
-before the same command. Captures use CDP viewport screenshots and include
-Dispatch, the nine Atlas sizes, and terminal views at desktop, short laptop,
-and phone sizes. Use a configured `NEXT_PUBLIC_SERVICE_URL` at build time to
-exercise the CTA board: selection waits for live, empty, or unavailable data,
-and controlled responses verify loading, scheduled/delayed, empty and failure
-states without depending on current train service.
+The default pass checks the Atlas preview, guided ride and independent free
+roam, plus the static Dispatch. It verifies the nine ride stage geometries
+in `AGENTS.md` at a settled mid-ride stop. It also exercises the guided wheel
+settle, station markers, stop jumps, Jackson transfer, Wells Street Bridge,
+route menu and resume, terminal Ask chip and Skip, Dispatch filters and project
+navigation, and phone ride swipes and horizontal trip strip drag. It checks
+keyboard focus, reduced motion and the illustrated WebGL fallback. With a
+configured service URL, controlled responses verify loading, scheduled and
+delayed arrivals, empty results and unavailable service.
 
-After a site merge, run the production spot check with cache disabled:
+Set `SCREENSHOT_DIR=.preview-browser` to save viewport JPEGs. The script prints
+the measured geometry as JSON for use in the pull request.
+
+After deployment, run the production geometry spot check with cache disabled:
 
 ```sh
 BASE_URL=https://adipat2003.github.io/portfolio/ SPOT_CHECK=1 npm exec --yes --package=playwright@1.64.1 -- node scripts/playwright/smoke.mjs
 ```
 
-This uses the same geometry assertions at 1920x1080, 1280x600, and 390x844.
-
-Legacy `#map` links open the downtown Atlas. The suite checks that opening the
-Atlas, exploring landmarks, zooming out and skipping the ride leave no
-standalone CTA map and make no standalone transit tile or train position requests.
-Skyline checks cover the authored silhouettes and inline WebGL riverfront.
-At all nine viewports the rendered landmark must clear the trip strip and
-controls and remain prominent. The opening scene is checked for automatic zoom, reduced-motion bypass,
-mouse and touch panning, and camera restoration through Simple view and Explore.
-The 3D ride checks native scrolling, the project cards on both Jackson platforms,
-and a moving train. It enters exploration with mouse drag, station selection,
-and a two-finger pan and pinch. It verifies that the train holds position during
-a free pan and Resume ride restores a selected project station. The wheel and a
-one-finger vertical swipe operate the camera in Explore and advance the scroll
-ride when the guide is active. It combines snow, winter,
-and night before changing only time, then verifies Back to now restores current
-conditions.
-The suite exercises a full rotation,
-keyboard tilt and zoom, mouse and touch drags, wheel scrolling back into the
-ride, phone orientation, visible focus and focus return. Controlled Skydeck
-and Midway responses verify the schedule and live conditions. The suite also
-exercises daylight, blue-hour, snow and fall previews, focuses Marina City,
-and forces the illustrated fallback with reduced motion.
-Desktop and phone captures also cover Dispatch sections and project details.
+This runs the guided mid-ride geometry assertions at 1920x1080, 1280x600 and
+390x844.
 
 Set `ATLAS_NEIGHBORHOODS=1` for the isolated city exploration check. It verifies that Dispatch makes no mesh requests, loads downtown before the city overview, and fetches each pilot mesh once across its cutline. It pans more than 10 km, visits all four neighborhood presets, checks the detail buffer limit, and returns downtown on desktop and phone. Set `SCREENSHOT_DIR` to capture each view. Add `ATLAS_ENGINE=chrome` to use normal
 local Chrome. The same alternating-key pan runs three times per view with

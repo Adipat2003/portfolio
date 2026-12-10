@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- CNA Center: red-banded block. Authored geometry from content/atlas.json, exported by scripts/art-export.mjs. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="542 201 72 233" width="144" height="466">
   <defs>
     <linearGradient id="towerGlass" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#222b42"/>
@@ -8,7 +8,7 @@
     </linearGradient>
     <clipPath id="landmark-windows"><path d="M556 420 L556 215 L600 215 L600 420 Z"/></clipPath>
   </defs>
-  <rect width="1200" height="470" fill="#0b0e18"/>
+  <rect x="542" y="201" width="72" height="233" fill="#0b0e18"/>
   <g>
     <title>CNA Center: red-banded block</title>
       <path d="M556 420 L556 215 L600 215 L600 420 Z" fill="url(#towerGlass)" stroke="#3a4a6e" stroke-width="1"/>

@@ -12,13 +12,9 @@ export default function FacadeSwitch() {
   useEffect(() => {
     const syncFromHash = () => {
       if (typeof window === "undefined") return;
-      if (window.location.hash === "#map") {
-        const url = new URL(window.location.href);
-        url.hash = "#atlas";
-        window.history.replaceState(window.history.state, "", url);
-        window.scrollTo({ top: 0, behavior: "instant" });
-      }
-      setFacade(["#atlas", "#atlas-ride", "#view-atlas"].includes(window.location.hash) ? "atlas" : "dispatch");
+      // The Atlas owns its mode hashes: #atlas is the chooser, #atlas-ride the
+      // walkthrough, #atlas-explore and the legacy #map free roam.
+      setFacade(["#atlas", "#atlas-ride", "#atlas-explore", "#map", "#view-atlas"].includes(window.location.hash) ? "atlas" : "dispatch");
     };
 
     syncFromHash();

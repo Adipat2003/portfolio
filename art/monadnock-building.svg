@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Monadnock Building: low masonry block with a flared base and projecting window bays. Authored geometry from content/atlas.json, exported by scripts/art-export.mjs. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="810 346 92 88" width="184" height="176">
   <defs>
     <linearGradient id="towerGlass" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#222b42"/>
@@ -8,7 +8,7 @@
     </linearGradient>
     <clipPath id="landmark-windows"><path d="M824 420 L826 372 L830 360 L882 360 L886 372 L888 420 Z"/></clipPath>
   </defs>
-  <rect width="1200" height="470" fill="#0b0e18"/>
+  <rect x="810" y="346" width="92" height="88" fill="#0b0e18"/>
   <g>
     <title>Monadnock Building: low masonry block with a flared base and projecting window bays</title>
       <path d="M824 420 L826 372 L830 360 L882 360 L886 372 L888 420 Z" fill="url(#towerGlass)" stroke="#3a4a6e" stroke-width="1"/>
@@ -20,6 +20,11 @@
         <rect x="829" y="402" width="2" height="3"/>
         <rect x="853" y="402" width="2" height="3"/>
         <rect x="877" y="402" width="2" height="3"/>
+        <rect x="897" y="217" width="2" height="3"/>
+        <rect x="897" y="262" width="2" height="3"/>
+        <rect x="897" y="307" width="2" height="3"/>
+        <rect x="897" y="352" width="2" height="3"/>
+        <rect x="897" y="397" width="2" height="3"/>
       </g>
       <path d="M830 364 L882 364 M836 368 Q833 389 836 414 M846 368 Q843 389 846 414 M866 368 Q869 389 866 414 M876 368 Q879 389 876 414" stroke="#3a4a6e" stroke-width="1" fill="none"/>
   </g>

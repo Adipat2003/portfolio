@@ -33,6 +33,7 @@ jobs:
           node scripts/bite-check.mjs
           node scripts/season-check.mjs
           node scripts/ride-navigation-check.mjs
+          node scripts/atlas-walkthrough-check.mjs
           node scripts/atlas-railcar-check.mjs
           node scripts/atlas-city-mesh-check.mjs
           node scripts/atlas-river-environment-check.mjs

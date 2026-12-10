@@ -41,8 +41,17 @@ ${paths.join("\n")}
 `;
   }
   const fill = `url(#${atlas.building_fill.id})`;
-  const coords = [...b.d.matchAll(/[ML]([\d.]+)\s+([\d.]+)/g)].map((match) => [Number(match[1]), Number(match[2])]);
-  const left = Math.min(...coords.map(([x]) => x)), right = Math.max(...coords.map(([x]) => x));
+  const [sceneX, sceneY, sceneWidth, sceneHeight] = atlas.viewBox.split(" ").map(Number);
+  const coords = [...`${b.d} ${b.extra ?? ""}`.matchAll(/[ML]([\d.]+)\s+([\d.]+)/g)].map((match) => [Number(match[1]), Number(match[2])]);
+  // One file per building: frame the building itself, with a small margin, so
+  // the standalone export reads as a portrait of that landmark rather than
+  // the skyline scene with the building lost inside it.
+  const margin = 14;
+  const left = Math.max(sceneX, Math.min(...coords.map(([x]) => x)) - margin);
+  const right = Math.min(sceneX + sceneWidth, Math.max(...coords.map(([x]) => x)) + margin);
+  const top = Math.max(sceneY, Math.min(...coords.map(([, y]) => y)) - margin);
+  const bottom = Math.min(sceneY + sceneHeight, Math.max(...coords.map(([, y]) => y)) + margin);
+  const crop = [left, top, right - left, bottom - top];
   const windows = atlas.window_lights.filter(([x]) => x >= left && x <= right).map(([x, y]) => `        <rect x="${x}" y="${y}" width="${atlas.window_size[0]}" height="${atlas.window_size[1]}"/>`).join("\n");
   const paths = [
     `      <path d="${b.d}" fill="${fill}" stroke="#3a4a6e" stroke-width="1"/>`,
@@ -57,14 +66,14 @@ ${paths.join("\n")}
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!-- ${b.name}: ${b.feature}. Authored geometry from content/atlas.json, exported by scripts/art-export.mjs. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="${atlas.viewBox}" width="1200" height="470">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="${crop.join(" ")}" width="${crop[2] * 2}" height="${crop[3] * 2}">
   <defs>
     <linearGradient id="${atlas.building_fill.id}" x1="${atlas.building_fill.x1}" y1="${atlas.building_fill.y1}" x2="${atlas.building_fill.x2}" y2="${atlas.building_fill.y2}">
 ${stops(atlas.building_fill)}
     </linearGradient>
     <clipPath id="landmark-windows"><path d="${b.d}"/></clipPath>
   </defs>
-  <rect width="1200" height="470" fill="#0b0e18"/>
+  <rect x="${crop[0]}" y="${crop[1]}" width="${crop[2]}" height="${crop[3]}" fill="#0b0e18"/>
   <g>
     <title>${b.name}: ${b.feature}</title>
 ${paths}

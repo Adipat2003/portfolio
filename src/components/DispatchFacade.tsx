@@ -5,6 +5,7 @@ import AskBox from "./AskBox";
 import ChicagoSpots from "./chicago/ChicagoSpots";
 import RotatingEvents from "./chicago/RotatingEvents";
 import LandmarksList from "./chicago/LandmarksList";
+import HighlightPlaces from "./chicago/HighlightPlaces";
 import BiteRadar from "./chicago/BiteRadar";
 import "./dispatch.css";
 
@@ -149,6 +150,8 @@ export default function DispatchFacade() {
       <RotatingEvents />
 
       <LandmarksList id="f1-landmarks" />
+
+      <HighlightPlaces />
 
       <AskBox
         examples={site.ask_examples}

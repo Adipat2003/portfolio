@@ -176,6 +176,6 @@ assert.equal(iconImage.value.evaluate({ zoom: 16 }, { type: 3, properties: {} })
 assert.equal(iconImage.value.evaluate({ zoom: 16 }, { type: 3, properties: { route: "" } }), sprite.spriteImageName(""), "empty routes explicitly resolve the neutral sprite");
 assert.equal(iconRotate.value.evaluate({ zoom: 16 }, { type: 3, properties: { bearing: 45 } }), 45);
 
-assert.match(read("../src/components/atlas/AtlasRide.tsx"), /<TrainSprite/, "the scenic ride uses the shared SVG sprite");
+assert.match(read("../src/components/atlas/AtlasTrains.tsx"), /<TrainSprite/, "the shared SVG sprite renders the ride train");
 assert.match(read("../src/components/atlas/TrainSprite.tsx"), /trainSprite\(/, "the SVG component draws the shared authored shapes");
 console.log("train-sprite-check: PASS (authored shapes, raster coverage, canvas renderer, vector expressions, shared geometry)");

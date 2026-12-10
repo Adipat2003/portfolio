@@ -13,7 +13,8 @@ if (!existsSync(out)) {
   process.exit(1);
 }
 
-for (const item of ["api", "llms.txt", "robots.txt"]) {
+// The authored landmark SVGs are published for the walkthrough panel.
+for (const item of ["api", "art", "llms.txt", "robots.txt"]) {
   const from = join(root, item);
   if (existsSync(from)) {
     cpSync(from, join(out, item), { recursive: true });
