@@ -161,6 +161,7 @@ SPECS = [
         "aliases": ["OneEleven"],
         "bldg": 824755,
         "match": {"dir": "S", "low": 101, "high": 101, "street": "WACKER"},
+        "address": "111 S Wacker Dr",
         "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
         "sources": [FOOTPRINTS_DATASET, ONE_ELEVEN],
     },
@@ -497,7 +498,8 @@ def main():
             "id": spec["id"],
             "name": spec["name"],
             "bldgId": spec["bldg"],
-            "address": normalize_address(prop),
+            "address": spec.get("address") or normalize_address(prop),
+            "recordAddress": normalize_address(prop),
             "outline": outline,
             "area": round(area, 1),
             "centroid": [round(centroid[0], 1), round(centroid[1], 1)],
@@ -584,6 +586,9 @@ def write_registry(path, registry):
     lines.append(" *")
     lines.append(" * Coverage notes, one per data caveat found during matching:")
     lines.append(" * - Willis Tower: the City record still carries the former Sears Tower name.")
+    lines.append(" * - One Eleven: the City record carries 101 S Wacker Dr while the building's own")
+    lines.append(" *   verified address is 111 S Wacker Dr, so city.address holds the verified one and")
+    lines.append(" *   city.recordAddress keeps what the record says.")
     lines.append(" * - One Eleven: the snapshot also carries a Waterview Tower record on the W Wacker")
     lines.append(" *   bank with status PROPOSED, which marks a different site and is rejected; the")
     lines.append(" *   built tower is the 51-story 111 SOUTH WACKER record at S Wacker (bldg 824755).")
@@ -617,8 +622,10 @@ def write_registry(path, registry):
     lines.append("export type AtlasBuildingCityRef = {")
     lines.append("  /** BLDG_ID in the City of Chicago Building Footprints dataset (syp8-uezg). */")
     lines.append("  bldgId: number;")
-    lines.append("  /** Normalized address from the record. */")
+    lines.append("  /** Verified street address of the building. */")
     lines.append("  address: string;")
+    lines.append("  /** Normalized address from the record, when it differs. */")
+    lines.append("  recordAddress?: string;")
     lines.append("  /** BLDG_NAME1 as the record stands, which may carry a former name. */")
     lines.append("  recordName?: string;")
     lines.append("  /** YEAR_BUILT from the record, omitted when the record carries 0. */")
@@ -664,6 +671,8 @@ def write_registry(path, registry):
         if spec.get("group"):
             lines.append('    group: "%s",' % spec["group"])
         city = '    city: { bldgId: %d, address: "%s"' % (entry["bldgId"], entry["address"])
+        if entry["recordAddress"] != entry["address"]:
+            city += ', recordAddress: "%s"' % entry["recordAddress"]
         if entry["recordName"]:
             city += ', recordName: "%s"' % entry["recordName"].replace('"', "")
         if entry["yearBuilt"] and int(float(entry["yearBuilt"])) > 0:

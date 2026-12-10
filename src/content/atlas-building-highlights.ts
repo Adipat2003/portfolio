@@ -25,6 +25,9 @@
  *
  * Coverage notes, one per data caveat found during matching:
  * - Willis Tower: the City record still carries the former Sears Tower name.
+ * - One Eleven: the City record carries 101 S Wacker Dr while the building's own
+ *   verified address is 111 S Wacker Dr, so city.address holds the verified one and
+ *   city.recordAddress keeps what the record says.
  * - One Eleven: the snapshot also carries a Waterview Tower record on the W Wacker
  *   bank with status PROPOSED, which marks a different site and is rejected; the
  *   built tower is the 51-story 111 SOUTH WACKER record at S Wacker (bldg 824755).
@@ -58,8 +61,10 @@ export type AtlasBuildingMotion = {
 export type AtlasBuildingCityRef = {
   /** BLDG_ID in the City of Chicago Building Footprints dataset (syp8-uezg). */
   bldgId: number;
-  /** Normalized address from the record. */
+  /** Verified street address of the building. */
   address: string;
+  /** Normalized address from the record, when it differs. */
+  recordAddress?: string;
   /** BLDG_NAME1 as the record stands, which may carry a former name. */
   recordName?: string;
   /** YEAR_BUILT from the record, omitted when the record carries 0. */
@@ -326,7 +331,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
     id: "one-eleven",
     name: "One Eleven (former Wolf Point)",
     aliases: ["OneEleven"],
-    city: { bldgId: 824755, address: "101 S Wacker Dr", recordName: "111 SOUTH WACKER", yearBuilt: 2005, status: "ACTIVE" },
+    city: { bldgId: 824755, address: "111 S Wacker Dr", recordAddress: "101 S Wacker Dr", recordName: "111 SOUTH WACKER", yearBuilt: 2005, status: "ACTIVE" },
     outline: [
       [-341.2, 474.2],
       [-291.5, 473.3],

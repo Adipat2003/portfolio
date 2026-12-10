@@ -158,8 +158,11 @@ for (const stage of willisEntry.setbacks) {
 	previousRing = stage.ring;
 }
 
-// One Eleven matches the built tower on the south bank, never the W Wacker proposal.
+// One Eleven matches the built tower on the south bank, never the W Wacker proposal,
+// and ships the building's verified address rather than the City record's number.
 const oneEleven = entries.find((entry) => entry.id === "one-eleven");
+assert.equal(oneEleven.city.address, "111 S Wacker Dr", "One Eleven ships its verified address");
+assert.equal(oneEleven.city.recordAddress, "101 S Wacker Dr", "the City record address stays recorded");
 assert.match(oneEleven.city.address, /^\d+ S Wacker Dr$/, "One Eleven must match the S Wacker record");
 assert.notEqual(oneEleven.city.bldgId, 857901, "the PROPOSED Waterview Tower record marks another site");
 
