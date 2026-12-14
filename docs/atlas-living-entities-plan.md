@@ -109,13 +109,13 @@ Run and pass, in order:
 
 ## Deliverables checklist
 
-- [ ] All ten models authored, exported, WT=ok, previewed, and good.
-- [ ] Bake script plus baked buffers and manifest.
-- [ ] Simulation module plus renderer integration.
-- [ ] Entities check script passing.
-- [ ] All existing checks and typecheck passing.
-- [ ] Nine-viewport screenshots captured and reviewed.
-- [ ] Everything committed on the feature branch with conventional commits.
+- [x] All ten models authored, exported, WT=ok, previewed, and good.
+- [x] Bake script plus baked buffers and manifest.
+- [x] Simulation module plus renderer integration.
+- [x] Entities check script passing.
+- [x] All existing checks and typecheck passing.
+- [x] Nine-viewport screenshots captured and reviewed.
+- [x] Everything committed on the feature branch with conventional commits.
 
 ## Branch and commits
 
