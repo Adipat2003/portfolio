@@ -1,0 +1,38 @@
+# Cumulus cloud drifting over the Loop. Authored for the Atlas living entities.
+# Four lobes, stacked puffs, Z is up. Parts: lobeA, lobeB, lobeC, lobeD.
+
+def puff(rx,ry) = [(rx*cos(k*pi/3),ry*sin(k*pi/3)) for k in range(6)]
+def lobe(z,sections) = loft(sections,segs=12)
+
+lobeD = lobe(0,[
+  (0,puff(.05,.05)),
+  (.12,puff(.34,.30)),
+  (.26,puff(.44,.40)),
+  (.40,puff(.40,.36)),
+  (.50,puff(.20,.18)),
+  (.55,puff(.02,.02))
+]) | move(-1.05,-.15,.62)
+lobeC = lobe(0,[
+  (0,puff(.05,.05)),
+  (.12,puff(.30,.27)),
+  (.25,puff(.40,.36)),
+  (.38,puff(.34,.31)),
+  (.48,puff(.17,.15)),
+  (.52,puff(.02,.02))
+]) | move(.95,-.25,.70)
+lobeA = lobe(0,[
+  (0,puff(.05,.05)),
+  (.14,puff(.44,.40)),
+  (.28,puff(.56,.50)),
+  (.42,puff(.48,.44)),
+  (.52,puff(.24,.22)),
+  (.58,puff(.02,.02))
+]) | move(-.25,.10,.80)
+lobeB = lobe(0,[
+  (0,puff(.05,.05)),
+  (.14,puff(.40,.36)),
+  (.28,puff(.50,.45)),
+  (.42,puff(.44,.40)),
+  (.52,puff(.22,.20)),
+  (.58,puff(.02,.02))
+]) | move(.45,-.35,.74)

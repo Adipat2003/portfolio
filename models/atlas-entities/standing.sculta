@@ -1,0 +1,41 @@
+# Standing person. Authored for the Atlas living entities. Faces +Y, Z is up.
+# Parts: torso, head, armL, armR. The legs are fused into the torso because this
+# figure only turns its head and lets its arms sway.
+
+def hex(cx,cy,rx,ry) = [(cx+rx*cos(k*pi/3),cy+ry*sin(k*pi/3)) for k in range(6)]
+def column(s,segs=12) = loft(s,segs=segs)
+def forkring(side,inner) = [(-side,-.075),(-side,.075),(-inner,.075),(-inner,-.020),(inner,-.020),(inner,.075),(side,.075),(side,-.075),(inner,-.075),(inner,-.050),(-inner,-.050),(-inner,-.075)]
+
+torso = column([
+  (.03,forkring(.182,.056)),
+  (.28,forkring(.180,.056)),
+  (.56,forkring(.174,.054)),
+  (.80,forkring(.158,.050)),
+  (.90,forkring(.132,.042)),
+  (1.00,hex(0,.004,.132,.092)),
+  (1.20,hex(0,.005,.150,.098)),
+  (1.40,hex(0,.004,.176,.100)),
+  (1.50,hex(0,.002,.130,.085))
+])
+
+head = column([
+  (1.50,hex(0,.004,.072,.078)),
+  (1.60,hex(0,.004,.104,.112)),
+  (1.72,hex(0,.004,.078,.086)),
+  (1.78,hex(0,.004,.030,.032))
+])
+
+armL = column([
+  (1.42,hex(0,.004,.031,.033)),
+  (1.24,hex(0,.006,.029,.031)),
+  (1.02,hex(0,.010,.025,.027)),
+  (.86,hex(0,.014,.021,.023)),
+  (.78,hex(0,.017,.018,.020))
+]) | move(-.205,0,0)
+armR = column([
+  (1.42,hex(0,-.004,.031,.033)),
+  (1.24,hex(0,-.006,.029,.031)),
+  (1.02,hex(0,-.010,.025,.027)),
+  (.86,hex(0,-.014,.021,.023)),
+  (.78,hex(0,-.017,.018,.020))
+]) | move(.205,0,0)

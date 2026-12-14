@@ -1,0 +1,29 @@
+# Squirrel darting between two riverside trees. Authored for the Atlas living entities.
+# Faces +Y, Z is up. Parts: body, head, tail. The tail carries the big bushy curve.
+
+def oval(cx,rise,rx,ry) = [(cx+rx*cos(k*pi/4),-rise+ry*sin(k*pi/4)) for k in range(8)]
+def upoval(cx,rise,rx,ry) = [(cx+rx*cos(k*pi/4),rise+ry*sin(k*pi/4)) for k in range(8)]
+def column(s,segs=12) = loft(s,segs=segs)
+
+body = column([
+  (0,oval(0,.140,.030,.030)),
+  (.06,oval(0,.135,.052,.046)),
+  (.14,oval(0,.142,.058,.052)),
+  (.21,oval(0,.155,.046,.042)),
+  (.27,oval(0,.190,.034,.034))
+]) | rot(-90,0,0) | move(0,-.13,0)
+
+head = column([
+  (0,oval(0,.192,.036,.036)),
+  (.06,oval(0,.212,.044,.042)),
+  (.12,oval(0,.198,.028,.028)),
+  (.17,oval(0,.186,.012,.012))
+]) | rot(-90,0,0) | move(0,.09,0)
+
+tail = column([
+  (0,upoval(0,.150,.036,.036)),
+  (.08,upoval(0,.205,.058,.058)),
+  (.17,upoval(0,.275,.080,.080)),
+  (.25,upoval(0,.340,.096,.088)),
+  (.30,upoval(0,.375,.045,.045))
+]) | rot(90,0,0) | move(0,-.10,0)
