@@ -10,6 +10,7 @@ import { mountRiverRenderer, riverCamera, riverEntryZoom, RIVER_MARINA, RIVER_WI
 import { CITY_CAPTURE_ZOOM, CITY_DESCENT_ZOOM, CITY_DESTINATIONS, CITY_GPU_TILES, CITY_LABEL_ZOOM, CITY_MIN_ZOOM, CITY_OVERVIEW, cityWarmQueue, initialCityDetails, nearbyCityDetails, planCityDestination } from "@/lib/atlas-city";
 import type { CityDestination } from "@/lib/atlas-city";import type { getRiverEnvironment } from "@/lib/atlas-river-environment";
 import { projectRailcar } from "@/lib/atlas-railcar";
+import { createEntityEngine, entityRequests } from "@/lib/atlas-entities";
 import { orbitKeys } from "./WillisTowerOrbit";
 import { guidedPosition, guidedTrain, guidedTransfer } from "@/lib/atlas-guided-route";
 import { riverCtaRoutes, riverCtaStations } from "@/lib/atlas-river-cta";
@@ -88,6 +89,20 @@ function loadMesh(id: string) {
 	});
 	cache.set(id, promise);
 	return promise;
+}
+
+/** The living entities stream as gzipped buffers beside the city meshes. */
+async function loadEntities() {
+	const settled = await Promise.allSettled(entityRequests.map(async (request) => {
+		const response = await fetch(request.url);
+		if (!response.ok || !response.body || typeof DecompressionStream === "undefined") {
+			throw Error("Entity mesh unavailable");
+		}
+		const bytes = await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+		if (!bytes.byteLength || bytes.byteLength !== request.vertices * 32) throw Error("Invalid entity mesh");
+		return { id: request.id, vertices: new Float32Array(bytes) };
+	}));
+	return settled.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
 }
 
 export default function AtlasRiverfrontView(props: Props) {
@@ -435,6 +450,10 @@ export default function AtlasRiverfrontView(props: Props) {
 				nextBatch();
 			}
 
+			void loadEntities().then((models) => {
+				if (stopped || !models.length) return;
+				renderer.setEntities(createEntityEngine(models));
+			}, () => undefined);
 			overviewReady = Boolean(renderer.addOverview(overviewResult.value));
 			if (overviewReady) {
 				element.dataset.cityOverview = "ready";
@@ -545,6 +564,12 @@ export default function AtlasRiverfrontView(props: Props) {
 				element.dataset.ride = guided ? (guideProgress ?? 0).toFixed(4) : "explore";
 				updateCta(camera, element, `${place}:${view.yaw}:${view.pitch}:${view.zoom}:${cameraPan}:${guideProgress}:${cameraGuide?.progress}:${cameraGuide?.point}:${env.sun.direction}:${env.daylight}`);
 				element.dataset.frame = `${orbit.view.yaw}:${orbit.view.pitch}:${orbit.view.zoom}:${place}:${env.sun.elevation.toFixed(2)}`;
+				const cast = renderer.entityState;
+				if (cast) {
+					element.dataset.entities = String(cast.models);
+					element.dataset.entityVisible = String(cast.visible);
+					element.dataset.entityDraws = String(cast.drawCalls);
+				} else delete element.dataset.entities;
 			};
 			const schedule = () => {
 				if (frame) return;

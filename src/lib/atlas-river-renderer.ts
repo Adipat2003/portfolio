@@ -5,6 +5,7 @@ import { riverSeasonThemes } from "../content/atlas-seasons";
 import type { RiverSeasonTheme } from "../content/atlas-seasons";
 import type { OrbitView } from "@/content/willis-tower";
 import type { getRiverEnvironment } from "./atlas-river-environment";
+import type { EntityEngine } from "./atlas-entities";
 
 type RiverEnvironment = ReturnType<typeof getRiverEnvironment> & { theme?: RiverSeasonTheme };
 
@@ -374,7 +375,8 @@ float streetLamp(vec2 position, float bridge) {
 
 void main() {
 	if (uDetailAlpha < 1.0 && hash(floor(gl_FragCoord.xy)) > uDetailAlpha) discard;
-	float mat = floor(vStyle.x+.5), seed = vStyle.y;
+	float mat = floor(vStyle.x), seed = vStyle.y;
+	float fade = fract(vStyle.x);
 	if (mat == 22.0) {
 		gl_FragColor = vec4(mix(vec3(.245,.30,.34),vec3(.87,.90,.89),seed),1.0);
 		return;
@@ -499,6 +501,21 @@ void main() {
 		surface = vec3(.62,.60,.53);
 		emit = mix(uMastLow,uMastHigh,smoothstep(449.0,524.0,vPosition.y))*uNight*.9;
 	}
+	// Living entity materials carry their own dye so one draw call covers every
+	// part family in a scene.
+	if (mat == 27.0) surface = mix(vec3(.23,.26,.32),vec3(.55,.58,.63),seed);
+	if (mat == 29.0) surface = mix(vec3(.16,.19,.26),vec3(.50,.39,.31),seed);
+	if (mat == 30.0) surface = vec3(.60,.46,.39)*(.92+.16*seed);
+	if (mat == 31.0) surface = mix(vec3(.21,.16,.12),vec3(.56,.44,.34),seed);
+	if (mat == 33.0) {
+		surface = mix(vec3(.79,.81,.86),vec3(1.0),seed)*mix(.62,1.0,uDay);
+		emit = vec3(.03,.03,.04);
+	}
+	if (mat == 34.0) surface = mix(vec3(.73,.73,.70),vec3(.90,.90,.87),seed);
+	if (mat == 35.0) surface = vec3(.84,.82,.76);
+	if (mat == 36.0) surface = mix(vec3(.85,.83,.77),vec3(.97,.96,.92),seed);
+	if (mat == 37.0) surface = mix(vec3(.68,.70,.74),vec3(.92,.93,.95),seed);
+	if (mat == 38.0) surface = vec3(.57,.59,.63);
 	float snow = uSnow*smoothstep(.40,.98,normal.y)*(mat == 6.0 ? 0.0 : .82);
 	if (snow > .001) {
 		float accumulation = roof > .5 || mat == 10.0 || mat == 12.0 ? .96 : mat == 23.0 ? .30 : .56;
@@ -513,7 +530,10 @@ void main() {
 	vec3 sunTint = mix(vec3(1.0,.91,.76),vec3(1.0,.67,.40),lowSun);
 	vec3 color = surface*(ambient+sunTint*sunshine(vPosition,normal,lit)*.82)+emit;
 
-	gl_FragColor = vec4(coveredColor(mix(color,air,haze),mat),1.0);
+	vec3 shaded = coveredColor(mix(color,air,haze),mat);
+	// Only the living entities carry a fractional material code, and only they
+	// dissolve into the haze beyond their detail distance.
+	gl_FragColor = vec4(mix(air,shaded,mat < 27.0 ? 1.0 : fade),1.0);
 }
 `;
 
@@ -626,6 +646,9 @@ const color = (hex: string | undefined, fallback: Vec): Vec => hex
 	? [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255) as unknown as Vec
 	: fallback;
 
+// Every entity family draws once per frame, so the whole cast costs three calls.
+const entityFamilies = ["flyers", "walkers", "vessel"] as const;
+
 const gulls = [
 	[-478, 126, 342, 0], [-478, 116, 316, 1.1], [-473, 133, 297, 2.3],
 	[124, 84, -305, .7], [99, 91, -304, 1.8],
@@ -682,6 +705,8 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	}
 	const birds = gl.createBuffer();
 	const flock = new Float32Array(gulls.length * 12 * 8);
+	const entityBuffers = new Map<string, WebGLBuffer>();
+	let entities: EntityEngine | undefined;
 	const screen = gl.createBuffer();
 	gl.bindBuffer(gl.ARRAY_BUFFER, screen);
 	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -892,6 +917,21 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			}
 			world.value("uCityLayer", 0);
 			world.value("uDetailAlpha", 1);
+			if (entities && !isReflection) {
+				entities.update(time, { eye: camera.eye, center: camera.center, distance: camera.distance }, reducedMotion);
+				for (const family of entityFamilies) {
+					const layer = entities.buffer(family);
+					if (!layer.count) continue;
+					const buffer = entityBuffers.get(family);
+					if (!buffer) continue;
+					gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+					gl.bufferData(gl.ARRAY_BUFFER, layer.data.subarray(0, layer.count * 8), gl.DYNAMIC_DRAW);
+					world.attribute("aPosition", 3, 32, 0);
+					world.attribute("aNormal", 3, 32, 12);
+					world.attribute("aStyle", 2, 32, 24);
+					gl.drawArrays(gl.TRIANGLES, 0, layer.count);
+				}
+			}
 			if (!isReflection && theme.gulls && env.daylight > .9 && cloud < .24 && !precip && weatherVisibility > 8) {
 				writeGulls(flock, time);
 				gl.bindBuffer(gl.ARRAY_BUFFER, birds);
@@ -940,6 +980,16 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 				details.delete(id);
 			}
 		},
+		setEntities(engine: EntityEngine) {
+			entities = engine;
+			if (!entityBuffers.size) {
+				for (const family of entityFamilies) entityBuffers.set(family, gl.createBuffer());
+			}
+			return Boolean(entities);
+		},
+		get entityState() {
+			return entities ? { visible: entities.visible, models: entities.models, drawCalls: entities.drawCalls } : null;
+		},
 		addDetail(id: string, mesh: Float32Array) {
 			if (details.has(id)) return true;
 			const layer = upload(mesh);
@@ -961,6 +1011,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			gl.deleteBuffer(geometry);
 			gl.deleteBuffer(screen);
 			gl.deleteBuffer(birds);
+			for (const buffer of entityBuffers.values()) gl.deleteBuffer(buffer);
 			gl.deleteFramebuffer(fbo);
 			gl.deleteRenderbuffer(depth);
 			gl.deleteTexture(reflection);
