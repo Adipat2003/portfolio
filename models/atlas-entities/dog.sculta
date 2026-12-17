@@ -1,0 +1,45 @@
+# Dog on a short trotting loop. Authored for the Atlas living entities. Faces +Y, Z is up.
+# Parts: body, head, tail, legFL, legFR, legBL, legBR. Legs hinge at the
+# shoulder and hip, the tail at its base, the head at the neck.
+
+def oval(cx,rise,rx,ry) = [(cx+rx*cos(k*pi/4),-rise+ry*sin(k*pi/4)) for k in range(8)]
+def upoval(cx,rise,rx,ry) = [(cx+rx*cos(k*pi/4),rise+ry*sin(k*pi/4)) for k in range(8)]
+def legring(cx,cy,rx,ry) = [(cx+rx,cy+ry),(cx+rx,cy-ry),(cx-rx,cy-ry),(cx-rx,cy+ry)]
+def column(s,segs=8) = loft(s,segs=segs)
+
+body = column([
+  (0,oval(0,.400,.030,.030)),
+  (.10,oval(0,.375,.075,.070)),
+  (.28,oval(0,.360,.098,.088)),
+  (.48,oval(0,.360,.102,.090)),
+  (.66,oval(0,.385,.086,.076)),
+  (.76,oval(0,.415,.062,.058)),
+  (.84,oval(0,.450,.042,.042))
+]) | rot(-90,0,0) | move(0,-.40,0)
+
+head = column([
+  (0,oval(0,.455,.055,.055)),
+  (.09,oval(0,.500,.068,.062)),
+  (.18,oval(0,.545,.064,.056)),
+  (.25,oval(0,.500,.032,.030)),
+  (.31,oval(0,.470,.014,.014))
+]) | rot(-90,0,0) | move(0,.34,0)
+
+tail = column([
+  (0,upoval(0,.430,.032,.030)),
+  (.09,upoval(0,.480,.026,.026)),
+  (.18,upoval(0,.530,.018,.018)),
+  (.24,upoval(0,.560,.008,.008))
+ ]) | rot(90,0,0) | move(0,-.40,0)
+
+def limb(x,y,top,forward) = column([
+  (top,legring(0,.004,.030,.034)),
+  (top*.72,legring(0,forward*.30,.028,.032)),
+  (top*.44,legring(0,forward*.62,.024,.028)),
+  (top*.16,legring(0,forward*.85,.020,.024)),
+  (.03,legring(0,forward,.022,.034))
+],segs=8) | move(x,y,0)
+legFL = limb(.052,.28,.37,.030)
+legFR = limb(-.052,.28,.37,.030)
+legBL = limb(.070,-.26,.36,.030)
+legBR = limb(-.070,-.26,.36,.030)

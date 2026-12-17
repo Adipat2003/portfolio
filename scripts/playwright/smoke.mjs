@@ -394,14 +394,18 @@ try {
 		assert.ok(await page.getByRole("button", { name: "Reset view" }).count() === 1, "Map tools contains a view reset");
 		await page.getByLabel("Time", { exact: true }).selectOption("night");
 		await page.getByLabel("Weather", { exact: true }).selectOption("snow");
-		await page.getByLabel("Season", { exact: true }).selectOption("winter");
+		const winter = page.locator('.riverfront-season[data-season="winter"]');
+		await winter.click();
+		assert.equal(await winter.getAttribute("aria-pressed"), "true", "winter season is selected");
+		assert.match(page.url(), /season=winter/, "the selected season is shareable in the Atlas URL");
 		await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.weather === "snow");
 		await page.getByLabel("Time", { exact: true }).selectOption("dusk");
 		assert.equal(await page.getByLabel("Weather", { exact: true }).inputValue(), "snow");
-		assert.equal(await page.getByLabel("Season", { exact: true }).inputValue(), "winter");
 		await page.getByRole("button", { name: "Back to now" }).click();
 		assert.equal(await page.getByLabel("Time", { exact: true }).inputValue(), "live");
 		assert.equal(await page.getByLabel("Weather", { exact: true }).inputValue(), "live");
+		assert.equal(await page.locator('.riverfront-season[data-season="winter"]').getAttribute("aria-pressed"), "false", "Back to now restores the automatic season");
+		assert.ok(!new URL(page.url()).searchParams.has("season"), "reset removes the season URL override");
 		await page.getByLabel("Time", { exact: true }).selectOption("daylight");
 		await page.getByLabel("Weather", { exact: true }).selectOption("clear");
 		// A drag pans the camera, and the mode never changes on its own.

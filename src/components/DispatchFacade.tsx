@@ -6,6 +6,7 @@ import ChicagoSpots from "./chicago/ChicagoSpots";
 import RotatingEvents from "./chicago/RotatingEvents";
 import LandmarksList from "./chicago/LandmarksList";
 import HighlightPlaces from "./chicago/HighlightPlaces";
+import DiscoveryFieldGuide from "./chicago/DiscoveryFieldGuide";
 import BiteRadar from "./chicago/BiteRadar";
 import "./dispatch.css";
 
@@ -150,6 +151,8 @@ export default function DispatchFacade() {
       <RotatingEvents />
 
       <LandmarksList id="f1-landmarks" />
+
+      <DiscoveryFieldGuide id="f1-discoveries" />
 
       <HighlightPlaces />
 

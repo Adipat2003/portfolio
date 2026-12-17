@@ -1,0 +1,32 @@
+# Sailboat on a slow figure eight near the marina. Authored for the Atlas living
+# entities. Faces +Y, Z is up, and Z zero is the waterline.
+# Parts: hull, mast, sail, flag. The sail belly and the flag animate independently.
+
+def deck(deckHalf,deckRise,keelHalf,keelRise) = [(-deckHalf,-deckRise),(deckHalf,-deckRise),(keelHalf,-keelRise),(-keelHalf,-keelRise)]
+def sailring(back,thick) = [(-thick,-back),(-thick,0),(thick,0),(thick,-back)]
+
+hull = loft([
+  (0,deck(.75,1.20,.35,-.55)),
+  (2.0,deck(1.05,1.15,.50,-.65)),
+  (4.5,deck(1.30,1.10,.62,-.70)),
+  (7.0,deck(1.10,1.10,.50,-.65)),
+  (8.6,deck(.55,1.30,.22,-.45)),
+  (9.2,deck(.18,1.55,.07,0.00))
+],segs=16) | rot(-90,0,0) | move(0,-4.6,0)
+
+mast = cyl(.10,7.20,segs=8) | move(0,.02,4.70)
+
+sail = loft([
+  (1.15,sailring(.30,.03)),
+  (2.20,sailring(1.80,.03)),
+  (3.80,sailring(3.20,.03)),
+  (5.40,sailring(3.80,.03)),
+  (7.00,sailring(3.20,.03)),
+  (8.15,sailring(1.90,.03)),
+  (8.35,sailring(.05,.02))
+],segs=8)
+
+flag = loft([
+  (8.40,sailring(.60,.02)),
+  (8.95,sailring(.06,.015))
+],segs=8)

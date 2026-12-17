@@ -11,6 +11,9 @@ import { CITY_CAPTURE_ZOOM, CITY_CPU_TILES, CITY_DESCENT_ZOOM, CITY_DESTINATIONS
 import type { CityDestination } from "@/lib/atlas-city";
 import type { getRiverEnvironment } from "@/lib/atlas-river-environment";
 import { projectRailcar } from "@/lib/atlas-railcar";
+import { createEntityEngine, entityRequests } from "@/lib/atlas-entities";
+import { atlasDiscoveries, type AtlasDiscovery } from "@/content/atlas-discoveries";
+import { riverPointFromCoordinate } from "@/lib/atlas-geo";
 import { orbitKeys } from "./WillisTowerOrbit";
 import { guidedPositionOn, guidedTrainOn, type ChapterRoute } from "@/lib/atlas-guided-route";
 import { riverCtaRoutes, riverCtaStations } from "@/lib/atlas-river-cta";
@@ -56,6 +59,9 @@ type Props = {
 	/** The settled stop or selection the marks stay related to. */
 	highlightFocus?: LocalMetres | null;
 	selectHighlight?: (highlight: AtlasHighlight, trigger: SVGGElement) => void;
+	discoveries?: readonly AtlasDiscovery[];
+	activeDiscovery?: AtlasDiscovery | null;
+	onSelectDiscovery?: (discovery: AtlasDiscovery | null, trigger: SVGGElement) => void;
 	pan: RiverPan;
 	setPan: (pan: RiverPan) => void;
 	movePan?: PanView;
@@ -80,6 +86,14 @@ const REVEAL_VIEW = { yaw: 123, pitch: -4, zoom: .5 };
 
 const meshPromises = new Map<string, Promise<Float32Array>>();
 const tilePromises = new Map<string, Promise<Float32Array>>();
+const discoveryHighlightPairs: Readonly<Record<string, string>> = {
+	"spring-desusable-bridge": "seasonal-spring-desusable-bridge",
+	"spring-jackson-park-blossoms": "seasonal-spring-jackson-park-blossoms",
+	"spring-the-606": "seasonal-spring-the-606",
+	"shared-willis-tower": "building-willis-tower",
+	"shared-marina-city": "building-marina-city-east",
+	"shared-wrigley-building": "building-wrigley-building-north-tower",
+};
 
 function loadMesh(id: string) {
 	const permanent = id === "riverfront" || id === CITY_OVERVIEW.id;
@@ -107,6 +121,17 @@ function loadMesh(id: string) {
 	cache.set(id, promise);
 	if (!permanent && cache.size > CITY_CPU_TILES) cache.delete(cache.keys().next().value!);
 	return promise;
+}
+
+async function loadEntities() {
+	const settled = await Promise.allSettled(entityRequests.map(async (request) => {
+		const response = await fetch(request.url);
+		if (!response.ok || !response.body || typeof DecompressionStream === "undefined") throw Error("Entity mesh unavailable");
+		const bytes = await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+		if (bytes.byteLength !== request.vertices * 32) throw Error("Invalid entity mesh");
+		return { id: request.id, vertices: new Float32Array(bytes) };
+	}));
+	return settled.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
 }
 
 type GroundPoint = [number, number, number];
@@ -140,8 +165,13 @@ function chapterPath(camera: ReturnType<typeof riverCamera>, points: GroundPoint
 export default function AtlasRiverfrontView(props: Props) {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const highlightLayer = useRef<SVGSVGElement>(null);
+	const discoveryLayer = useRef<SVGSVGElement>(null);
 	const highlightFrame = useRef("");
 	const highlightShapes = useRef<HighlightShapeRefs>(new Map());
+	const discoveryPoints = useMemo(() => (props.discoveries ?? atlasDiscoveries).map((discovery) => ({
+		discovery,
+		point: riverPointFromCoordinate(discovery.coordinate),
+	})).filter(({ discovery }) => !discoveryHighlightPairs[discovery.id]), [props.discoveries]);
 	const guideJump = useRef<string | null>(null);
 	const cityPins = useRef<(HTMLButtonElement | null)[]>([]);
 	const visibleCityPins = useRef<CityPin[]>([]);
@@ -208,6 +238,33 @@ export default function AtlasRiverfrontView(props: Props) {
 			pin.style.top = `${top * 100}%`;
 			pin.style.setProperty("--city-label-opacity", String(opacity));
 			pin.hidden = false;
+		}
+	}
+
+	function updateDiscoveries(camera: ReturnType<typeof riverCamera>, element: HTMLCanvasElement) {
+		const layer = discoveryLayer.current;
+		if (!layer) return;
+		const width = element.clientWidth, height = element.clientHeight;
+		layer.setAttribute("viewBox", `0 0 ${width} ${height}`);
+		const placed: Array<readonly [number, number]> = [];
+		for (const { discovery, point } of discoveryPoints) {
+			const marker = layer.querySelector<SVGGElement>(`[data-discovery="${discovery.id}"]`);
+			if (!marker) continue;
+			const [u, v] = camera.project([point[0], 2, point[1]]);
+			const x = u * width, y = v * height;
+			const active = current.current.activeDiscovery?.id === discovery.id;
+			const onScreen = x >= 24 && x <= width - 24 && y >= 24 && y <= height - 24;
+			const inFront = camera.depthOf([point[0], 2, point[1]]) > 4;
+			const crowded = placed.some(([left, top]) => Math.hypot(left - x, top - y) < 38);
+			const visible = active || (current.current.mode === "explore" && view.zoom >= discovery.minimumZoom && onScreen && inFront && !crowded);
+			marker.style.display = visible ? "" : "none";
+			marker.setAttribute("tabindex", visible ? "0" : "-1");
+			marker.setAttribute("aria-hidden", String(!visible));
+			marker.setAttribute("aria-pressed", String(active));
+			if (visible) {
+				marker.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+				if (!active) placed.push([x, y]);
+			}
 		}
 	}
 
@@ -367,6 +424,12 @@ export default function AtlasRiverfrontView(props: Props) {
 			addMarinaCity(landmarks);
 			const renderer = mountRiverRenderer(element, mesh, new Float32Array(landmarks));
 			if (!renderer) return unavailable();
+			void loadEntities().then((models) => {
+				if (!stopped && models.length) {
+					renderer.setEntities(createEntityEngine(models));
+					schedule();
+				}
+			}).catch(() => {});
 
 			const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 			let frame = 0;
@@ -441,6 +504,11 @@ export default function AtlasRiverfrontView(props: Props) {
 				ambientFrame = animating ? time : undefined;
 				const camera = renderer.draw(view, target,
 					env, scheduledColors, reduced.matches ? 0 : ambientTime, snow, cameraPan, cameraGuide, reduced.matches);
+				updateDiscoveries(camera, element);
+				const entityState = renderer.entityState;
+				element.dataset.entities = String(entityState?.models ?? 0);
+				element.dataset.entityVisible = String(entityState?.visible ?? 0);
+				element.dataset.entityDraws = String(entityState?.drawCalls ?? 0);
 				displayed.current = { view, pan: cameraPan, guide: cameraGuide, place, center: camera.center };
 				element.dataset.cityFlight = selecting?.city && flight.current ? "descending" : "idle";
 				const destination = flight.current?.city && flight.current.from.view.zoom <= CITY_LABEL_ZOOM && !reduced.matches
@@ -793,6 +861,23 @@ export default function AtlasRiverfrontView(props: Props) {
 					related={props.relatedHighlight ?? null} onSelect={(highlight, trigger) => props.selectHighlight?.(highlight, trigger)}
 					layerRef={highlightLayer} refs={highlightShapes.current} />
 			) : null}
+			<svg className="riverfront-discoveries" ref={discoveryLayer} role="group" aria-label="Seasonal Chicago discoveries">
+				{discoveryPoints.map(({ discovery }) => (
+					<g key={discovery.id} data-discovery={discovery.id} className="riverfront-discovery" role="button" tabIndex={-1}
+						aria-label={discovery.accessibleLabel} aria-hidden="true" aria-pressed={props.activeDiscovery?.id === discovery.id}
+						onClick={(event) => props.onSelectDiscovery?.(props.activeDiscovery?.id === discovery.id ? null : discovery, event.currentTarget)}
+						onKeyDown={(event) => {
+							if (event.key !== "Enter" && event.key !== " ") return;
+							event.preventDefault();
+							props.onSelectDiscovery?.(props.activeDiscovery?.id === discovery.id ? null : discovery, event.currentTarget);
+						}}>
+						<circle r="22" fill="transparent" />
+						<path className="riverfront-discovery-star" d="M0 -8.4 2.5 -2.7 8.5 -1.8 4 2.7 5 8.9 0 5.6 -5 8.9 -4 2.7 -8.5 -1.8 -2.5 -2.7Z" />
+						<circle className="riverfront-discovery-dot" r="2.4" />
+						<text y="-13">{discovery.title}</text>
+					</g>
+				))}
+			</svg>
 			{(guided || props.showCta) ? (
 				<svg className="riverfront-cta" ref={ctaLayer} role="group" aria-label={guided ? "Walkthrough route" : "CTA network routes"}>
 					{guided && chapter ? (

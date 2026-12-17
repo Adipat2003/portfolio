@@ -1,0 +1,31 @@
+# Blimp on a slow wide circle over downtown. Authored for the Atlas living entities.
+# Faces +Y, Z is up, and the origin is the center of the envelope.
+# Parts: envelope, gondola, propeller. The propeller spins about the tail axis.
+
+def oval(cx,rise,rx,ry) = [(cx+rx*cos(k*pi/4),-rise+ry*sin(k*pi/4)) for k in range(8)]
+def column(s,segs=16) = loft(s,segs=segs)
+
+envelope = column([
+  (-6.20,oval(0,0,.62,.62)),
+  (-4.60,oval(0,0,1.00,1.00)),
+  (-2.80,oval(0,0,1.34,1.34)),
+  (-0.60,oval(0,0,1.58,1.58)),
+  (1.40,oval(0,0,1.66,1.66)),
+  (3.40,oval(0,0,1.54,1.54)),
+  (4.90,oval(0,0,1.22,1.22)),
+  (6.20,oval(0,0,.45,.45))
+]) | rot(-90,0,0)
+
+gondola = column([
+  (0,oval(0,-2.10,.30,.26)),
+  (1.0,oval(0,-2.10,.62,.50)),
+  (2.6,oval(0,-2.10,.70,.55)),
+  (4.2,oval(0,-2.10,.58,.46)),
+  (4.8,oval(0,-2.10,.25,.22))
+]) | rot(-90,0,0) | move(0,-2.4,0)
+
+propeller = cyl(.13,.55,segs=8) | rot(90,0,0) | move(0,-6.85,0)
+propeller = propeller | add(box(.06,.55,1.75) | move(0,-6.85,0),at=(0,0,0))
+propeller = propeller | add(box(.06,.55,1.75) | rot(0,90,0) | move(0,-6.85,0),at=(0,0,0))
+propeller = propeller | add(box(.06,.55,1.75) | rot(0,180,0) | move(0,-6.85,0),at=(0,0,0))
+propeller = propeller | add(box(.06,.55,1.75) | rot(0,270,0) | move(0,-6.85,0),at=(0,0,0))

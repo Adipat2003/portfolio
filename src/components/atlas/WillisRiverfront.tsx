@@ -18,6 +18,11 @@ import { WALKTHROUGH_CHOOSER } from "@/content/atlas-walkthrough";
 import { WILLIS_ORBIT_DEFAULT, WILLIS_TOWER } from "@/content/willis-tower";
 import WillisTowerOrbit, { TowerOrbitControls } from "./WillisTowerOrbit";
 import HighlightList from "./HighlightList";
+import AtlasSeasonControls from "./AtlasSeasonControls";
+import AtlasDiscoveryPanel from "./AtlasDiscoveryPanel";
+import AtlasDiscoveryGuide from "./AtlasDiscoveryGuide";
+import { atlasDiscoveries, discoveriesForSeason, type AtlasDiscovery } from "@/content/atlas-discoveries";
+import { rememberSeasonOverride, seasonFromLocation, storedSeasonOverride, writeSeasonOverride } from "@/lib/atlas-season-state";
 import { BridgeJointIcon, ChevronDownIcon, CloseIcon, CompassIcon, LayersIcon } from "./AtlasIcons";
 
 import { allHighlights, type AtlasHighlight, type HighlightCategory, type LocalMetres } from "@/content/atlas-highlights";
@@ -176,6 +181,10 @@ export default function WillisRiverfront({
 	const [selection, setSelection] = useState<{ kind: "station"; id: string } | { kind: "landmark" } | { kind: "highlight"; id: string } | null>(null);
 	const detailTrigger = useRef<SVGElement | HTMLElement | null>(null);
 	const [highlightCategories, setHighlightCategories] = useState<HighlightCategory[]>(["restaurant", "seasonal", "public-space", "architecture"]);
+	const [season, setSeason] = useState<RiverSeason>(() => typeof window === "undefined" ? "auto" : seasonFromLocation(window.location.search, window.location.hash) ?? storedSeasonOverride() ?? "auto");
+	const [activeDiscovery, setActiveDiscovery] = useState<AtlasDiscovery | null>(null);
+	const [guideOpen, setGuideOpen] = useState(false);
+	const guideTrigger = useRef<HTMLButtonElement>(null);
 	const exploreStation = selection?.kind === "station" ? selection.id : null;
 	const guided = mode === "guide";
 	const choosing = mode === "choose";
@@ -193,11 +202,23 @@ export default function WillisRiverfront({
 	const selectedHighlightRecord = selectedHighlight ? allHighlights.find((entry) => entry.id === selectedHighlight) ?? null : null;
 	const [time, setTime] = useState<RiverTime>("daylight");
 	const [weather, setWeather] = useState<RiverWeatherMode>("clear");
-	const [season, setSeason] = useState<RiverSeason>("auto");
 	const [showCta, setShowCta] = useState<boolean | null>(null);
 	const hasOpened = useRef(false);
 	const [now, setNow] = useState(() => new Date());
 	const [observation, setObservation] = useState<RiverObservation | null>(null);
+	const resolvedSeason = useMemo(() => season === "auto" ? riverPreview(now, observation, time, weather, "auto").season : season, [season, now, observation, time, weather]);
+	const visibleDiscoveries = useMemo(() => discoveriesForSeason(resolvedSeason), [resolvedSeason]);
+
+	useEffect(() => {
+		rememberSeasonOverride(season);
+		writeSeasonOverride(season);
+	}, [season]);
+
+	useEffect(() => {
+		if (activeDiscovery && activeDiscovery.season !== "shared" && activeDiscovery.season !== resolvedSeason) {
+			setActiveDiscovery(null);
+		}
+	}, [activeDiscovery, resolvedSeason]);
 
 	const updatePan = setPanProp ?? ((next: RiverPan) => { setInternalPan(next); position.current = next; });
 	function setPan(next: RiverPan) {
@@ -281,6 +302,20 @@ export default function WillisRiverfront({
 	}, [guided, selection]);
 	// A highlight flies the camera to its anchor; a landmark keeps its own scene.
 	function selectHighlight(highlight: AtlasHighlight, trigger: SVGElement | HTMLElement) {
+		const sharedDiscoveryId = ({
+			"seasonal-spring-desusable-bridge": "spring-desusable-bridge",
+			"seasonal-spring-jackson-park-blossoms": "spring-jackson-park-blossoms",
+			"seasonal-spring-the-606": "spring-the-606",
+		} as Record<string, string>)[highlight.id];
+		if (sharedDiscoveryId) {
+			const discovery = atlasDiscoveries.find((entry) => entry.id === sharedDiscoveryId);
+			if (discovery) {
+				detailTrigger.current = trigger;
+				setSelection(null);
+				setActiveDiscovery(discovery);
+				return;
+			}
+		}
 		if (highlight.category === "architecture") {
 			const key = landmarkKeyByBuilding.get(highlight.name);
 			if (key) { selectLandmark(key as unknown as typeof place, trigger as HTMLElement); return; }
@@ -362,15 +397,6 @@ export default function WillisRiverfront({
 					<option value="storm">Storm</option>
 				</select>
 			</label>
-			<label>Season
-				<select aria-label="Season" value={season} onChange={(event) => setSeason(event.currentTarget.value as RiverSeason)}>
-					<option value="auto">Current season</option>
-					<option value="spring">Spring</option>
-					<option value="summer">Summer</option>
-					<option value="autumn">Autumn</option>
-					<option value="winter">Winter</option>
-				</select>
-			</label>
 		</div>
 	) : null;
 	// One Map tools disclosure in the bottom panel holds every free-roam control.
@@ -390,8 +416,10 @@ export default function WillisRiverfront({
 					</button>
 				</div>
 				{settings}
+				<AtlasSeasonControls value={season} onChange={setSeason} />
+				<button ref={guideTrigger} type="button" className="riverfront-details-toggle" aria-expanded={guideOpen} onClick={() => setGuideOpen(true)}>Field guide</button>
 				<HighlightList highlights={highlightList} selected={selectedHighlight}
-					categories={highlightCategories} onCategoriesChange={setHighlightCategories}
+					categories={highlightCategories.filter((category) => category !== "seasonal")} onCategoriesChange={(categories) => setHighlightCategories([...categories.filter((category) => category !== "seasonal"), "seasonal"])}
 					onSelect={selectHighlight} />
 				<div className="riverfront-settings">
 					<label>Landmark
@@ -496,6 +524,12 @@ export default function WillisRiverfront({
 						selectOtherStop={exploring ? selectStation : undefined} selectLandmark={exploring ? selectLandmark : undefined}
 						highlights={highlightList} selectedHighlight={selectedHighlight} relatedHighlight={relatedHighlight}
 						highlightFocus={guided ? guideStop?.marker ?? null : null}
+						discoveries={visibleDiscoveries} activeDiscovery={activeDiscovery}
+						onSelectDiscovery={(discovery, trigger) => {
+							setSelection(null);
+							setActiveDiscovery(discovery);
+							if (discovery) detailTrigger.current = trigger;
+						}}
 						selectHighlight={exploring ? selectHighlight : undefined}
 						exploreOnDrag={exploring ? movePan : undefined}
 						snow={snow} />
@@ -506,7 +540,17 @@ export default function WillisRiverfront({
 				<AtlasChooser onRide={onChooseRide ?? enterGuide ?? (() => {})} onExplore={onChooseExplore ?? (() => {})} copy={WALKTHROUGH_CHOOSER} />
 			) : null}
 
-			<div className="willis-details" onKeyDown={(event) => {
+			<AtlasDiscoveryPanel discovery={activeDiscovery} onClose={() => {
+				setActiveDiscovery(null);
+				requestAnimationFrame(() => detailTrigger.current?.focus({ preventScroll: true }));
+			}} />
+			<AtlasDiscoveryGuide season={resolvedSeason} open={guideOpen} triggerRef={guideTrigger} onClose={() => setGuideOpen(false)} onSelect={(discovery) => {
+				setSelection(null);
+				detailTrigger.current = guideTrigger.current;
+				setActiveDiscovery(discovery);
+				setGuideOpen(false);
+			}} />
+			<div className="willis-details" hidden={Boolean(activeDiscovery || guideOpen)} onKeyDown={(event) => {
 				if (event.key === "Escape" && !event.defaultPrevented && selection) closeDetail();
 			}}>
 				{guided ? (

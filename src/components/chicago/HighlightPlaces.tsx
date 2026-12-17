@@ -8,10 +8,11 @@ import { allHighlights, type HighlightCategory } from "@/content/atlas-highlight
 
 const CATEGORIES: readonly { id: HighlightCategory; label: string; blurb: string }[] = [
   { id: "restaurant", label: "Restaurants", blurb: "Public list records, quoted as lists and never as recommendations." },
-  { id: "seasonal", label: "Seasonal Chicago", blurb: "Sourced seasonal records, with the cadence kept honest." },
   { id: "public-space", label: "Public spaces", blurb: "Recorded public space boundaries." },
   { id: "architecture", label: "Architecture", blurb: "City footprint outlines of the Atlas skyline." },
 ];
+
+const highlights = allHighlights.filter((highlight) => highlight.category !== "seasonal");
 
 export default function HighlightPlaces() {
   return (
@@ -22,11 +23,11 @@ export default function HighlightPlaces() {
             <span className="kicker">Chicago, marked</span>
             <h2 id="highlight-places-title">Places on the Atlas</h2>
           </div>
-          <span className="concept-title">{allHighlights.length} records</span>
+            <span className="concept-title">{highlights.length} records</span>
         </div>
         <p>The same records the Atlas marks on the city, in full. Addresses come from each operator's own page; marks in the world view are anchored at the US Census Geocoder's approximate street-address location, which is not an entrance.</p>
         {CATEGORIES.map((category) => {
-          const records = allHighlights.filter((highlight) => highlight.category === category.id);
+          const records = highlights.filter((highlight) => highlight.category === category.id);
           if (!records.length) return null;
           return (
             <div key={category.id} className="highlight-places-group">
