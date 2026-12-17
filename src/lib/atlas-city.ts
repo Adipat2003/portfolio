@@ -33,8 +33,10 @@ export type CityDestination = typeof CITY_DESTINATIONS[number];
 export const CITY_GPU_TILES = 4;
 export const CITY_CPU_TILES = 10;
 export const CITY_DETAIL_DISTANCE = 5200;
-export const CITY_EDGE_MARGIN = 1800;
+export const CITY_EDGE_MARGIN = 2600;
+const downtown = [-1380, 1460, -1470, 1580];
 const cityTiles = new Map([...neighborhoods, ...meshes.tiles].map(({ id, bounds }) => [id, bounds]));
+const pilotIds = new Set(neighborhoods.map(({ id }) => id));
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
 
 export function clampCityPoint(east: number, south: number): [number, number] {
@@ -52,7 +54,7 @@ function distanceToBounds(x: number, z: number, [west, east, north, south]: numb
 	return Math.hypot(x - clamp(x, west, east), z - clamp(z, north, south));
 }
 
-const preloadDistance = (distance: number) => clamp(distance * 1.1, 810, 2100);
+const preloadDistance = (distance: number) => clamp(distance * 1.1, 1200, 2600);
 
 export function cityDetailOpacity(id: string, x: number, z: number, distance: number) {
 	const bounds = cityTiles.get(id);
@@ -69,4 +71,36 @@ export function nearbyCityDetails(x: number, z: number, distance: number) {
 		const gap = distanceToBounds(x, z, bounds);
 		return gap > preload ? [] : [{ id, gap }];
 	}).sort((a, b) => a.gap - b.gap).slice(0, CITY_GPU_TILES).map(({ id }) => id);
+}
+
+/** The adjacent detail meshes that close the opening downtown seams. */
+export function initialCityDetails(x: number, z: number, distance: number) {
+	const preload = preloadDistance(distance);
+	const inDowntown = distanceToBounds(x, z, downtown) === 0;
+	const candidates = [...cityTiles].flatMap(([id, bounds]) => {
+		if (inDowntown && !pilotIds.has(id)) return [];
+		const gap = distanceToBounds(x, z, bounds);
+		return gap > preload ? [] : [{ id, gap, pilot: pilotIds.has(id) }];
+	});
+	// The two downtown-adjacent pilots close the seams, so they win over a
+	// nearer general tile that would leave a visible edge inside the first view.
+	return [...new Set([
+		...candidates.filter(({ pilot }) => pilot),
+		...candidates.filter(({ pilot }) => !pilot),
+	].map(({ id }) => id))].slice(0, CITY_GPU_TILES + 2);
+}
+
+/** The CPU warm-up queue. Save-Data mode skips bulk decoding. */
+export function cityWarmQueue(resident: readonly string[] = [], saveData = false) {
+	if (saveData) return [];
+	const loaded = new Set(resident);
+	return [...cityTiles.keys()].filter((id) => !loaded.has(id)).sort();
+}
+
+/** The details a destination needs before the camera leaves the overview. */
+export function planCityDestination(point: readonly [number, number], zoom: number) {
+	// Destination jumps use the street-scale zoom, so the p80 viewport distance
+	// from riverCamera is enough for the plan and keeps this module renderer-free.
+	if (zoom <= CITY_MIN_ZOOM * 2.1) return [];
+	return nearbyCityDetails(point[0], point[1], zoom < .8 ? 230 / zoom : 740 / zoom);
 }

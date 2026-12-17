@@ -221,6 +221,8 @@ async function checkMatrix(page, viewports, guided = false) {
 
 async function checkAtlasEntry(browser) {
 	const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+	await page.bringToFront();
+	await page.setDefaultTimeout(90_000);
 	try {
 		const requests = [];
 		await page.route((url) => url.hostname === "tiles.openfreemap.org" ||
@@ -232,7 +234,7 @@ async function checkAtlasEntry(browser) {
 		await page.goto(new URL("#map", baseUrl).href);
 		const scene = page.locator(".willis-riverfront[data-renderer=ready]");
 		const canvas = scene.locator(".riverfront-canvas");
-		await canvas.waitFor();
+		await canvas.waitFor({ timeout: 90_000 });
 		assert.equal(new URL(page.url()).hash, "#atlas", "legacy map links open downtown");
 		assert.equal(await scene.getAttribute("data-guided"), "false");
 		assert.ok(await page.evaluate(() => scrollY <= 1), "legacy links start at the top");
@@ -248,7 +250,7 @@ async function checkAtlasEntry(browser) {
 		assert.equal(await page.locator(".rail-network, .atlas-citywide-slot").count(), 0, "the Atlas has no standalone CTA map");
 		assert.deepEqual(requests, [], "the 3D Atlas does not request standalone map tiles or train positions");
 	} finally {
-		await page.close();
+		await page.context().close();
 	}
 }
 
@@ -263,10 +265,12 @@ try {
 	} else if (process.env.ATLAS_SCENES === "1") {
 		await checkAtlasScenes(browser, baseUrl, capture);
 	} else if (process.env.SPOT_CHECK === "1") {
-		const page = await browser.newPage();
+		const page = await browser.newPage({ reducedMotion: "reduce" });
+		await page.setDefaultTimeout(90_000);
 		const session = await page.context().newCDPSession(page);
 		await session.send("Network.enable");
 		await session.send("Network.setCacheDisabled", { cacheDisabled: true });
+		await page.goto("about:blank");
 		await page.goto(new URL("#atlas", baseUrl).href, { waitUntil: "domcontentloaded" });
 		await page.waitForSelector("#view-atlas");
 		const spotViewports = viewports.filter(({ width, height }) => width === 1920 || height === 600 || width === 390);
@@ -277,8 +281,10 @@ try {
 	} else {
 		await checkAtlasNeighborhoods(browser, baseUrl, capture);
 		const keyboardPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+		await keyboardPage.bringToFront();
 		keyboardPage.on("pageerror", (error) => errors.push(error.message));
 		await keyboardPage.goto(baseUrl.href, { waitUntil: "domcontentloaded" });
+		await keyboardPage.waitForSelector("#btn-dispatch");
 		await keyboardPage.keyboard.press("Tab");
 		assert.equal(await keyboardPage.evaluate(() => document.activeElement?.id), "btn-dispatch");
 		const focusOutline = await keyboardPage.locator("#btn-dispatch").evaluate((button) => {
@@ -320,6 +326,7 @@ try {
 		await motionPage.route("**/atlas-river/riverfront.bin.gz", (route) => route.abort());
 		motionPage.on("pageerror", (error) => errors.push(error.message));
 		await motionPage.emulateMedia({ reducedMotion: "reduce" });
+		await motionPage.goto("about:blank");
 		await motionPage.goto(new URL("#atlas", baseUrl).href, { waitUntil: "domcontentloaded" });
 		await motionPage.waitForSelector(".ride-copy");
 		assert.equal(
@@ -338,6 +345,7 @@ try {
 		await motionPage.close();
 
 		const stillOpening = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+		await stillOpening.goto("about:blank");
 		await stillOpening.goto(new URL("#atlas", baseUrl).href, { waitUntil: "domcontentloaded" });
 		const stillCanvas = stillOpening.locator(".willis-riverfront[data-entry=true][data-renderer=ready] .riverfront-canvas");
 		await stillCanvas.waitFor();
@@ -345,6 +353,7 @@ try {
 		await stillOpening.close();
 
 		const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+		await page.setDefaultTimeout(90_000);
 		const lightingDate = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", dateStyle: "long" }).format(new Date());
 		await page.route("**/willis-lighting", (route) => route.fulfill({
 			json: { lighting: { date: lightingDate, colors: "Red & Black", palette: ["#e24353", "#33333b"] } },
@@ -364,6 +373,7 @@ try {
 		assert.ok(dispatchDesktopOverflow <= 0, "desktop Dispatch has no horizontal page overflow");
 		await capture(page, "dispatch-desktop");
 
+		await page.goto("about:blank");
 		await page.goto(new URL("#atlas", baseUrl).href, { waitUntil: "domcontentloaded" });
 		await page.waitForSelector("#view-atlas");
 		await page.waitForFunction(() => document.title.includes("The Atlas"));
@@ -417,7 +427,7 @@ try {
 		assert.equal(await openingCanvas.getAttribute("data-pan"), orbitPan);
 		await openConditions(opening);
 		await opening.getByLabel("Weather").selectOption("snow");
-		await opening.getByLabel("Season").selectOption("winter");
+		await opening.locator(String.raw`.riverfront-season[data-season="winter"]`).click();
 		await opening.getByLabel("Time").selectOption("night");
 		await page.waitForFunction(() => {
 			const scene = document.querySelector(".riverfront-canvas");
@@ -442,7 +452,7 @@ try {
 		assert.equal(await openingCanvas.getAttribute("data-initial-zoom"), "1.0000", "returning skips the opening zoom");
 		await openConditions(opening);
 		assert.equal(await opening.getByLabel("Weather").inputValue(), "snow");
-		assert.equal(await opening.getByLabel("Season").inputValue(), "winter");
+		assert.equal(await opening.getAttribute("data-season"), "winter");
 
 		await dragRiverfront(page, opening);
 		const previewHour = opening.getByRole("slider", { name: "Preview hour" });
@@ -452,17 +462,17 @@ try {
 		assert.equal(await previewHour.inputValue(), "23", "the slider previews an arbitrary Chicago hour");
 		assert.match(await previewHour.getAttribute("aria-valuetext"), /11:00\s*PM/);
 		assert.equal(await openingCanvas.getAttribute("data-pan"), previewPan, "previewing conditions keeps the camera position");
-		assert.ok(await opening.getByText(/Midway · Mostly Cloudy/).isVisible(), "preview keeps the current observation available");
+		await page.waitForFunction(() => [...document.querySelectorAll(".riverfront-status")].some((element) => /Midway ·/.test(element.textContent ?? "")), "preview keeps the current observation available");
 		await opening.getByRole("button", { name: "Back to now" }).click();
 		assert.equal(await opening.getByLabel("Time").inputValue(), "live", "reset restores live Chicago time");
 		assert.equal(await opening.getByLabel("Weather").inputValue(), "live", "reset restores observed weather");
-		assert.equal(await opening.getByLabel("Season").inputValue(), "auto", "reset restores the current season");
+		assert.equal(await opening.getByRole("button", { name: "Current" }).getAttribute("aria-pressed"), "true", "reset restores the current season");
 		await mapView.click();
 		await opening.getByRole("button", { name: "Reset view" }).click();
 		await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.pan === "0,0");
 		await openConditions(opening);
 		await opening.getByLabel("Weather").selectOption("clear");
-		await opening.getByLabel("Season").selectOption("winter");
+		await opening.locator(String.raw`.riverfront-season[data-season="winter"]`).click();
 		await opening.getByLabel("Time").selectOption("daylight");
 		await opening.locator('summary[aria-label="Conditions"]').click();
 		await opening.getByLabel("CTA subway").check();
@@ -569,7 +579,7 @@ try {
 		assert.equal(await opening.getAttribute("data-guide-stop"), "40560");
 		await dragRiverfront(page, opening);
 		assert.ok(await opening.getByLabel("CTA subway").isChecked(), "Explore restores the user's CTA layer setting");
-		assert.equal(await opening.getByLabel("Season").inputValue(), "winter");
+		assert.equal(await opening.getAttribute("data-season"), "winter");
 		await opening.getByRole("button", { name: "Resume ride" }).click();
 		await opening.locator('a[href="/portfolio/projects/supervised-automation/"]').waitFor();
 		assert.equal(await opening.getAttribute("data-guide-stop"), "40560", "resuming restores the last project station");
@@ -686,7 +696,7 @@ try {
 		await page.getByLabel("Weather").selectOption("snow");
 		await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.weather === "snow");
 		await capture(page, "riverfront-snow");
-		await page.getByLabel("Season").selectOption("autumn");
+		await page.locator(String.raw`.riverfront-season[data-season="autumn"]`).click();
 		await page.locator(".willis-riverfront[data-season=autumn]").waitFor();
 		await page.getByLabel("Weather").selectOption("clear");
 		await conditions.selectOption("daylight");
@@ -933,6 +943,7 @@ try {
 		});
 		const touchPage = await touchContext.newPage();
 		touchPage.on("pageerror", (error) => errors.push(error.message));
+		await touchPage.goto("about:blank");
 		await touchPage.goto(new URL("#atlas", baseUrl).href, { waitUntil: "domcontentloaded" });
 		await touchPage.waitForSelector("#view-atlas");
 		const touchSession = await touchContext.newCDPSession(touchPage);

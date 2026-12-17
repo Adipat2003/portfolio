@@ -1,0 +1,27 @@
+# Gull in flight. Authored for the Atlas living entities. Faces +Y, Z is up.
+# Parts: body, wingL, wingR. Long wings for a slow flap over the lake and river.
+
+def oval(cx,rise,rx,ry) = [(cx+rx*cos(k*pi/4),-rise+ry*sin(k*pi/4)) for k in range(8)]
+def wingring(front,back,thick) = [(front,thick),(front,-thick),(-back,-thick),(-back,thick)]
+def column(s,segs=12) = loft(s,segs=segs)
+
+body = column([
+  (0,oval(0,.020,.006,.006)),
+  (.050,oval(0,.016,.052,.014)),
+  (.100,oval(0,.014,.100,.014)),
+  (.165,oval(0,.004,.052,.040)),
+  (.250,oval(0,.000,.062,.048)),
+  (.335,oval(0,.006,.038,.036)),
+  (.390,oval(0,.014,.022,.024)),
+  (.440,oval(0,.026,.032,.030)),
+  (.490,oval(0,.020,.020,.016)),
+  (.540,oval(0,.016,.005,.004))
+]) | rot(-90,0,0) | move(0,-.20,0)
+
+wingL = column([
+  (0,wingring(.030,.100,.010)),
+  (.200,wingring(.075,.200,.012)),
+  (.450,wingring(.055,.170,.008)),
+  (.620,wingring(.020,.075,.004))
+]) | rot(0,90,0) | rot(90,0,0) | move(.030,.045,.045)
+wingR = wingL | scale(-1,1,1)

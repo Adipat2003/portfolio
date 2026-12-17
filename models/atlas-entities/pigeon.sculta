@@ -1,0 +1,26 @@
+# Pigeon in flight. Authored for the Atlas living entities. Faces +Y, Z is up.
+# Parts: body, wingL, wingR, tail. Wings hinge at the shoulder, tail at its base.
+
+def oval(cx,rise,rx,ry) = [(cx+rx*cos(k*pi/4),-rise+ry*sin(k*pi/4)) for k in range(8)]
+def wingring(front,back,thick) = [(front,thick),(front,-thick),(-back,-thick),(-back,thick)]
+def column(s,segs=12) = loft(s,segs=segs)
+
+body = column([
+  (0,oval(0,.016,.009,.009)),
+  (.055,oval(0,.008,.045,.039)),
+  (.145,oval(0,-.008,.064,.050)),
+  (.225,oval(0,.002,.040,.036)),
+  (.275,oval(0,.006,.020,.021)),
+  (.335,oval(0,.024,.038,.034)),
+  (.395,oval(0,.020,.022,.018)),
+  (.430,oval(0,.016,.006,.005))
+]) | rot(-90,0,0) | move(0,-.205,0)
+
+wingL = column([
+  (0,wingring(.020,.075,.009)),
+  (.160,wingring(.050,.135,.011)),
+  (.320,wingring(.015,.095,.005))
+]) | rot(0,90,0) | rot(90,0,0) | move(.026,.055,.034)
+wingR = wingL | scale(-1,1,1)
+
+tail = extrude2d([(-.030,.020),(.030,.020),(.070,-.070),(.026,-.150),(-.026,-.150),(-.070,-.070)],z0=-.009,z1=.009) | move(0,-.195,.014)
