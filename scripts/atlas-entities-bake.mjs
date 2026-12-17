@@ -47,17 +47,23 @@ const PART_MATERIAL = {
 
 // Runtime behaviour per entity. Zones are named here and resolved against the
 // landmark and public place records in src/lib/atlas-entities.ts.
+// Runtime behaviour per entity. Zones are named here and resolved against the
+// landmark and public place records in src/lib/atlas-entities.ts, and every
+// number below is audited against the baked downtown mesh by
+// scripts/atlas-entities-check.mjs: the skyline peaks at 351 m, the street and
+// sidewalk sit at -5.6 and -5.75, the marina water at -5.0, and the channel
+// carries a footbridge every 120 m.
 const BEHAVIOUR = {
-	pigeon: { zone: "loop", count: 6, behaviour: "flock", family: "flyers", speed: 9, radius: 62, altitude: 58, flap: 5.6, glide: .34, detail: 1900, fadeEnd: 2400 },
-	gull: { zone: "lake", count: 3, behaviour: "arc", family: "flyers", speed: 12, radius: 130, altitude: 96, flap: 2.6, glide: .18, detail: 2400, fadeEnd: 2900 },
-	cumulus: { zone: "sky", count: 3, behaviour: "drift", family: "flyers", speed: 4.4, pulse: .05, detail: 4200, fadeEnd: 5400 },
-	wisp: { zone: "sky", count: 2, behaviour: "highdrift", family: "flyers", speed: 9.5, alpha: .55, detail: 4200, fadeEnd: 5400 },
-	blimp: { zone: "downtown", count: 1, behaviour: "circle", family: "flyers", speed: 7.5, radius: 300, altitude: 118, bob: 3.2, detail: 3000, fadeEnd: 3800 },
-	walker: { zone: "sidewalk", count: 6, behaviour: "walk", family: "walkers", speed: 1.25, route: 58, pauseEvery: 9, pauseFor: 3.4, detail: 900, fadeEnd: 1150 },
-	standing: { zone: "riverwalk", count: 4, behaviour: "stand", family: "walkers", turnEvery: 7.5, detail: 900, fadeEnd: 1150 },
-	dog: { zone: "sidewalk", count: 2, behaviour: "trot", family: "walkers", speed: 2.3, route: 58, lead: 3.1, detail: 900, fadeEnd: 1150 },
-	squirrel: { zone: "trees", count: 2, behaviour: "dart", family: "walkers", speed: 3.4, span: 26, pauseFor: 2.2, detail: 700, fadeEnd: 900 },
-	sailboat: { zone: "marina", count: 1, behaviour: "figureeight", family: "vessel", speed: 3.1, reach: 88, detail: 1500, fadeEnd: 1900 },
+	pigeon: { zone: "loop", count: 6, behaviour: "flock", family: "flyers", speed: 9, radius: 31, altitude: 58, flap: 5.6, glide: .34, detail: 1900, fadeEnd: 2400 },
+	gull: { zone: "lake", count: 3, behaviour: "arc", family: "flyers", speed: 12, radius: 38, altitude: 96, flap: 2.6, glide: .18, detail: 2400, fadeEnd: 2900 },
+	cumulus: { zone: "sky", count: 6, behaviour: "drift", family: "flyers", speed: 4.4, pulse: .05, altitude: 470, spread: 180, scale: 60, detail: 4200, fadeEnd: 5400 },
+	wisp: { zone: "sky", count: 4, behaviour: "highdrift", family: "flyers", speed: 9.5, alpha: .55, altitude: 800, spread: 140, scale: 70, detail: 4200, fadeEnd: 5400 },
+	blimp: { zone: "downtown", count: 1, behaviour: "circle", family: "flyers", speed: 7.5, radius: 300, altitude: 430, bob: 3.2, scale: 6, detail: 3000, fadeEnd: 3800 },
+	walker: { zone: "sidewalk", count: 6, behaviour: "walk", family: "walkers", speed: 1.25, route: 23, foot: -5.75, pauseEvery: 9, pauseFor: 3.4, detail: 900, fadeEnd: 1150 },
+	standing: { zone: "riverwalk", count: 4, behaviour: "stand", family: "walkers", turnEvery: 7.5, foot: -5.75, detail: 900, fadeEnd: 1150 },
+	dog: { zone: "sidewalk", count: 2, behaviour: "trot", family: "walkers", speed: 2.3, route: 23, lead: 3.1, foot: -5.75, detail: 900, fadeEnd: 1150 },
+	squirrel: { zone: "trees", count: 2, behaviour: "dart", family: "walkers", speed: 3.4, span: 82, aim: 32.5, pauseFor: 2.2, foot: -5.44, detail: 700, fadeEnd: 900 },
+	sailboat: { zone: "marina", count: 1, behaviour: "figureeight", family: "vessel", speed: 3.1, reach: 34, foot: -5.0, scale: 1.8, detail: 1500, fadeEnd: 1900 },
 };
 
 // Parts that rotate about a hinge in the scene animation.
@@ -121,7 +127,7 @@ for (const model of Object.keys(PART_MATERIAL)) {
 	// Model space is Z up and the scene is Y up, so the hinge reference is taken in
 	// the baked frame: model x stays lateral, model z becomes the scene y.
 	const world = positions.map(([x, y, z]) => [x, z, y]);
-	const centre = [0, 1, 2].map((axis) => {
+	const assemblyCentre = [0, 1, 2].map((axis) => {
 		let low = Infinity, high = -Infinity;
 		for (const point of world) {
 			low = Math.min(low, point[axis]);
@@ -173,7 +179,7 @@ for (const model of Object.keys(PART_MATERIAL)) {
 	const vertices = [];
 	const baked = shaped.map((part) => {
 		for (const vertex of part.verts) {
-			boundsRadius = Math.max(boundsRadius, Math.hypot(vertex[0] - centre[0], vertex[1] - centre[1], vertex[2] - centre[2]));
+			boundsRadius = Math.max(boundsRadius, Math.hypot(vertex[0] - assemblyCentre[0], vertex[1] - assemblyCentre[1], vertex[2] - assemblyCentre[2]));
 		}
 		// A limb pivots at its bbox corner nearest the assembly core, which puts the
 		// hinge at a shoulder or hip. A compact part, such as a propeller hub or a
@@ -227,7 +233,8 @@ for (const model of Object.keys(PART_MATERIAL)) {
 	const faces = shaped.reduce((sum, part) => sum + part.faces, 0);
 	const exportedFaces = shaped.reduce((sum, part) => sum + part.exportedFaces, 0);
 	console.log(`  ${model}: ${faces} baked triangles against a ${cap} cap`);
-	entities.push({ id: model, file: `atlas-river/entities/${model}.bin.gz`, bytes: compressed.length, vertices: vertices.length, faces, exportedFaces, boundsRadius: Math.round(boundsRadius * 1e4) / 1e4, parts: baked, ...BEHAVIOUR[model] });
+	const centre = [0, 1, 2].map((axis) => Math.round(assemblyCentre[axis] * 1e4) / 1e4);
+	entities.push({ id: model, file: `atlas-river/entities/${model}.bin.gz`, bytes: compressed.length, vertices: vertices.length, faces, exportedFaces, boundsRadius: Math.round(boundsRadius * 1e4) / 1e4, centre, parts: baked, ...BEHAVIOUR[model] });
 }
 
 const totalBytes = entities.reduce((sum, entity) => sum + entity.bytes, 0);

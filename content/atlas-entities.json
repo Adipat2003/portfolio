@@ -43,6 +43,11 @@
    "faces": 344,
    "exportedFaces": 146,
    "boundsRadius": 0.3717,
+   "centre": [
+    0,
+    0,
+    -0.06
+   ],
    "parts": [
     {
      "name": "body",
@@ -102,7 +107,7 @@
    "behaviour": "flock",
    "family": "flyers",
    "speed": 9,
-   "radius": 62,
+   "radius": 31,
    "altitude": 58,
    "flap": 5.6,
    "glide": 0.34,
@@ -117,6 +122,11 @@
    "faces": 420,
    "exportedFaces": 186,
    "boundsRadius": 0.6587,
+   "centre": [
+    0,
+    0.0045,
+    0.07
+   ],
    "parts": [
     {
      "name": "body",
@@ -163,7 +173,7 @@
    "behaviour": "arc",
    "family": "flyers",
    "speed": 12,
-   "radius": 130,
+   "radius": 38,
    "altitude": 96,
    "flap": 2.6,
    "glide": 0.18,
@@ -178,6 +188,11 @@
    "faces": 512,
    "exportedFaces": 224,
    "boundsRadius": 0.8845,
+   "centre": [
+    0,
+    0.905,
+    0.004
+   ],
    "parts": [
     {
      "name": "armL",
@@ -263,7 +278,8 @@
    "behaviour": "walk",
    "family": "walkers",
    "speed": 1.25,
-   "route": 58,
+   "route": 23,
+   "foot": -5.75,
    "pauseEvery": 9,
    "pauseFor": 3.4,
    "detail": 900,
@@ -277,6 +293,11 @@
    "faces": 536,
    "exportedFaces": 236,
    "boundsRadius": 0.8972,
+   "centre": [
+    0,
+    0.905,
+    0.004
+   ],
    "parts": [
     {
      "name": "armL",
@@ -336,6 +357,7 @@
    "behaviour": "stand",
    "family": "walkers",
    "turnEvery": 7.5,
+   "foot": -5.75,
    "detail": 900,
    "fadeEnd": 1150
   },
@@ -347,6 +369,11 @@
    "faces": 548,
    "exportedFaces": 246,
    "boundsRadius": 0.6927,
+   "centre": [
+    0,
+    0.3155,
+    0.005
+   ],
    "parts": [
     {
      "name": "body",
@@ -445,8 +472,9 @@
    "behaviour": "trot",
    "family": "walkers",
    "speed": 2.3,
-   "route": 58,
+   "route": 23,
    "lead": 3.1,
+   "foot": -5.75,
    "detail": 900,
    "fadeEnd": 1150
   },
@@ -458,6 +486,11 @@
    "faces": 324,
    "exportedFaces": 138,
    "boundsRadius": 0.3674,
+   "centre": [
+    0,
+    0.2585,
+    -0.07
+   ],
    "parts": [
     {
      "name": "body",
@@ -504,8 +537,10 @@
    "behaviour": "dart",
    "family": "walkers",
    "speed": 3.4,
-   "span": 26,
+   "span": 82,
+   "aim": 32.5,
    "pauseFor": 2.2,
+   "foot": -5.44,
    "detail": 700,
    "fadeEnd": 900
   },
@@ -517,6 +552,11 @@
    "faces": 560,
    "exportedFaces": 248,
    "boundsRadius": 1.4284,
+   "centre": [
+    -0.07,
+    1,
+    -0.1033
+   ],
    "parts": [
     {
      "name": "lobeA",
@@ -572,11 +612,14 @@
     }
    ],
    "zone": "sky",
-   "count": 3,
+   "count": 6,
    "behaviour": "drift",
    "family": "flyers",
    "speed": 4.4,
    "pulse": 0.05,
+   "altitude": 470,
+   "spread": 180,
+   "scale": 60,
    "detail": 4200,
    "fadeEnd": 5400
   },
@@ -588,6 +631,11 @@
    "faces": 140,
    "exportedFaces": 62,
    "boundsRadius": 1.4506,
+   "centre": [
+    0,
+    0.22,
+    0
+   ],
    "parts": [
     {
      "name": "lobeA",
@@ -604,11 +652,14 @@
     }
    ],
    "zone": "sky",
-   "count": 2,
+   "count": 4,
    "behaviour": "highdrift",
    "family": "flyers",
    "speed": 9.5,
    "alpha": 0.55,
+   "altitude": 800,
+   "spread": 140,
+   "scale": 70,
    "detail": 4200,
    "fadeEnd": 5400
   },
@@ -620,6 +671,11 @@
    "faces": 352,
    "exportedFaces": 152,
    "boundsRadius": 6.5648,
+   "centre": [
+    -0.05,
+    4.125,
+    0
+   ],
    "parts": [
     {
      "name": "flag",
@@ -679,7 +735,9 @@
    "behaviour": "figureeight",
    "family": "vessel",
    "speed": 3.1,
-   "reach": 88,
+   "reach": 34,
+   "foot": -5,
+   "scale": 1.8,
    "detail": 1500,
    "fadeEnd": 1900
   },
@@ -691,6 +749,11 @@
    "faces": 516,
    "exportedFaces": 288,
    "boundsRadius": 6.802,
+   "centre": [
+    0,
+    -0.495,
+    -0.4625
+   ],
    "parts": [
     {
      "name": "envelope",
@@ -738,8 +801,9 @@
    "family": "flyers",
    "speed": 7.5,
    "radius": 300,
-   "altitude": 118,
+   "altitude": 430,
    "bob": 3.2,
+   "scale": 6,
    "detail": 3000,
    "fadeEnd": 3800
   }
