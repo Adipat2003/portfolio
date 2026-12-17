@@ -188,7 +188,7 @@ try {
 		});
 		const sorted = [...measured].sort((a, b) => a - b);
 		const median = sorted[Math.floor(sorted.length / 2)];
-		console.log(`  frame pacing with the cast on screen: median ${median.toFixed(1)}ms, 95th ${worst.toFixed(1)}ms over ${sorted.length} frames (software WebGL, reported not asserted)`);
+		const worst = sorted[Math.floor(sorted.length * .95)];
 		console.log(`  frame pacing with the cast on screen: median ${median.toFixed(1)}ms, 95th ${worst.toFixed(1)}ms over ${sorted.length} frames`);
 	}
 	if (matrix.length) console.log(JSON.stringify(matrix.map(({ name, width, height, visible, entities, draws }) => ({ name, width, height, visible, entities, draws }))));

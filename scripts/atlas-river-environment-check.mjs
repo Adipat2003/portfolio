@@ -185,7 +185,7 @@ console.log("atlas-river-environment-check: river mesh, water level, streets, si
 
 const rendererImports = registerHooks({
   resolve(specifier, context, next) {
-    return next(["../content/river-landmarks", "../content/atlas-seasons", "./atlas-city"].includes(specifier) ? `${specifier}.ts` : specifier, context);
+    return next(["../content/river-landmarks", "../content/public-places", "../content/atlas-seasons", "./atlas-city", "./atlas-entities", "./atlas-geo"].includes(specifier) ? `${specifier}.ts` : specifier, context);
   },
 });
 const { moveRiverPan, riverCamera, riverEntryZoom, RIVER_WILLIS } = await import("../src/lib/atlas-river-renderer.ts");
