@@ -332,6 +332,25 @@ const frames = [11.5, 27.25].map((time) => {
 	run.update(time, camera, false);
 	return { flyers: run.buffer("flyers").data.slice(0, run.buffer("flyers").count * FLOATS), walkers: run.buffer("walkers").data.slice(0, run.buffer("walkers").count * FLOATS), vessel: run.buffer("vessel").data.slice(0, run.buffer("vessel").count * FLOATS), visible: run.visible };
 });
+
+// The transform palette stores world scale in each instance's lift tuple. Advance
+// the same cast frame by frame to catch accumulated scale on moving entities.
+const scaleRun = createEntityEngine(meshes);
+const scaleCamera = { eye: [0, 80, 0], center: [0, 0], distance: 400, wind: [1, 0] };
+for (let frame = 0; frame <= 600; frame += 1) {
+	scaleRun.cast(frame / 60, scaleCamera, false);
+	for (const id of ["sailboat", "blimp"]) {
+		const modelIndex = manifest.models.findIndex((model) => model.id === id);
+		const model = manifest.models[modelIndex];
+		const slot = manifest.models
+			.filter((candidate, index) => candidate.family === model.family && index < modelIndex)
+			.reduce((count, candidate) => count + candidate.count, 0);
+		const scale = scaleRun.frame(model.family).lift[slot * 4 + 1];
+		assert.ok(Number.isFinite(scale), `${id} scale is finite at frame ${frame}`);
+		assert.ok(Math.abs(scale - model.scale) < .01, `${id} scale stays at its authored base at frame ${frame}`);
+	}
+}
+
 const repeat = [11.5, 27.25].map((time) => {
 	const run = createEntityEngine(meshes);
 	run.update(time, camera, false);

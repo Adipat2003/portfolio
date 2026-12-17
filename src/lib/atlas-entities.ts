@@ -279,6 +279,7 @@ export function createEntityEngine(meshes: readonly EntityMesh[], seed = 2026121
 
 	function pose(instance: Instance, time: number, camera: EntityCamera, live: boolean) {
 		const entry = instance.model.entry;
+		instance.scale = entry.scale ?? 1;
 		const set = (name: string, value: number) => {
 			const index = instance.model.partIndex.get(name);
 			if (index !== undefined) instance.angles[index] = value;
@@ -329,7 +330,7 @@ export function createEntityEngine(meshes: readonly EntityMesh[], seed = 2026121
 				instance.x = SKY_EAST + wind[0] * along - wind[1] * cross;
 				instance.z = SKY_SOUTH + wind[1] * along + wind[0] * cross;
 				instance.y = foot + entry.altitude! + instance.home * (entry.spread ?? 0);
-				instance.scale = 1 + swing(.09, entry.pulse ?? .04);
+				instance.scale *= 1 + swing(.09, entry.pulse ?? .04);
 				instance.heading = swing(.05, .12);
 				instance.fade = entry.alpha ?? 1;
 				break;
@@ -434,9 +435,6 @@ export function createEntityEngine(meshes: readonly EntityMesh[], seed = 2026121
 			default:
 				throw new Error(entry.id + ": unsupported behaviour " + entry.behaviour);
 		}
-		// The birds, people, and animals keep their authored size, while the boats
-		// and clouds take a world scale that reads at the city scale.
-		instance.scale = (entry.scale ?? 1) * instance.scale;
 	}
 
 	function writeInstance(target: Float32Array, cursor: number, instance: Instance, fade: number) {
