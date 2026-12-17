@@ -5,7 +5,7 @@ import { riverSeasonThemes } from "../content/atlas-seasons";
 import type { RiverSeasonTheme } from "../content/atlas-seasons";
 import type { OrbitView } from "@/content/willis-tower";
 import type { getRiverEnvironment } from "./atlas-river-environment";
-import type { EntityEngine } from "./atlas-entities";
+import { ENTITY_CAST, ENTITY_STRIDE, type EntityEngine } from "./atlas-entities";
 
 type RiverEnvironment = ReturnType<typeof getRiverEnvironment> & { theme?: RiverSeasonTheme };
 
@@ -222,19 +222,82 @@ attribute vec3 aPosition, aNormal;
 attribute vec2 aStyle;
 varying vec3 vPosition, vNormal;
 varying vec2 vStyle;
-uniform float uReflection, uCityLayer;
+uniform float uReflection, uCityLayer, uEntity;
 uniform vec2 uClip;
 ${cameraUniforms}
 void main() {
-	vec3 point = aPosition;
-	if (uReflection > .5) point.y = -10.0-point.y;
-	vec3 local = point-uEye;
-	float depth = -dot(local,uBack);
-	float surfaceOffset = uCityLayer > .5 && (aStyle.x == 4.0 || aStyle.x == 5.0 || aStyle.x == 23.0) ? .0000013*depth : 0.0;
-	gl_Position = vec4(dot(local,uRight)/uFocal.x+uShift*depth,dot(local,uUp)/uFocal.y,uClip.x*depth-uClip.y-surfaceOffset,depth);
-	vPosition = aPosition;
-	vNormal = aNormal;
-	vStyle = aStyle;
+		vec3 point = aPosition;
+		if (uReflection > .5) point.y = -10.0-point.y;
+		vec3 local = point-uEye;
+		float depth = -dot(local,uBack);
+		float surfaceOffset = uCityLayer > .5 && (aStyle.x == 4.0 || aStyle.x == 5.0 || aStyle.x == 23.0) ? .0000013*depth : 0.0;
+		gl_Position = vec4(dot(local,uRight)/uFocal.x+uShift*depth,dot(local,uUp)/uFocal.y,uClip.x*depth-uClip.y-surfaceOffset,depth);
+		vPosition = aPosition;
+		vNormal = aNormal;
+		vStyle = aStyle;
+}
+`;
+
+// The living entities ride the world shader: their static family buffer carries
+// the part hinge beside each vertex, and one palette of instance transforms moves
+// the whole cast in a single draw call per family.
+const worldVertexFor = (cast: number, slots: number, parts: number) => `
+attribute vec3 aPosition, aNormal;
+attribute vec2 aStyle;
+attribute vec3 aPivot;
+attribute vec2 aSlot;
+varying vec3 vPosition, vNormal;
+varying vec2 vStyle;
+uniform float uReflection, uCityLayer, uEntity;
+uniform vec2 uClip;
+${cameraUniforms}
+// One turn and one lift per instance seat, and one hinge per part of that seat.
+uniform vec4 uBody[${cast}];
+uniform vec4 uLift[${cast}];
+uniform vec2 uAngles[${slots}];
+const float PART_COUNT = ${parts}.0;
+void main() {
+vec3 point = aPosition;
+vec3 normal = aNormal;
+vec2 style = aStyle;
+if (uEntity > .5) {
+float slot = aSlot.x;
+float part = mod(slot, PART_COUNT);
+float seat = (slot - part) / PART_COUNT;
+vec2 angle = uAngles[int(slot)];
+float cosine = angle.x, sine = angle.y;
+vec3 hingePoint = aPosition - aPivot;
+vec3 hingeNormal = aNormal;
+if (aSlot.y < .5) {
+hingePoint = vec3(hingePoint.x, hingePoint.y * cosine - hingePoint.z * sine, hingePoint.y * sine + hingePoint.z * cosine);
+hingeNormal = vec3(hingeNormal.x, hingeNormal.y * cosine - hingeNormal.z * sine, hingeNormal.y * sine + hingeNormal.z * cosine);
+} else if (aSlot.y < 1.5) {
+hingePoint = vec3(hingePoint.x * cosine + hingePoint.z * sine, hingePoint.y, -hingePoint.x * sine + hingePoint.z * cosine);
+hingeNormal = vec3(hingeNormal.x * cosine + hingeNormal.z * sine, hingeNormal.y, -hingeNormal.x * sine + hingeNormal.z * cosine);
+} else if (aSlot.y < 2.5) {
+hingePoint = vec3(hingePoint.x * cosine - hingePoint.y * sine, hingePoint.x * sine + hingePoint.y * cosine, hingePoint.z);
+hingeNormal = vec3(hingeNormal.x * cosine - hingeNormal.y * sine, hingeNormal.x * sine + hingeNormal.y * cosine, hingeNormal.z);
+}
+vec4 body = uBody[int(seat)];
+vec4 lift = uLift[int(seat)];
+		// A world scale stretches the hinge about the model centre, so the pivot rides out with the vertex.
+		hingePoint = (hingePoint + aPivot) * lift.y;
+// The bank and the heading are both turns about the vertical, so their composite
+// is the one rotation the pose already folded together.
+point = vec3(hingePoint.x * body.x + hingePoint.z * body.y + body.z, hingePoint.y + lift.x, -hingePoint.x * body.y + hingePoint.z * body.x + body.w);
+normal = vec3(hingeNormal.x * body.x + hingeNormal.z * body.y, hingeNormal.y, -hingeNormal.x * body.y + hingeNormal.z * body.x);
+// The distance fade rides in the material fraction, exactly as the CPU path packs
+// it, so the haze dissolve reads the same either way.
+style = vec2(aStyle.x + lift.z, aStyle.y);
+}
+if (uReflection > .5) point.y = -10.0-point.y;
+vec3 local = point-uEye;
+float depth = -dot(local,uBack);
+float surfaceOffset = uCityLayer > .5 && (style.x == 4.0 || style.x == 5.0 || style.x == 23.0) ? .0000013*depth : 0.0;
+gl_Position = vec4(dot(local,uRight)/uFocal.x+uShift*depth,dot(local,uUp)/uFocal.y,uClip.x*depth-uClip.y-surfaceOffset,depth);
+vPosition = point;
+vNormal = normal;
+vStyle = style;
 }
 `;
 
@@ -633,6 +696,8 @@ function shaderProgram(gl: WebGLRenderingContext, vertex: string, fragment: stri
 		vector: (name: string, value: Vec) => gl.uniform3f(location(name), ...value),
 		quad: (name: string, value: readonly [number, number, number, number]) => gl.uniform4f(location(name), ...value),
 		sampler: (name: string, unit = 0) => gl.uniform1i(location(name), unit),
+		vec4s: (name: string, data: Float32Array) => gl.uniform4fv(location(name), data),
+		vec2s: (name: string, data: Float32Array) => gl.uniform2fv(location(name), data),
 		attribute: (name: string, size: number, stride: number, offset: number) => {
 			const index = gl.getAttribLocation(program, name);
 			gl.enableVertexAttribArray(index);
@@ -684,8 +749,18 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	const context = canvas.getContext("webgl", { alpha: false, antialias: true, powerPreference: "low-power" });
 	if (!context) return null;
 	const gl: WebGLRenderingContext = context;
+	const cast = ENTITY_CAST;
 	const skyPass = shaderProgram(gl, skyVertex, skyFragment);
-	const world = shaderProgram(gl, worldVertex, worldFragment(Boolean(gl.getExtension("OES_standard_derivatives"))));
+	// The living entities ride the world shader, so the palette uniforms come with
+	// the program. A renderer that rejects them falls back to the CPU cast path.
+	let world: ReturnType<typeof shaderProgram>;
+	let entityGpu = false;
+	try {
+		world = shaderProgram(gl, worldVertexFor(cast.cast, cast.slots, cast.parts), worldFragment(Boolean(gl.getExtension("OES_standard_derivatives"))));
+		entityGpu = true;
+	} catch {
+		world = shaderProgram(gl, worldVertex, worldFragment(Boolean(gl.getExtension("OES_standard_derivatives"))));
+	}
 	const weatherPass = shaderProgram(gl, skyVertex, weatherFragment);
 	const shadowPass = shaderProgram(gl, shadowVertex, shadowFragment);
 	const geometry = gl.createBuffer();
@@ -705,7 +780,8 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	}
 	const birds = gl.createBuffer();
 	const flock = new Float32Array(gulls.length * 12 * 8);
-	const entityBuffers = new Map<string, WebGLBuffer>();
+	type EntityLayer = { buffer: WebGLBuffer; vertices: number };
+	const entityBuffers = new Map<string, EntityLayer>();
 	let entities: EntityEngine | undefined;
 	const screen = gl.createBuffer();
 	gl.bindBuffer(gl.ARRAY_BUFFER, screen);
@@ -918,21 +994,55 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			world.value("uCityLayer", 0);
 			world.value("uDetailAlpha", 1);
 			if (entities && !isReflection) {
-				entities.update(time, { eye: camera.eye, center: camera.center, distance: camera.distance }, reducedMotion);
-				for (const family of entityFamilies) {
-					const layer = entities.buffer(family);
-					if (!layer.count) continue;
-					const buffer = entityBuffers.get(family);
-					if (!buffer) continue;
-					gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-					gl.bufferData(gl.ARRAY_BUFFER, layer.data.subarray(0, layer.count * 8), gl.DYNAMIC_DRAW);
-					world.attribute("aPosition", 3, 32, 0);
-					world.attribute("aNormal", 3, 32, 12);
-					world.attribute("aStyle", 2, 32, 24);
-					gl.drawArrays(gl.TRIANGLES, 0, layer.count);
+				// The clouds follow the wind the sky and the waves already use.
+				const drift = [-windDirection[0], -windDirection[1]] as const;
+				const cast = { eye: camera.eye, center: camera.center, distance: camera.distance, wind: drift };
+				world.value("uCityLayer", 0);
+				world.value("uDetailAlpha", 1);
+				if (entityGpu) {
+					// The family geometry is static, so the whole cast moves by transform
+					// alone from one palette update per family per frame.
+					entities.cast(time, cast, reducedMotion);
+					world.value("uEntity", 1);
+					for (const family of entityFamilies) {
+						const frame = entities.frame(family);
+						if (!frame.visible) continue;
+						const layer = entityBuffers.get(family);
+						if (!layer) continue;
+						gl.bindBuffer(gl.ARRAY_BUFFER, layer.buffer);
+						world.attribute("aPosition", 3, ENTITY_STRIDE, 0);
+						world.attribute("aNormal", 3, ENTITY_STRIDE, 12);
+						world.attribute("aStyle", 2, ENTITY_STRIDE, 24);
+						const hinge = world.attribute("aPivot", 3, ENTITY_STRIDE, 32);
+						const seat = world.attribute("aSlot", 2, ENTITY_STRIDE, 44);
+						world.vec4s("uBody", frame.body);
+						world.vec4s("uLift", frame.lift);
+						world.vec2s("uAngles", frame.angles);
+						gl.drawArrays(gl.TRIANGLES, 0, layer.vertices);
+						gl.disableVertexAttribArray(hinge);
+						gl.disableVertexAttribArray(seat);
+					}
+					world.value("uEntity", 0);
+				} else {
+					// The CPU path writes the transformed cast into the head of the same
+					// buffer, the fallback for a renderer that rejects the palette.
+					entities.update(time, cast, reducedMotion);
+					for (const family of entityFamilies) {
+						const layer = entities.buffer(family);
+						if (!layer.count) continue;
+						const seat = entityBuffers.get(family);
+						if (!seat) continue;
+						gl.bindBuffer(gl.ARRAY_BUFFER, seat.buffer);
+						// WebGL1 uploads the live range, so the legacy path slices the view.
+						gl.bufferSubData(gl.ARRAY_BUFFER, 0, layer.data.subarray(0, layer.count * 8));
+						world.attribute("aPosition", 3, 32, 0);
+						world.attribute("aNormal", 3, 32, 12);
+						world.attribute("aStyle", 2, 32, 24);
+						gl.drawArrays(gl.TRIANGLES, 0, layer.count);
+					}
 				}
 			}
-			if (!isReflection && theme.gulls && env.daylight > .9 && cloud < .24 && !precip && weatherVisibility > 8) {
+				if (!isReflection && theme.gulls && env.daylight > .9 && cloud < .24 && !precip && weatherVisibility > 8) {
 				writeGulls(flock, time);
 				gl.bindBuffer(gl.ARRAY_BUFFER, birds);
 				gl.bufferData(gl.ARRAY_BUFFER, flock, gl.DYNAMIC_DRAW);
@@ -983,7 +1093,16 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 		setEntities(engine: EntityEngine) {
 			entities = engine;
 			if (!entityBuffers.size) {
-				for (const family of entityFamilies) entityBuffers.set(family, gl.createBuffer());
+				for (const family of entityFamilies) {
+					const layer = engine.static(family);
+					const buffer = gl.createBuffer();
+					if (!buffer) continue;
+					gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+					// The family geometry carries every instance and never changes, so it
+					// uploads once and the per-frame work is a transform palette.
+					gl.bufferData(gl.ARRAY_BUFFER, layer.data, gl.STATIC_DRAW);
+					entityBuffers.set(family, { buffer, vertices: layer.vertices });
+				}
 			}
 			return Boolean(entities);
 		},
@@ -1011,7 +1130,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			gl.deleteBuffer(geometry);
 			gl.deleteBuffer(screen);
 			gl.deleteBuffer(birds);
-			for (const buffer of entityBuffers.values()) gl.deleteBuffer(buffer);
+			for (const layer of entityBuffers.values()) gl.deleteBuffer(layer.buffer);
 			gl.deleteFramebuffer(fbo);
 			gl.deleteRenderbuffer(depth);
 			gl.deleteTexture(reflection);
