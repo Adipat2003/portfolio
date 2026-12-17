@@ -551,7 +551,8 @@ try {
 		}
 		await page.waitForFunction(() => Number(document.querySelector(".riverfront-canvas")?.dataset.reveal) > .1);
 		await capture(page, "wells-mid");
-		await rideToStop(page, "40460", { idle: true });
+		await page.getByRole("button", { name: "Jump to Merchandise Mart" }).click();
+		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.guideStop === "40460");
 		await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.reveal === "0.000");
 		await capture(page, "wells-after");
 		assert.ok(await page.locator(".station-artifact-sign").isVisible(), "the Mart stop shows the authored platform sign");
