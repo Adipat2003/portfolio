@@ -249,7 +249,7 @@ for (const { id, bounds: [west, east, north, south] } of neighborhoods) {
   const compressed = readFileSync(new URL(`../public/atlas-river/${id}.bin.gz`, import.meta.url));
   assert.ok(compressed.length < 180_000, `${id} compressed budget`);
   const bytes = gunzipSync(compressed);
-  assert.ok(bytes.length % triangleBytes === 0 && bytes.length <= 8_000 * triangleBytes);
+  assert.ok(bytes.length % triangleBytes === 0 && bytes.length <= 8_512 * triangleBytes);
   const materials = new Set();
   for (let offset = 0; offset < bytes.length; offset += 32) {
     const [x, y, z, nx, ny, nz, material, seed] = Array.from({ length: 8 }, (_, i) => bytes.readFloatLE(offset + i * 4));

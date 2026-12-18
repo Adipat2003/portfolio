@@ -17,8 +17,11 @@ spec.loader.exec_module(river)
 TILES = json.loads((ROOT / "content/atlas-neighborhoods.json").read_text())
 DOWNTOWN = river.BOUNDS
 ORIGIN = (41.8848, -87.6325)
+DOWNTOWN_BOUNDS = (-1380, 1460, -1470, 1580)
 MAX_TRIANGLES = 8_000
 MAX_BYTES = 180_000
+MAX_TREE_INSTANCES = 64
+TREE_CELL = 140
 
 
 def tangent(latitude, longitude):
@@ -66,7 +69,7 @@ def archive_features(path, origin):
                 metadata, binary = river.read_glb(glb)
             for node in metadata["nodes"]:
                 extras = node.get("extras", {})
-                if extras.get("type") not in {"building", "road", "water"}:
+                if extras.get("type") not in {"building", "road", "tree", "water"}:
                     continue
                 if type(extras.get("osm_id")) is not int or any(
                     key in node for key in ("matrix", "translation", "rotation", "scale")
@@ -74,6 +77,39 @@ def archive_features(path, origin):
                     raise ValueError(f"Invalid feature in {path.name}/{name}")
                 primitives = metadata["meshes"][node["mesh"]]["primitives"]
                 yield extras, primitives, metadata, binary
+
+
+def downtown_building_ids(path):
+    """Read legacy building IDs in the Atlas frame, even if the archive origin differs."""
+    with zipfile.ZipFile(path) as archive:
+        manifest = json.loads(archive.read("scene_manifest.json"))
+        crs = manifest["crs"]
+        if (manifest["preset"] != "B" or crs["axis"] != "glTF y-up: x=east, y=up(z), z=-north"
+                or crs["units"] != "m" or manifest["area_m"] != {"width": 4000, "height": 4000}):
+            raise ValueError(f"Unexpected legacy archive format in {path.name}")
+        source_origin = (crs["origin_lat"], crs["origin_lon"])
+        if not (41.7 <= source_origin[0] <= 42.1 and -88.0 <= source_origin[1] <= -87.5):
+            raise ValueError(f"Unexpected Chicago archive origin in {path.name}")
+        place = transform(source_origin, ORIGIN)
+        buildings = set()
+        for name in sorted(archive.namelist()):
+            if not (name.startswith("Meshes_DCC/") and name.endswith(".glb")):
+                continue
+            with archive.open(name) as glb:
+                metadata, binary = river.read_glb(glb)
+            for node in metadata["nodes"]:
+                extras = node.get("extras", {})
+                osm_id = extras.get("osm_id")
+                if extras.get("type") != "building" or type(osm_id) is not int:
+                    continue
+                if any(key in node for key in ("matrix", "translation", "rotation", "scale")):
+                    raise ValueError(f"Unexpected node transform in {path.name}/{name}")
+                primitives = metadata["meshes"][node["mesh"]]["primitives"]
+                low, high = river.position_bounds(metadata, primitives)
+                center = place(tuple((a + b) / 2 for a, b in zip(low, high)))
+                if DOWNTOWN_BOUNDS[0] <= center[0] <= DOWNTOWN_BOUNDS[1] and DOWNTOWN_BOUNDS[2] <= center[2] <= DOWNTOWN_BOUNDS[3]:
+                    buildings.add(osm_id)
+        return buildings
 
 
 def inside(x, z, bounds):
@@ -109,7 +145,7 @@ def export(source, tile, building_ids):
     river.BOUNDS = bounds
     result = bytearray()
     river.draw_plane(result, (west, north), (east, south), river.GROUND, river.LAND)
-    candidates, water, roads, triangles = [], [], [], set()
+    candidates, trees, water, roads, triangles = [], [], [], [], set()
     counts = Counter()
     for extras, primitives, metadata, binary in archive_features(source, tile["origin"]):
         kind, osm_id = extras["type"], extras["osm_id"]
@@ -131,6 +167,16 @@ def export(source, tile, building_ids):
                                    (osm_id % 7919) / 7919)
             if batch:
                 candidates.append((-(width * depth) * math.sqrt(height), osm_id, batch))
+            continue
+        if kind == "tree":
+            low, high = river.position_bounds(metadata, primitives)
+            width = min(3, max(.9, (high[0] - low[0]) * .42))
+            x, _, z = place(tuple((a + b) / 2 for a, b in zip(low, high)))
+            if not (west + width <= x <= east - width and north + width <= z <= south - width):
+                continue
+            height = min(12, max(3, high[1] - low[1]))
+            rank = (osm_id * 2_654_435_761) & 0xFFFFFFFF
+            trees.append((rank, osm_id, x, z, height, width, (osm_id % 7919) / 7919))
             continue
         if kind == "water" and (tags.get("natural") == "water" or tags.get("waterway") in {"river", "canal"}):
             level, material = river.WATER, river.RIVER
@@ -173,8 +219,22 @@ def export(source, tile, building_ids):
             if len(result) + len(batch) <= limit:
                 result.extend(batch)
                 counts[kind] += 1
+    cells = {}
+    for tree in trees:
+        rank, osm_id, x, z, *_ = tree
+        cell = math.floor(x / TREE_CELL), math.floor(z / TREE_CELL)
+        previous = cells.get(cell)
+        if previous is None or (rank, osm_id) < (previous[0], previous[1][1]):
+            cells[cell] = rank, tree
+    selected_trees = sorted(cells.values(), key=lambda item: (item[0], item[1][1]))[:MAX_TREE_INSTANCES]
+    counts["source trees"] = len(trees)
+    counts["trees"] = len(selected_trees)
+    for _, tree in selected_trees:
+        _, _, x, z, height, width, seed = tree
+        river.render_tree(result, x, z, height, width, seed)
+    tile_triangle_limit = MAX_TRIANGLES + len(selected_trees) * 8
     for _, osm_id, batch in sorted(candidates, key=lambda item: item[:2]):
-        if osm_id not in building_ids and len(result) + len(batch) <= MAX_TRIANGLES * river.TRIANGLE_SIZE:
+        if osm_id not in building_ids and len(result) + len(batch) <= tile_triangle_limit * river.TRIANGLE_SIZE:
             result.extend(batch)
             building_ids.add(osm_id)
             counts["building"] += 1
@@ -196,10 +256,7 @@ def main():
     parser.add_argument("downtown_archive", type=Path, help="original downtown Atlas export")
     parser.add_argument("--check", action="store_true", help="verify the checked-in meshes match a fresh export")
     args = parser.parse_args()
-    building_ids = set(river.EXCLUDED_BUILDINGS)
-    for extras, primitives, metadata, _ in archive_features(args.downtown_archive, ORIGIN):
-        if extras["type"] == "building" and river.center_in_bounds(*river.position_bounds(metadata, primitives)):
-            building_ids.add(extras["osm_id"])
+    building_ids = set(river.EXCLUDED_BUILDINGS) | downtown_building_ids(args.downtown_archive)
     outputs = [(tile["id"], export(args.archives / "offline" / tile["source"], tile, building_ids)) for tile in TILES]
     for name, content in outputs:
         target = ROOT / f"public/atlas-river/{name}.bin.gz"

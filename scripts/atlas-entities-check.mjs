@@ -119,6 +119,14 @@ for (const [name, zone] of Object.entries(zones)) {
 	assert.ok(zone.x > DOWNTOWN.west && zone.x < DOWNTOWN.east && zone.z > DOWNTOWN.north && zone.z < DOWNTOWN.south,
 		`${name} zone sits outside the downtown scene`);
 }
+for (const id of ["west-loop", "near-south-side"]) {
+	const mesh = gunzipSync(read(`public/atlas-river/${id}.bin.gz`));
+	let foliage = 0;
+	for (let offset = 0; offset < mesh.length; offset += 32) {
+		if (mesh.readFloatLE(offset + 24) === 5) foliage += 1;
+	}
+	assert.ok(foliage > 0, `${id} carries seasonal foliage in its neighborhood detail mesh`);
+}
 assert.ok(census(zones.sidewalk.x, zones.sidewalk.z, 60, 24) > 0, "the sidewalk zone has no sidewalk in the baked mesh");
 assert.ok(census(zones.riverwalk.x, zones.riverwalk.z, 150, 4) > 0, "the riverwalk zone has no river beside it");
 assert.ok(census(zones.marina.x, zones.marina.z, 60, 4) > 0, "the marina zone has no water");

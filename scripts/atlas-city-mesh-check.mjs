@@ -42,13 +42,17 @@ for (const mesh of [overview, ...tiles]) {
   const unpacked = gunzipSync(packed);
   assert.equal(packed.length, mesh.bytes, mesh.id);
   assert.equal(unpacked.length, 96 * mesh.triangles, mesh.id);
-  assert(mesh.bytes <= (mesh === overview ? 850_000 : 220_000), mesh.id);
+  assert(mesh.bytes <= (mesh === overview ? 850_000 : 300_000), mesh.id);
   if (mesh !== overview) {
-    assert(mesh.triangles <= 14_500, mesh.id);
+    assert(mesh.triangles <= 20_000, mesh.id);
     assert(mesh.buildings <= mesh.sourceBuildings && mesh.roads <= mesh.sourceRoadSegments, mesh.id);
     assert(mesh.buildingCells <= mesh.buildings && mesh.buildingCells > 0, mesh.id);
+    assert(mesh.treeInstances <= 128, `${mesh.id} exceeds its deterministic tree-instance cap`);
+    assert.equal(mesh.treeTriangles, mesh.treeInstances * 8, `${mesh.id} tree geometry budget`);
+    assert(mesh.sourceTrees >= mesh.treeInstances, `${mesh.id} selected more trees than the source contains`);
   }
   const materials = new Set();
+  let foliageVertices = 0;
   for (let offset = 0; offset < unpacked.length; offset += 32) {
     const x = unpacked.readFloatLE(offset);
     const y = unpacked.readFloatLE(offset + 4);
@@ -57,6 +61,7 @@ for (const mesh of [overview, ...tiles]) {
     assert(boundsContain(overview.bounds, [x, z]) && Number.isFinite(y), mesh.id);
     assert(Number.isInteger(material) && material >= 0 && material <= 26, mesh.id);
     materials.add(material);
+    if (material === 5) foliageVertices += 1;
   }
   assert(materials.has(23), `${mesh.id} has mapped roads`);
   assert(materials.has(0), `${mesh.id} has building roofs`);
@@ -95,6 +100,9 @@ for (const mesh of [overview, ...tiles]) {
       }
     }
     assert.deepEqual([...remaining].map(({ label }) => label), []);
+  } else {
+    assert.equal(foliageVertices, mesh.treeInstances * 24, `${mesh.id} carries only its recorded tree instances as seasonal foliage`);
+    assert.equal(mesh.treeInstances > 0, mesh.sourceTrees > 0, `${mesh.id} tree source and baked foliage agree`);
   }
 }
-console.log(`${tiles.length} Chicago neighborhood meshes plus the overview verified`);
+console.log(`${tiles.length} Chicago neighborhood meshes plus the overview verified, including seasonal foliage budgets`);

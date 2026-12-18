@@ -2,7 +2,7 @@
 
 The primary WebGL Atlas shares one Chicago coordinate frame with the downtown scene. It loads one overview mesh for terrain, water, parks, major streets, airport runways, and an initial set of buildings. Explore streams denser neighborhood streets and buildings as the camera approaches. The downtown, West Loop, and Near South Side meshes provide the original detailed streets and landmark geometry. The overview terrain continues underneath those scenes.
 
-The overview covers 52.5 by 47.8 km, including O’Hare, the North Side, the South Side, and part of Lake Michigan. It samples elevation on a shared 525 m grid. The 65 detail tiles prioritize one building per 90 m cell before sampling additional buildings in the same cells. Local street segments are distributed over 210 m cells, with spare major street segments added where the overview budget runs out. The building meshes simplify footprints and estimate missing heights from levels or building type. Infill in the three original scene bounds skips footprints that overlap the existing building meshes and the authored landmark records.
+The overview covers 52.5 by 47.8 km, including O’Hare, the North Side, the South Side, and part of Lake Michigan. It samples elevation on a shared 525 m grid. The 65 detail tiles prioritize one building per 90 m cell before sampling additional buildings in the same cells. Local street segments are distributed over 210 m cells, with spare major street segments added where the overview budget runs out. Individual OpenStreetMap tree nodes add deterministic seasonal canopies, sampled to at most one tree per 140 m cell and capped at 128 instances per tile. Tree geometry shares the detail tile triangle budget. The building meshes simplify footprints and estimate missing heights from levels or building type. Infill in the three original scene bounds skips footprints that overlap the existing building meshes and the authored landmark records.
 
 ## Rebuild
 
@@ -14,7 +14,7 @@ python3 scripts/atlas-city-mesh.py /path/to/Chicago-3D-genmap --check
 node scripts/atlas-city-mesh-check.mjs
 ```
 
-`content/chicago-building-grid.json` records the origin of every export area and the Illinois OpenStreetMap snapshot. `content/atlas-city-meshes.json` records tile bounds, candidate and baked feature counts, triangle counts, and compressed size. Candidate counts use each tile’s owned area after clipping roads and filtering building footprints. The vertex buffers in `public/atlas-river/` are capped at 14,500 triangles and 220 kB compressed per detail tile. The geometry check verifies the budgets and samples building and street coverage in Bronzeville and Wicker Park, along with building infill in the Loop. The archives and source records stay local.
+`content/chicago-building-grid.json` records the origin of every export area and the Illinois OpenStreetMap snapshot. `content/atlas-city-meshes.json` records tile bounds, candidate and baked feature counts, triangle counts, and compressed size. Candidate counts use each tile’s owned area after clipping roads and filtering building footprints. Detail tiles are capped at 20,000 triangles and 300 kB compressed, with the browser loader's 2 MB decoded tile limit still enforced. The geometry check verifies the budgets and samples building, tree, and street coverage in Bronzeville and Wicker Park, along with building infill in the Loop. The archives and source records stay local.
 
 ## Data credits
 
