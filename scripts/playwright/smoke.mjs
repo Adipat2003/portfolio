@@ -33,6 +33,10 @@ async function capture(page, name) {
 	await session.detach();
 }
 
+function conditionChip(page, group, value) {
+	return page.locator(`.atlas-rail-group[data-group="${group}"] .atlas-rail-chip[data-condition="${value}"]`);
+}
+
 const viewports = [
 	{ name: "desktop", width: 1920, height: 1080 },
 	{ name: "laptop", width: 1440, height: 900 },
@@ -147,14 +151,30 @@ async function checkMatrix(page, mode, spots) {
 	return matrix;
 }
 
-/** Wheel the ride forward until the guide reaches the requested stop. */
-async function rideToStop(page, stopId, { idle = true } = {}) {
+/**
+ * Wheel the ride to a stop with native input and let it settle. A 240 px wheel
+ * is coarse against the stop spacing on a short chapter: one wheel can carry
+ * the ride past the stop it was riding to, and a forward-only helper then has
+ * no way back. The observable phase decides the direction after every step, so
+ * a step that overshoots is answered with a reverse wheel, the way a reader
+ * corrects a heavy flick.
+ */
+async function rideToStop(page, stopId, { label, idle = true } = {}) {
 	const reached = async () => (await page.locator(".willis-riverfront").getAttribute("data-guide-stop")) === stopId;
-	for (let step = 0; step < 14 && !(await reached()); step++) {
-		await page.mouse.wheel(0, 240);
-		await page.waitForTimeout(120);
+	const phasePill = async () => page.evaluate(() => {
+		const pills = [...document.querySelectorAll(".trip-dots .trip-stop")];
+		return pills.findIndex((pill) => pill.getAttribute("aria-current") === "step");
+	});
+	const target = label === undefined ? -1 : await page.evaluate((text) =>
+		[...document.querySelectorAll(".trip-dots .trip-stop")]
+			.findIndex((pill) => pill.getAttribute("aria-label") === text), label);
+	for (let step = 0; step < 24 && !(await reached()); step++) {
+		const backward = target >= 0 && (await phasePill()) > target;
+		await page.mouse.wheel(0, backward ? -120 : 120);
+		await page.waitForTimeout(140);
+		if (await reached()) break;
 		// The one-second idle settle registers the arrival, so the wheel pauses before it.
-		if (step % 2 === 1) await page.waitForTimeout(1550);
+		if (step % 2 === 1) await page.waitForTimeout(1450);
 		if (await reached()) break;
 	}
 	assert.ok(await reached(), `the ride reaches ${stopId}`);
@@ -379,11 +399,10 @@ try {
 		assert.equal(await disclosures.locator("summary").textContent(), "Map tools");
 		await disclosures.locator("summary").click();
 		await capture(page, "explore-tools");
-		assert.equal(await page.getByLabel("Time", { exact: true }).inputValue(), "daylight");
-		assert.equal(await page.getByLabel("Weather", { exact: true }).inputValue(), "clear");
-		for (const label of ["Landmark", "Drag", "Go to", "Time", "Weather", "Season", "Preview hour"]) {
+		for (const label of ["Landmark", "Drag", "Go to", "Preview hour"]) {
 			assert.ok(await page.getByLabel(label).count() >= 1, `Map tools contains the ${label} control`);
 		}
+		assert.equal(await page.locator(".atlas-conditions").count(), 1, "Explore keeps conditions visible outside Map tools");
 		assert.ok(await page.getByRole("button", { name: /^(Downtown|All Chicago)$/ }).count() >= 1, "Map tools contains the city extent control");
 		// The CTA network is a layers chip with an accessible name, so the toggle
 		// is found by its button role rather than by a wrapping label.
@@ -392,22 +411,22 @@ try {
 		assert.ok(await page.getByRole("button", { name: "Face north" }).count() === 1, "Map tools contains the compass");
 		assert.equal(await page.getByRole("button", { name: "Simple view" }).count(), 0, "the public Simple view action is gone");
 		assert.ok(await page.getByRole("button", { name: "Reset view" }).count() === 1, "Map tools contains a view reset");
-		await page.getByLabel("Time", { exact: true }).selectOption("night");
-		await page.getByLabel("Weather", { exact: true }).selectOption("snow");
-		const winter = page.locator('.riverfront-season[data-season="winter"]');
+		await conditionChip(page, "time", "night").click();
+		await conditionChip(page, "weather", "snow").click();
+		const winter = conditionChip(page, "season", "winter");
 		await winter.click();
 		assert.equal(await winter.getAttribute("aria-pressed"), "true", "winter season is selected");
 		assert.match(page.url(), /season=winter/, "the selected season is shareable in the Atlas URL");
 		await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.weather === "snow");
-		await page.getByLabel("Time", { exact: true }).selectOption("dusk");
-		assert.equal(await page.getByLabel("Weather", { exact: true }).inputValue(), "snow");
-		await page.getByRole("button", { name: "Back to now" }).click();
-		assert.equal(await page.getByLabel("Time", { exact: true }).inputValue(), "live");
-		assert.equal(await page.getByLabel("Weather", { exact: true }).inputValue(), "live");
-		assert.equal(await page.locator('.riverfront-season[data-season="winter"]').getAttribute("aria-pressed"), "false", "Back to now restores the automatic season");
+		await conditionChip(page, "time", "dusk").click();
+		assert.equal(await conditionChip(page, "weather", "snow").getAttribute("aria-pressed"), "true");
+		await page.getByRole("button", { name: "Back to live conditions" }).click();
+		assert.equal(await conditionChip(page, "time", "live").getAttribute("aria-pressed"), "true");
+		assert.equal(await conditionChip(page, "weather", "live").getAttribute("aria-pressed"), "true");
+		assert.equal(await conditionChip(page, "season", "auto").getAttribute("aria-pressed"), "true", "reset restores the automatic season");
 		assert.ok(!new URL(page.url()).searchParams.has("season"), "reset removes the season URL override");
-		await page.getByLabel("Time", { exact: true }).selectOption("daylight");
-		await page.getByLabel("Weather", { exact: true }).selectOption("clear");
+		await conditionChip(page, "time", "daylight").click();
+		await conditionChip(page, "weather", "clear").click();
 		// A drag pans the camera, and the mode never changes on its own.
 		const canvas = page.locator(".riverfront-canvas");
 		const grip = await canvas.boundingBox();
@@ -508,9 +527,16 @@ try {
 		assert.ok(await page.getByText(/Transfer to the Red Line at Jackson/).count() >= 1, "the transfer is labeled");
 		await page.mouse.move(720, 450);
 		await page.mouse.wheel(0, 130);
-		await page.locator(".riverfront-ride-train[data-transfer-marker=true]").waitFor({ timeout: 1500 });
-		await capture(page, "jackson-transfer");
+		// The walking leg is a transient state: the one-second idle settle pulls
+		// the ride back to the Jackson platform, so the car removal is waited on
+		// rather than sampled after the capture has spent the window.
+		await page.waitForFunction(() => {
+			const marker = document.querySelector(".riverfront-ride-train");
+			return marker?.dataset.transferMarker === "true" &&
+				document.querySelectorAll(".riverfront-ride-train [data-train-car]").length === 0;
+		}, null, { timeout: 5000 });
 		assert.equal(await page.locator(".riverfront-ride-train [data-train-car]").count(), 0, "the train hides on the walking leg");
+		await capture(page, "jackson-transfer");
 		await page.mouse.wheel(0, -130);
 		await page.waitForTimeout(1300);
 
@@ -551,8 +577,7 @@ try {
 		}
 		await page.waitForFunction(() => Number(document.querySelector(".riverfront-canvas")?.dataset.reveal) > .1);
 		await capture(page, "wells-mid");
-		await page.getByRole("button", { name: "Jump to Merchandise Mart" }).click();
-		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.guideStop === "40460");
+		await rideToStop(page, "40460", { label: "Jump to Merchandise Mart (Brown/Purple)", idle: true });
 		await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.reveal === "0.000");
 		await capture(page, "wells-after");
 		assert.ok(await page.locator(".station-artifact-sign").isVisible(), "the Mart stop shows the authored platform sign");

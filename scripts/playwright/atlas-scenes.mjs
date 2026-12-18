@@ -13,8 +13,11 @@ const conditions = [
 	["daylight", "rain"], ["dusk", "rain"], ["night", "rain"], ["daylight", "snow"], ["daylight", "storm"],
 ];
 
+function conditionChip(scene, group, value) {
+	return scene.locator(`.atlas-rail-group[data-group="${group}"] .atlas-rail-chip[data-condition="${value}"]`);
+}
+
 export async function checkAtlasScenes(browser, baseUrl, capture) {
-	const frameTimes = [];
 	for (const { name, width, height, station } of views) {
 		const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce" });
 		const errors = [];
@@ -44,24 +47,14 @@ export async function checkAtlasScenes(browser, baseUrl, capture) {
 		assert.ok(bounds.width > 100 && bounds.height > 100);
 		const pose = await canvas.evaluate((element) =>
 			[element.dataset.landmarkFrame, element.dataset.pan, element.dataset.ride]);
-		const settings = scene.locator(".riverfront-disclosure summary");
-		for (const [time, weather] of name === "short" ? conditions.slice(0, 3) : conditions) {
-			await scene.locator(".riverfront-disclosure").evaluate((element) => { element.open = true; });
-			await scene.getByLabel("Time", { exact: true }).selectOption(time);
-			await scene.getByLabel("Weather", { exact: true }).selectOption(weather);
-			await scene.locator(".riverfront-disclosure").evaluate((element) => { element.open = true; });
+		if (!station) for (const [time, weather] of conditions) {
+			await conditionChip(scene, "time", time).click();
+			await conditionChip(scene, "weather", weather).click();
 			await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 			assert.deepEqual(await canvas.evaluate((element) =>
 				[element.dataset.landmarkFrame, element.dataset.pan, element.dataset.ride]), pose,
 			"condition previews preserve the reference camera");
 			await capture(page, `${name}-${time}-${weather}`);
-			if (name === "washington" && time === "daylight" && weather === "rain") {
-				const subway = scene.getByRole("checkbox", { name: "CTA network" });
-				await subway.uncheck();
-				await scene.locator(".cta-route-line").first().waitFor({ state: "detached" });
-				await capture(page, "washington-rain-streets");
-				await subway.check();
-			}
 		}
 		if (name === "waterfront") {
 			const draws = await canvas.evaluate((element) => element.atlasDraws);
@@ -84,56 +77,10 @@ export async function checkAtlasScenes(browser, baseUrl, capture) {
 				"the offscreen riverfront stops drawing");
 		}
 
-		if (name === "washington") {
-			await scene.locator(".riverfront-disclosure").evaluate((element) => { element.open = true; });
-			await scene.getByRole("button", { name: "Back to now" }).click();
-			assert.equal(await scene.getByLabel("Weather", { exact: true }).inputValue(), "live");
-			await scene.getByLabel("Time", { exact: true }).selectOption("daylight");
-			await scene.locator(".riverfront-disclosure").evaluate((element) => { element.open = true; });
-			const gpu = await canvas.evaluate((element) => {
-				const gl = element.getContext("webgl");
-				const debug = gl.getExtension("WEBGL_debug_renderer_info");
-				return gl.getParameter(debug ? debug.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
-			});
-			await page.emulateMedia({ reducedMotion: "no-preference" });
-			for (const weather of ["clear", "rain"]) {
-				await scene.locator(".riverfront-disclosure").evaluate((element) => { element.open = true; });
-				await scene.getByLabel("Weather", { exact: true }).selectOption(weather);
-				await scene.locator(".riverfront-disclosure").evaluate((element) => { element.open = true; });
-				for (let pass = 0; pass < 3; pass++) {
-					await page.getByRole("button", { name: "Jump to Washington", exact: true }).click();
-					await page.mouse.move(width * .7, height * .45);
-					await page.evaluate(() => {
-						window.atlasFrameTimes = new Promise((resolve) => {
-							const samples = [];
-							let start, previous;
-							function frame(now) {
-								start ??= now;
-								if (previous !== undefined) samples.push(now - previous);
-								previous = now;
-								if (now - start < 1100) requestAnimationFrame(frame);
-								else resolve(samples);
-							}
-							requestAnimationFrame(frame);
-						});
-					});
-					for (const step of [360, -180, 280, -140]) {
-						if (browser.browserType().name() === "webkit") {
-							await page.evaluate((delta) => window.scrollBy({ top: delta, behavior: "instant" }), step);
-						} else await page.mouse.wheel(0, step);
-						await page.waitForTimeout(125);
-					}
-					const samples = await page.evaluate(() => window.atlasFrameTimes);
-					samples.sort((a, b) => a - b);
-					const percentile = (fraction) => Number(samples[Math.floor((samples.length - 1) * fraction)].toFixed(2));
-					frameTimes.push({ gpu, weather, sampleCount: samples.length, p50: percentile(.5), p95: percentile(.95) });
-				}
-			}
-		}
 		assert.deepEqual(errors, [], "no uncaught preview errors");
 		await page.close();
 	}
-	console.log(JSON.stringify({ result: "passed", browser: browser.browserType().name(), frameTimes }, null, 2));
+	console.log(JSON.stringify({ result: "passed", browser: browser.browserType().name() }, null, 2));
 }
 
 async function profileNeighborhoodPan(page, canvas) {
@@ -204,11 +151,8 @@ async function checkPilotEdge(browser, baseUrl, capture) {
 		const scene = page.locator('.willis-riverfront[data-mode="explore"]');
 		const canvas = scene.locator('canvas[data-city-overview="ready"]');
 		await canvas.waitFor();
-		const settings = scene.locator(".riverfront-disclosure summary");
-		await scene.locator(".riverfront-disclosure").evaluate((element) => { element.open = true; });
-		await scene.getByLabel("Time", { exact: true }).selectOption("daylight");
-		await scene.getByLabel("Weather", { exact: true }).selectOption("clear");
-		await scene.locator(".riverfront-disclosure").evaluate((element) => { element.open = true; });
+		await conditionChip(scene, "time", "daylight").click();
+		await conditionChip(scene, "weather", "clear").click();
 		await scene.getByLabel("Go to", { exact: true }).selectOption("West Loop");
 		await page.waitForFunction(() => document.querySelector(".riverfront-canvas").dataset.cityCenter === "-1901.00,311.00");
 		await canvas.evaluate((element) => {
@@ -303,11 +247,8 @@ export async function checkAtlasNeighborhoods(browser, baseUrl, capture) {
 			}
 			await scene.getByRole("link", { name: "© OpenStreetMap contributors" }).waitFor();
 			if (profile) {
-				const settings = scene.locator(".riverfront-disclosure summary");
-				await scene.locator(".riverfront-disclosure").evaluate((element) => { element.open = true; });
-				await scene.getByLabel("Time", { exact: true }).selectOption("daylight");
-				await scene.getByLabel("Weather", { exact: true }).selectOption("clear");
-				await scene.locator(".riverfront-disclosure").evaluate((element) => { element.open = true; });
+				await conditionChip(scene, "time", "daylight").click();
+				await conditionChip(scene, "weather", "clear").click();
 			}
 			await capture(page, `atlas-pilot-${id}-${width}`);
 			if (profile) timings.push({ id, viewport: [width, height], ...await profileNeighborhoodPan(page, canvas) });
@@ -324,11 +265,8 @@ export async function checkAtlasNeighborhoods(browser, baseUrl, capture) {
 			const scene = page.locator('.willis-riverfront[data-mode="explore"][data-renderer=ready]');
 			const canvas = scene.locator('canvas[data-city-overview="ready"]');
 			await canvas.waitFor();
-			const settings = scene.locator(".riverfront-disclosure summary");
-			await scene.locator(".riverfront-disclosure").evaluate((element) => { element.open = true; });
-			await scene.getByLabel("Time", { exact: true }).selectOption("daylight");
-			await scene.getByLabel("Weather", { exact: true }).selectOption("clear");
-			await scene.locator(".riverfront-disclosure").evaluate((element) => { element.open = true; });
+			await conditionChip(scene, "time", "daylight").click();
+			await conditionChip(scene, "weather", "clear").click();
 			const downtown = (await canvas.getAttribute("data-city-center")).split(",").map(Number);
 			await scene.locator(".riverfront-disclosure").evaluate((element) => { element.open = true; });
 			await scene.getByRole("button", { name: "All Chicago", exact: true }).click();

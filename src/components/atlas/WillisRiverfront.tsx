@@ -13,12 +13,12 @@ import { featuredRoute, type ChapterRoute, type ChapterStop } from "@/lib/atlas-
 import AtlasRiverfrontView from "./AtlasRiverfrontView";
 import type { CityFlightControls, RiverfrontMode } from "./AtlasRiverfrontView";
 import AtlasChooser from "./AtlasChooser";
+import AtlasConditionsRail from "./AtlasConditionsRail";
 import { atlas, landmarkNote } from "@/content/load";
 import { WALKTHROUGH_CHOOSER } from "@/content/atlas-walkthrough";
 import { WILLIS_ORBIT_DEFAULT, WILLIS_TOWER } from "@/content/willis-tower";
 import WillisTowerOrbit, { TowerOrbitControls } from "./WillisTowerOrbit";
 import HighlightList from "./HighlightList";
-import AtlasSeasonControls from "./AtlasSeasonControls";
 import AtlasDiscoveryPanel from "./AtlasDiscoveryPanel";
 import AtlasDiscoveryGuide from "./AtlasDiscoveryGuide";
 import { atlasDiscoveries, discoveriesForSeason, type AtlasDiscovery } from "@/content/atlas-discoveries";
@@ -373,31 +373,9 @@ export default function WillisRiverfront({
 		setSeason("auto");
 	};
 
-	const settings = !guided && renderer === "ready" ? (
-		<div className="riverfront-settings">
-			<label>Time
-				<select aria-label="Time" value={typeof time === "number" ? "custom" : time} onChange={(event) => setTime(event.currentTarget.value as RiverTime)}>
-					{typeof time === "number" ? <option value="custom" disabled>Custom hour</option> : null}
-					<option value="live">Live time</option>
-					<option value="dawn">Dawn</option>
-					<option value="daylight">Daylight</option>
-					<option value="dusk">Blue hour</option>
-					<option value="night">Night</option>
-				</select>
-			</label>
-			<label>Weather
-				<select aria-label="Weather" value={weather} onChange={(event) => setWeather(event.currentTarget.value as RiverWeatherMode)}>
-					<option value="live">Live weather</option>
-					<option value="clear">Clear</option>
-					<option value="partly-cloudy">Partly cloudy</option>
-					<option value="overcast">Overcast</option>
-					<option value="fog">Fog</option>
-					<option value="rain">Rain</option>
-					<option value="snow">Snow</option>
-					<option value="storm">Storm</option>
-				</select>
-			</label>
-		</div>
+	const conditions = exploring && renderer === "ready" ? (
+		<AtlasConditionsRail season={season} time={time} weather={weather} simulated={simulated}
+			onSeason={setSeason} onTime={setTime} onWeather={setWeather} onNow={resetConditions} />
 	) : null;
 	// One Map tools disclosure in the bottom panel holds every free-roam control.
 	const mapTools = !guided ? (
@@ -415,8 +393,6 @@ export default function WillisRiverfront({
 						<span>CTA network</span>
 					</button>
 				</div>
-				{settings}
-				<AtlasSeasonControls value={season} onChange={setSeason} />
 				<button ref={guideTrigger} type="button" className="riverfront-details-toggle" aria-expanded={guideOpen} onClick={() => setGuideOpen(true)}>Field guide</button>
 				<HighlightList highlights={highlightList} selected={selectedHighlight}
 					categories={highlightCategories.filter((category) => category !== "seasonal")} onCategoriesChange={(categories) => setHighlightCategories([...categories.filter((category) => category !== "seasonal"), "seasonal"])}
@@ -469,7 +445,6 @@ export default function WillisRiverfront({
 							orbit.adjust(yaw, pitch, zoom);
 						}}
 						showLighting={visiblePlace === "willis"} />
-					<button type="button" className="riverfront-now" disabled={!simulated} onClick={resetConditions}>Back to now</button>
 				</div>
 				
 			</div>
@@ -535,6 +510,7 @@ export default function WillisRiverfront({
 						snow={snow} />
 					{renderer === "ready" ? <a className="riverfront-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> : null}
 				</div>}
+			{conditions}
 
 			{choosing ? (
 				<AtlasChooser onRide={onChooseRide ?? enterGuide ?? (() => {})} onExplore={onChooseExplore ?? (() => {})} copy={WALKTHROUGH_CHOOSER} />

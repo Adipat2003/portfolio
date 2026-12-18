@@ -60,14 +60,20 @@ try {
     assert.equal(await page.locator(`[data-discovery="${id}"]:not([aria-hidden="true"])`).count(), 0, `${id} reuses its existing map landmark instead of adding a duplicate pin`);
   }
 
-  const seasons = page.locator('.riverfront-season');
-  assert.equal(await seasons.count(), 4, 'four season controls render');
+  // The seasons rail keeps every season on the map itself, so the check drives the
+  // chips directly instead of opening a menu.
+  const seasons = page.locator('.atlas-rail-group[data-group="season"] .atlas-rail-chip');
+  assert.equal(await seasons.count(), 5, 'the rail carries current plus four seasons');
+  const current = page.locator('.atlas-rail-group[data-group="season"] .atlas-rail-chip[data-condition="auto"]');
+  assert.equal(await current.getAttribute('aria-pressed'), 'true', 'the current season starts active');
   for (const season of ['spring', 'summer', 'autumn', 'winter']) {
-    const button = page.locator(String.raw`.riverfront-season[data-season="${season}"]`);
+    const button = page.locator(String.raw`.atlas-rail-group[data-group="season"] .atlas-rail-chip[data-condition="${season}"]`);
     await button.click();
     await page.waitForFunction((value) => document.querySelector('.willis-riverfront')?.dataset.season === value, season);
     assert.equal(await button.getAttribute('aria-pressed'), 'true', season + ' is active in place');
   }
+  await current.click();
+  assert.equal(await current.getAttribute('aria-pressed'), 'true', 'current returns to the live season');
 
   const fieldGuideButton = page.locator('.riverfront-details-toggle');
   await fieldGuideButton.click();
@@ -116,10 +122,9 @@ try {
   await preference.waitForFunction(() => document.querySelector('.willis-riverfront')?.dataset.mode === 'explore');
   await preference.waitForFunction(() => Number(document.querySelector('.riverfront-canvas')?.dataset.entities ?? 0) > 0, null, { polling: 200, timeout: 90000 });
   assert.equal(await preference.locator('.willis-riverfront').getAttribute('data-season'), 'summer', 'the URL season takes precedence over local storage');
-  assert.equal(await preference.locator('.riverfront-season[data-season="summer"]').getAttribute('aria-pressed'), 'true');
-  const preferenceTools = preference.locator('.riverfront-disclosure');
-  if (!(await preferenceTools.evaluate((element) => element.open))) await preferenceTools.locator('summary').click();
-  await preference.getByRole('button', { name: 'Current' }).click();
+  const summer = preference.locator('.atlas-rail-group[data-group="season"] .atlas-rail-chip[data-condition="summer"]');
+  assert.equal(await summer.getAttribute('aria-pressed'), 'true');
+  await preference.getByRole('button', { name: 'Season: Current' }).click();
   await preference.waitForFunction(() => !new URL(location.href).hash.includes('season='));
   assert.equal(await preference.evaluate(() => localStorage.getItem('atlas-season-override-v1')), null, 'reset clears the stored season override');
   await preference.close();

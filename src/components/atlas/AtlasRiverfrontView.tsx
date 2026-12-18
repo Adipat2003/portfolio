@@ -4,16 +4,17 @@ import { riverLandmarks, type RiverLandmark } from "@/content/river-landmarks";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent, RefObject } from "react";
-import { addWillisTower, WILLIS_ORBIT_DEFAULT } from "@/content/willis-tower";
+import { addWillisTower, moveOrbit, WILLIS_ORBIT_DEFAULT } from "@/content/willis-tower";
 import { addMarinaCity } from "@/lib/atlas-marina-city";
 import { mountRiverRenderer, riverCamera, riverEntryZoom, RIVER_MARINA, RIVER_WILLIS } from "@/lib/atlas-river-renderer";
-import { CITY_CAPTURE_ZOOM, CITY_CPU_TILES, CITY_DESCENT_ZOOM, CITY_DESTINATIONS, CITY_LABEL_ZOOM, CITY_OVERVIEW, nearbyCityDetails } from "@/lib/atlas-city";
+import { CITY_CAPTURE_ZOOM, CITY_CPU_TILES, CITY_DESCENT_ZOOM, CITY_DESTINATIONS, CITY_LABEL_ZOOM, CITY_MIN_ZOOM, CITY_OVERVIEW, nearbyCityDetails } from "@/lib/atlas-city";
 import type { CityDestination } from "@/lib/atlas-city";
 import type { getRiverEnvironment } from "@/lib/atlas-river-environment";
 import { projectRailcar } from "@/lib/atlas-railcar";
 import { createEntityEngine, entityRequests } from "@/lib/atlas-entities";
 import { atlasDiscoveries, type AtlasDiscovery } from "@/content/atlas-discoveries";
 import { riverPointFromCoordinate } from "@/lib/atlas-geo";
+import { measurePinch, panForZoomAnchor } from "@/lib/atlas-cursor-zoom";
 import { orbitKeys } from "./WillisTowerOrbit";
 import { guidedPositionOn, guidedTrainOn, type ChapterRoute } from "@/lib/atlas-guided-route";
 import { riverCtaRoutes, riverCtaStations } from "@/lib/atlas-river-cta";
@@ -185,6 +186,9 @@ export default function AtlasRiverfrontView(props: Props) {
 	const entryFactor = useRef(1);
 	const redraw = useRef<(() => void) | null>(null);
 	const displayed = useRef<CameraPose | null>(null);
+	// Wheel events can arrive several times between renderer frames. Keep the
+	// predicted pose synchronous so each event anchors against the previous one.
+	const pendingWheelZoom = useRef<{ view: TowerOrbit["view"]; pan: RiverPan } | null>(null);
 	const flight = useRef<{ from: CameraPose; start: number; city: boolean } | null>(null);
 	const pointer = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null);
 	const { view, adjust } = props.orbit;
@@ -387,6 +391,14 @@ export default function AtlasRiverfrontView(props: Props) {
 	}, []);
 
 	useLayoutEffect(() => {
+		const pendingWheel = pendingWheelZoom.current;
+		if (pendingWheel) {
+			const view = props.orbit.view;
+			const matches = props.mode === "explore" && Math.abs(view.yaw - pendingWheel.view.yaw) < 1e-7 &&
+				Math.abs(view.pitch - pendingWheel.view.pitch) < 1e-7 && Math.abs(view.zoom - pendingWheel.view.zoom) < 1e-7 &&
+				Math.abs(props.pan[0] - pendingWheel.pan[0]) < 1e-4 && Math.abs(props.pan[1] - pendingWheel.pan[1]) < 1e-4;
+			if (!matches) pendingWheelZoom.current = null;
+		}
 		if (current.current.orbit.view !== props.orbit.view ||
 			current.current.pan !== props.pan || current.current.place !== props.place || (props.guideProgress ?? 0) > .02) {
 			entryFinished.current = true;
@@ -510,6 +522,11 @@ export default function AtlasRiverfrontView(props: Props) {
 				element.dataset.entityVisible = String(entityState?.visible ?? 0);
 				element.dataset.entityDraws = String(entityState?.drawCalls ?? 0);
 				displayed.current = { view, pan: cameraPan, guide: cameraGuide, place, center: camera.center };
+				const pendingWheel = pendingWheelZoom.current;
+				if (pendingWheel && Math.abs(view.zoom - pendingWheel.view.zoom) < 1e-7 &&
+					Math.abs(cameraPan[0] - pendingWheel.pan[0]) < 1e-4 && Math.abs(cameraPan[1] - pendingWheel.pan[1]) < 1e-4) {
+					pendingWheelZoom.current = null;
+				}
 				element.dataset.cityFlight = selecting?.city && flight.current ? "descending" : "idle";
 				const destination = flight.current?.city && flight.current.from.view.zoom <= CITY_LABEL_ZOOM && !reduced.matches
 					? current.current.cityFlight.destination : undefined;
@@ -644,13 +661,15 @@ export default function AtlasRiverfrontView(props: Props) {
 		return true;
 	}
 
-	function zoomAt(factor: number, client?: readonly [number, number]) {
+	function zoomAt(factor: number, client?: readonly [number, number]): boolean {
 		const { mode, orbit, selectDestination } = current.current;
-		if (mode !== "explore") return;
+		if (mode !== "explore") return false;
 		const activeFlight = flight.current;
-		if (activeFlight?.city && factor > 1 && orbit.view.zoom > activeFlight.from.view.zoom) return;
+		if (activeFlight?.city && factor > 1 && orbit.view.zoom > activeFlight.from.view.zoom) return false;
 		interruptCityFlight();
-		const zoom = displayed.current?.view.zoom ?? orbit.view.zoom;
+		const frame = displayed.current;
+		const pending = pendingWheelZoom.current;
+		const zoom = pending?.view.zoom ?? frame?.view.zoom ?? orbit.view.zoom;
 		const rect = canvas.current?.getBoundingClientRect();
 		if (selectDestination && rect && zoom <= CITY_CAPTURE_ZOOM && zoom * factor > CITY_CAPTURE_ZOOM) {
 			const [x, y] = client ? [client[0] - rect.left, client[1] - rect.top] : [rect.width / 2, rect.height / 2];
@@ -665,11 +684,29 @@ export default function AtlasRiverfrontView(props: Props) {
 				}
 			}
 			if (nearest) {
+				pendingWheelZoom.current = null;
 				selectDestination(nearest);
-				return;
+				return true;
 			}
 		}
+		if (rect) {
+			const view = pending?.view ?? frame?.view ?? orbit.view;
+			const pan = pending?.pan ?? frame?.pan ?? current.current.pan;
+			const target = riverLandmarks[frame?.place ?? current.current.place].target;
+			const guide = frame?.guide ?? current.current.exploreGuide;
+			const x = client ? client[0] - rect.left : rect.width / 2;
+			const y = client ? client[1] - rect.top : rect.height / 2;
+			const aspect = rect.width / Math.max(1, rect.height);
+			const before = riverCamera(view, target, aspect, pan, guide);
+			const nextView = moveOrbit(view, 0, 0, factor, CITY_MIN_ZOOM);
+			const after = riverCamera(nextView, target, aspect, pan, guide);
+			const anchoredPan = panForZoomAnchor(before, after, pan, x, y, rect.width, rect.height);
+			const nextPan = anchoredPan ?? pan;
+			pendingWheelZoom.current = { view: nextView, pan: nextPan };
+			if (anchoredPan) current.current.setPan(anchoredPan);
+		}
 		orbit.adjust(0, 0, factor);
+		return false;
 	}
 
 	useLayoutEffect(() => {
@@ -686,11 +723,7 @@ export default function AtlasRiverfrontView(props: Props) {
 		let claimed = false;
 		function measure(touches: TouchList) {
 			const [first, second] = Array.from(touches).slice(0, 2);
-			return {
-				x: (first.clientX + second.clientX) / 2,
-				y: (first.clientY + second.clientY) / 2,
-				span: Math.max(1, Math.hypot(first.clientX - second.clientX, second.clientY - second.clientY)),
-			};
+			return measurePinch(first, second);
 		}
 		function touchStart(event: TouchEvent) {
 			if (event.touches.length !== 2 || !event.cancelable) return;
@@ -710,8 +743,8 @@ export default function AtlasRiverfrontView(props: Props) {
 			baseline = next;
 			stopEntryZoom();
 			if (Math.abs(zoom - 1) > .005) {
-				if (!flight.current?.city) dragBy(element!, dx, dy);
-				zoomAt(zoom, [next.x, next.y]);
+				const captured = zoomAt(zoom, [next.x, next.y]);
+				if (!captured && !flight.current?.city) dragBy(element!, dx, dy);
 			} else dragBy(element!, dx, dy);
 		}
 		function touchEnd(event: TouchEvent) {
