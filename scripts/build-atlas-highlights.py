@@ -38,11 +38,16 @@ CENSUS = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress"
 BELI_RESY = "https://www.beli.com"
 OPENTABLE = "https://www.opentable.com"
 
+# The mark sits at the Census Geocoder's approximate street-address position, so
+# every access line says so in visitor-facing language and no card implies a
+# verified entrance.
+DISCLOSURE = "The map mark sits at the approximate address position from the US Census Geocoder, not a verified entrance."
+
 # Operator facts, each captured from the operator's own page while matching.
 OPERATORS = {
     "bavettes": dict(
         lead="A steakhouse on Kinzie Street in River North.",
-        detail="The operator's own site names it a steakhouse, runs a Bar and Boeuf room at 218 W Kinzie St, and lists valet at 230 W Kinzie Street. The record carried a temporary-closure notice with reopening planned for mid-November; the operator's site now shows reservations available again.",
+        detail="The operator's own site names it a steakhouse, runs a Bar and Boeuf room at 218 W Kinzie St, and lists valet at 230 W Kinzie Street. The Chicago page carries a Welcome Back notice with reservations now available, and the About page publishes the hours, the valet door and a booking window that opens 21 days ahead at 9 AM.",
         access="218 W Kinzie St, Chicago, IL 60654. Monday to Thursday 4pm to 10:30pm, Friday and Saturday 3pm to 11pm, Sunday 3pm to 10:30pm, with holiday hours published. Valet at 230 W Kinzie Street. 312-624-8154. Reservations open 21 days ahead at 9am.",
         sources=["https://www.bavettessteakhouse.com/chicago/about"],
     ),
@@ -299,7 +304,7 @@ def emit(out_path, args, places, discoveries, storefronts, basemap, landmarks):
             lead=operator["lead"],
             listing="%s at rank %d" % (COLLECTION_LABEL[place["collection"]], place["rank"]),
             detail=operator["detail"],
-            access=operator["access"],
+            access=operator["access"] + " " + DISCLOSURE,
             cadence="standing scene",
             notice=place.get("notice"),
             sources=sources,
@@ -383,7 +388,7 @@ def urllib_quote(text):
 
 
 
-HEADER = """import { ATLAS_BUILDING_HIGHLIGHTS } from "./atlas-building-highlights";
+HEADER = """import { ATLAS_BUILDING_HIGHLIGHTS, type AtlasBuildingMotion } from "./atlas-building-highlights";
 import { atlas } from "./load";
 
 /**
@@ -393,7 +398,9 @@ import { atlas } from "./load";
  * Restaurants are the ten public-list records in content/public-places.json,
  * with addresses and room facts taken from each operator's own page and the
  * mark anchored at the US Census Geocoder's approximate street-address
- * location, which is not an entrance. Public list positions are quoted as
+ * location, which is not an entrance. Every restaurant record's access line
+ * repeats that in its own words, so a card read on its own, in either facade,
+ * never implies a verified entrance. Public list positions are quoted as
  * lists, never as recommendations, and the private Bite Radar visits stay out
  * of this file entirely.
  *
@@ -407,6 +414,11 @@ import { atlas } from "./load";
  *
  * Architecture marks read the building registry, so one record drives the
  * outline in the world view, the CTA stop bindings, the list and the Dispatch.
+ * Each record carries its registry motion preset and its setbacks, so the
+ * reveal follows the building's own physical feature: Willis walks the three
+ * setback rings up the tower in turn, the Marina City pair reveals in the
+ * preset's order, Aqua's perimeter sweeps, and the Wrigley group leads with
+ * its clock tower. Reduced motion paints the final state with no reveal.
  *
  * Local metres are the river scene frame of src/lib/atlas-river-cta.ts: x east,
  * z south, one unit one metre, origin 41.8848 N, 87.6325 W. Headings are
@@ -426,6 +438,16 @@ export type HighlightMark =
   | { kind: "storefront"; center: LocalMetres; heading: number; width: number }
   | { kind: "ring"; ring: readonly LocalMetres[] }
   | { kind: "segment"; start: LocalMetres; end: LocalMetres };
+
+/**
+ * How a mark draws when it arrives or is selected, carried over from the
+ * building registry's motion preset keyed to each building's own physical
+ * feature.
+ */
+export type HighlightMotion = AtlasBuildingMotion;
+
+/** A setback ring with the height each one is drawn at. */
+export type HighlightSetback = { height: number; ring: readonly LocalMetres[] };
 
 /**
  * How the record stands in time. A standing scene holds year round, a recurring
@@ -458,6 +480,12 @@ export type AtlasHighlight = {
   mark: HighlightMark;
   /** The mark drawn when the record is selected. */
   selectedMark?: HighlightMark;
+  /** Registry motion preset, architecture records only. */
+  motion?: HighlightMotion;
+  /** City group the record belongs to, e.g. "marina-city". */
+  group?: string;
+  /** Setback rings with the height each one is drawn at, Willis Tower only. */
+  setbacks?: readonly HighlightSetback[];
   /** City-scale zoom where the mark first draws. */
   minimumZoom: number;
 };
@@ -482,6 +510,11 @@ export const architectureHighlights: readonly AtlasHighlight[] = ATLAS_BUILDING_
   anchor: [building.anchors!.ground[0], building.anchors!.ground[2]],
   mark: { kind: "ring", ring: building.outline },
   selectedMark: { kind: "ring", ring: building.outline },
+  motion: building.motion,
+  // The registry array is inferred per entry, so an optional field is read
+  // through a presence check rather than a cast.
+  group: "group" in building ? building.group : undefined,
+  setbacks: "setbacks" in building ? building.setbacks : undefined,
   minimumZoom: 0.05,
 }));
 

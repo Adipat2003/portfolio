@@ -16,7 +16,7 @@ assert.equal(config.options.resolveJsonModule, false, "service must not enable b
 
 // Inspect the full program: imports can bypass tsconfig exclusions.
 const program = ts.createProgram(config.fileNames, config.options);
-for (const name of ["public-places", "geographic-map"]) {
+for (const name of ["public-places", "geographic-map", "atlas-highlights"]) {
 	const path = fileURLToPath(new URL(`src/content/${name}.ts`, root));
 	assert.ok(!program.getSourceFile(path), `${name} must stay frontend-only`);
 }

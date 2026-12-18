@@ -1,4 +1,4 @@
-import { ATLAS_BUILDING_HIGHLIGHTS } from "./atlas-building-highlights";
+import { ATLAS_BUILDING_HIGHLIGHTS, type AtlasBuildingMotion } from "./atlas-building-highlights";
 import { atlas } from "./load";
 
 /**
@@ -8,7 +8,9 @@ import { atlas } from "./load";
  * Restaurants are the ten public-list records in content/public-places.json,
  * with addresses and room facts taken from each operator's own page and the
  * mark anchored at the US Census Geocoder's approximate street-address
- * location, which is not an entrance. Public list positions are quoted as
+ * location, which is not an entrance. Every restaurant record's access line
+ * repeats that in its own words, so a card read on its own, in either facade,
+ * never implies a verified entrance. Public list positions are quoted as
  * lists, never as recommendations, and the private Bite Radar visits stay out
  * of this file entirely.
  *
@@ -22,6 +24,11 @@ import { atlas } from "./load";
  *
  * Architecture marks read the building registry, so one record drives the
  * outline in the world view, the CTA stop bindings, the list and the Dispatch.
+ * Each record carries its registry motion preset and its setbacks, so the
+ * reveal follows the building's own physical feature: Willis walks the three
+ * setback rings up the tower in turn, the Marina City pair reveals in the
+ * preset's order, Aqua's perimeter sweeps, and the Wrigley group leads with
+ * its clock tower. Reduced motion paints the final state with no reveal.
  *
  * Local metres are the river scene frame of src/lib/atlas-river-cta.ts: x east,
  * z south, one unit one metre, origin 41.8848 N, 87.6325 W. Headings are
@@ -40,6 +47,16 @@ export type HighlightMark =
   | { kind: "storefront"; center: LocalMetres; heading: number; width: number }
   | { kind: "ring"; ring: readonly LocalMetres[] }
   | { kind: "segment"; start: LocalMetres; end: LocalMetres };
+
+/**
+ * How a mark draws when it arrives or is selected, carried over from the
+ * building registry's motion preset keyed to each building's own physical
+ * feature.
+ */
+export type HighlightMotion = AtlasBuildingMotion;
+
+/** A setback ring with the height each one is drawn at. */
+export type HighlightSetback = { height: number; ring: readonly LocalMetres[] };
 
 /**
  * How the record stands in time. A standing scene holds year round, a recurring
@@ -72,6 +89,12 @@ export type AtlasHighlight = {
   mark: HighlightMark;
   /** The mark drawn when the record is selected. */
   selectedMark?: HighlightMark;
+  /** Registry motion preset, architecture records only. */
+  motion?: HighlightMotion;
+  /** City group the record belongs to, e.g. "marina-city". */
+  group?: string;
+  /** Setback rings with the height each one is drawn at, Willis Tower only. */
+  setbacks?: readonly HighlightSetback[];
   /** City-scale zoom where the mark first draws. */
   minimumZoom: number;
 };
@@ -86,9 +109,9 @@ export const atlasHighlights: readonly AtlasHighlight[] = [
     neighborhood: "River North",
     lead: "A steakhouse on Kinzie Street in River North.",
     listing: "listed on the public Beli x Resy top-rated list, published October 30, 2026 at rank 1",
-    detail: "The operator's own site names it a steakhouse, runs a Bar and Boeuf room at 218 W Kinzie St, and lists valet at 230 W Kinzie Street. The record carried a temporary-closure notice with reopening planned for mid-November; the operator's site now shows reservations available again.",
-    access: "218 W Kinzie St, Chicago, IL 60654. Monday to Thursday 4pm to 10:30pm, Friday and Saturday 3pm to 11pm, Sunday 3pm to 10:30pm, with holiday hours published. Valet at 230 W Kinzie Street. 312-624-8154. Reservations open 21 days ahead at 9am.",
-    notice: "Official site reports a temporary closure with reopening planned for mid-November. Check the restaurant before visiting.",
+    detail: "The operator's own site names it a steakhouse, runs a Bar and Boeuf room at 218 W Kinzie St, and lists valet at 230 W Kinzie Street. The Chicago page carries a Welcome Back notice with reservations now available, and the About page publishes the hours, the valet door and a booking window that opens 21 days ahead at 9 AM.",
+    access: "218 W Kinzie St, Chicago, IL 60654. Monday to Thursday 4pm to 10:30pm, Friday and Saturday 3pm to 11pm, Sunday 3pm to 10:30pm, with holiday hours published. Valet at 230 W Kinzie Street. 312-624-8154. Reservations open 21 days ahead at 9am. The map mark sits at the approximate address position from the US Census Geocoder, not a verified entrance.",
+    notice: "The operator's Chicago page carries a Welcome Back notice and reports reservations are now available.",
     cadence: "standing scene",
     sources: ["https://www.bavettessteakhouse.com/chicago/about", "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=218%2BW%2BKinzie%2BSt%2C%2BChicago%2C%2BIL&benchmark=Public_AR_Current&format=json", "https://www.beli.com"],
     anchor: [-158.8, -490.7],
@@ -104,7 +127,7 @@ export const atlasHighlights: readonly AtlasHighlight[] = [
     lead: "Progressive Indian fine dining on Huron Street in River North.",
     listing: "listed on the public Beli x Resy top-rated list, published October 30, 2026 at rank 2",
     detail: "The operator describes progressive Indian fine dining and presents the restaurant as Michelin starred. The pastry team makes cakes for celebrations on request.",
-    access: "217 West Huron Street, Chicago, Illinois 60654. 312-291-9427.",
+    access: "217 West Huron Street, Chicago, Illinois 60654. 312-291-9427. The map mark sits at the approximate address position from the US Census Geocoder, not a verified entrance.",
     cadence: "standing scene",
     sources: ["https://www.indiennechicago.com/information", "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=217%2BW%2BHuron%2BSt%2C%2BChicago%2C%2BIL&benchmark=Public_AR_Current&format=json", "https://www.beli.com"],
     anchor: [-201.8, -1102.2],
@@ -120,7 +143,7 @@ export const atlasHighlights: readonly AtlasHighlight[] = [
     lead: "A Lincoln Park pub pairing select ales with hearty pub fare and dishes rooted in India.",
     listing: "listed on the public Beli x Resy top-rated list, published October 30, 2026 at rank 3",
     detail: "The menu offers select ales and cocktails, paired with hearty pub fare and dishes with their roots in India, which is the pairing to look for when ordering across the list.",
-    access: "1000 W Armitage Ave, Chicago, IL. 773-270-6402. Reservations open 21 days ahead at 9am.",
+    access: "1000 W Armitage Ave, Chicago, IL. 773-270-6402. Reservations open 21 days ahead at 9am. The map mark sits at the approximate address position from the US Census Geocoder, not a verified entrance.",
     cadence: "standing scene",
     sources: ["https://www.armitagealehouse.com/about", "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=1000%2BW%2BArmitage%2BAve%2C%2BChicago%2C%2BIL&benchmark=Public_AR_Current&format=json", "https://www.beli.com"],
     anchor: [-1738.5, -3705.4],
@@ -136,7 +159,7 @@ export const atlasHighlights: readonly AtlasHighlight[] = [
     lead: "A West Loop restaurant and pastificio from chef Sarah Grueneberg.",
     listing: "listed on the public Beli x Resy top-rated list, published October 30, 2026 at rank 4",
     detail: "The operator describes cooking with a traditional heart and a modern hand, food that is soulful, surprising and filled with storytelling. The chef cooked with her grandparents on their ranch in Victoria, Texas, and came to Chicago in 2005 to join Spiaggia.",
-    access: "1020 West Madison Street, Chicago IL 60607. 312-888-3041, with reservations handled through the operator's reservations page.",
+    access: "1020 West Madison Street, Chicago IL 60607. 312-888-3041, with reservations handled through the operator's reservations page. The map mark sits at the approximate address position from the US Census Geocoder, not a verified entrance.",
     cadence: "standing scene",
     sources: ["https://monteverdechicago.com/about/", "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=1020%2BW%2BMadison%2BSt%2C%2BChicago%2C%2BIL&benchmark=Public_AR_Current&format=json", "https://www.beli.com"],
     anchor: [-1710.8, 338.1],
@@ -152,7 +175,7 @@ export const atlasHighlights: readonly AtlasHighlight[] = [
     lead: "A West Loop room built to unwind, eat, drink and listen to music.",
     listing: "listed on the public Beli x Resy top-rated list, published October 30, 2026 at rank 5",
     detail: "The operator's own story describes Maxwells as the brainchild of Underscore Hospitality partners Josh Tilden and Erling Wu-Bower, opened as their ideal place to unwind, eat, drink and listen to music with family and friends.",
-    access: "1516 W Carroll Ave, Chicago, IL 60607. 312-896-4410. Tuesday to Thursday 4:30pm to 9pm, with later hours published for the rest of the week.",
+    access: "1516 W Carroll Ave, Chicago, IL 60607. 312-896-4410. Tuesday to Thursday 4:30pm to 9pm, with later hours published for the rest of the week. The map mark sits at the approximate address position from the US Census Geocoder, not a verified entrance.",
     cadence: "standing scene",
     sources: ["https://www.maxwellstrading.com/about", "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=1516%2BW%2BCarroll%2BAve%2C%2BChicago%2C%2BIL&benchmark=Public_AR_Current&format=json", "https://www.beli.com"],
     anchor: [-2713.1, -296.4],
@@ -168,7 +191,7 @@ export const atlasHighlights: readonly AtlasHighlight[] = [
     lead: "The Marshall Field's Walnut Room, the dining room inside Macy's on State Street.",
     listing: "listed on the public OpenTable weekly most-booked list, checked October 30, 2026 at rank 1",
     detail: "The operator describes rare Circassian walnut paneling, dazzling Austrian crystal chandeliers, and an expansive 17,000-square-foot dining room, and frames the room as a timeless blend of elegance and comfort. The Christmas holidays are the period the operator singles out.",
-    access: "111 North State Street, Chicago, Illinois 60602. 312-781-5219.",
+    access: "111 North State Street, Chicago, Illinois 60602. 312-781-5219. The map mark sits at the approximate address position from the US Census Geocoder, not a verified entrance.",
     cadence: "standing scene",
     sources: ["https://macysrestaurants.com/walnut-room/", "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=111%2BN%2BState%2BSt%2C%2BChicago%2C%2BIL&benchmark=Public_AR_Current&format=json", "https://www.opentable.com"],
     anchor: [389.4, 123.3],
@@ -184,7 +207,7 @@ export const atlasHighlights: readonly AtlasHighlight[] = [
     lead: "Riverfront Italian dining on the Chicago Riverwalk at Clark Street.",
     listing: "listed on the public OpenTable weekly most-booked list, checked October 30, 2026 at rank 2",
     detail: "The operator places the restaurant on the Chicago Riverwalk and runs it cash-free, with valet on James Tyree Way and boat docking for guests arriving by water.",
-    access: "317 N Clark St, Chicago, IL. One block north of the Clark/Lake stop on the Blue Line. Cash-free. Valet on James Tyree Way. Boat docking offered.",
+    access: "317 N Clark St, Chicago, IL. One block north of the Clark/Lake stop on the Blue Line. Cash-free. Valet on James Tyree Way. Boat docking offered. The map mark sits at the approximate address position from the US Census Geocoder, not a verified entrance.",
     cadence: "standing scene",
     sources: ["https://www.pizzeriaportofino.com/", "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=317%2BN%2BClark%2BSt%2C%2BChicago%2C%2BIL&benchmark=Public_AR_Current&format=json", "https://www.opentable.com"],
     anchor: [128.0, -363.2],
@@ -200,7 +223,7 @@ export const atlasHighlights: readonly AtlasHighlight[] = [
     lead: "A Mediterranean restaurant in the 300 N LaSalle block in River North.",
     listing: "listed on the public OpenTable weekly most-booked list, checked October 30, 2026 at rank 3",
     detail: "The operator describes a Mediterranean restaurant with boat docking for guests arriving by water, and publishes reservations up to 14 days ahead, released at midnight.",
-    access: "300 N Lasalle, Chicago, IL 60654. Reservations open 14 days ahead at midnight. Boat docking offered.",
+    access: "300 N Lasalle, Chicago, IL 60654. Reservations open 14 days ahead at midnight. Boat docking offered. The map mark sits at the approximate address position from the US Census Geocoder, not a verified entrance.",
     cadence: "standing scene",
     sources: ["https://www.naiarestaurant.com/location/naia/", "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=300%2BN%2BLaSalle%2BSt%2C%2BChicago%2C%2BIL&benchmark=Public_AR_Current&format=json", "https://www.opentable.com"],
     anchor: [-9.6, -356.8],
@@ -216,7 +239,7 @@ export const atlasHighlights: readonly AtlasHighlight[] = [
     lead: "A modern Italian steakhouse on Canal Street.",
     listing: "listed on the public OpenTable weekly most-booked list, checked October 30, 2026 at rank 4",
     detail: "The operator describes a menu of refined Italian dishes and American steakhouse classics, which is the split to expect across the list.",
-    access: "233 N Canal St, Chicago, IL 60654.",
+    access: "233 N Canal St, Chicago, IL 60654. The map mark sits at the approximate address position from the US Census Geocoder, not a verified entrance.",
     cadence: "standing scene",
     sources: ["https://gibsonsitalia.com/", "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=233%2BN%2BCanal%2BSt%2C%2BChicago%2C%2BIL&benchmark=Public_AR_Current&format=json", "https://www.opentable.com"],
     anchor: [-603.4, -144.3],
@@ -232,7 +255,7 @@ export const atlasHighlights: readonly AtlasHighlight[] = [
     lead: "Artisan thin-crust pizza by the Ogden Slip in Streeterville.",
     listing: "listed on the public OpenTable weekly most-booked list, checked October 30, 2026 at rank 5",
     detail: "The operator describes artisan thin-crust pizza in downtown Chicago, with entrances on both Illinois and McClurg along the Ogden Slip.",
-    access: "465 N McClurg Ct, Chicago IL, along the Ogden Slip. Entrances on Illinois and McClurg. 312-265-1328.",
+    access: "465 N McClurg Ct, Chicago IL, along the Ogden Slip. Entrances on Illinois and McClurg. 312-265-1328. The map mark sits at the approximate address position from the US Census Geocoder, not a verified entrance.",
     cadence: "standing scene",
     sources: ["https://robertspizza.com/", "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=465%2BN%2BMcClurg%2BCt%2C%2BChicago%2C%2BIL&benchmark=Public_AR_Current&format=json", "https://www.opentable.com"],
     anchor: [1237.3, -700.7],
@@ -450,6 +473,11 @@ export const architectureHighlights: readonly AtlasHighlight[] = ATLAS_BUILDING_
   anchor: [building.anchors!.ground[0], building.anchors!.ground[2]],
   mark: { kind: "ring", ring: building.outline },
   selectedMark: { kind: "ring", ring: building.outline },
+  motion: building.motion,
+  // The registry array is inferred per entry, so an optional field is read
+  // through a presence check rather than a cast.
+  group: "group" in building ? building.group : undefined,
+  setbacks: "setbacks" in building ? building.setbacks : undefined,
   minimumZoom: 0.05,
 }));
 

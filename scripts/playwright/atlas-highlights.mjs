@@ -44,6 +44,29 @@ async function markState(page) {
 	});
 }
 
+/**
+ * The scene publishes its camera on every painted frame. A city extent button
+ * flies the camera, so a fixed timer samples a frame the marks have not been
+ * re-traced for yet and reads a mid-flight count. Waiting for repeated equal
+ * camera samples reads the settled frame instead, which is the frame the mark
+ * rules decide from.
+ */
+async function settleCamera(page, token) {
+	await page.waitForFunction(({ token, samples }) => {
+		const canvas = document.querySelector(".riverfront-canvas");
+		const state = [canvas?.dataset.renderZoom, canvas?.dataset.cityCenter, canvas?.dataset.cityFlight].join("|");
+		if (window.__cameraSettleToken !== token) {
+			window.__cameraSettleToken = token;
+			window.__cameraSettleState = state;
+			window.__cameraSettleStreak = 1;
+			return false;
+		}
+		window.__cameraSettleStreak = window.__cameraSettleState === state ? window.__cameraSettleStreak + 1 : 1;
+		window.__cameraSettleState = state;
+		return window.__cameraSettleStreak >= samples;
+	}, { token, samples: 3 }, { timeout: 30000 });
+}
+
 async function enterExplore(page) {
 	await page.goto(new URL("#atlas-explore", baseUrl).href, { waitUntil: "domcontentloaded" });
 	await page.locator('.willis-riverfront[data-mode="explore"]').waitFor({ timeout: 30000 });
@@ -75,26 +98,35 @@ try {
 	desktop.on("pageerror", (error) => problems.push("pageerror: " + error.message));
 	await enterExplore(desktop);
 	await desktop.getByRole("button", { name: "All Chicago", exact: true }).click();
-	await desktop.waitForTimeout(900);
+	await settleCamera(desktop, "city-scale");
 	const sparse = await markState(desktop);
 	assert.ok(sparse.layer, "the marks layer replaces the floating pills and the star beacon");
 	assert.ok(sparse.revealed >= 18, "the registry, the places and the seasons all ship marks: " + sparse.revealed);
 	const sparseIds = sparse.drawn.map((mark) => mark.id);
 	assert.ok(sparse.drawn.every((mark) => mark.path > 0), "every drawn mark paints a real path, not a dot");
 	assert.ok(sparseIds.every((id) => typeof id === "string" && id.length > 0), "each mark carries its record id");
-	const willis = sparse.drawn.find((mark) => mark.id === "building-willis-tower");
-	assert.ok(willis, "the Willis Tower outline draws at city scale");
+	// Below the sparse zoom the overview holds one record per category, the one
+	// nearest the middle of the screen, so the city reads as a few anchored marks
+	// instead of a pile of overlapping outlines. Which record wins the spot turns
+	// on where the overview centres the camera and on what the panel covers, so the
+	// rule is asserted here rather than a named record.
+	const sparseCategories = sparseIds.map((id) => id.split("-")[0]);
+	assert.equal(new Set(sparseCategories).size, sparse.drawn.length,
+		"the city scale holds one mark per category: " + sparseIds.join(", "));
+	assert.ok(sparse.drawn.length < sparse.revealed,
+		"the city scale stays sparse while close zoom reveals more: " + sparse.drawn.length + " of " + sparse.revealed);
 	const sparseCount = sparse.drawn.length;
 
 	// Close zoom reveals the restaurant and seasonal marks the city scale keeps quiet.
 	await desktop.getByRole("button", { name: "Downtown", exact: true }).click();
-	await desktop.waitForTimeout(1200);
 	await desktop.mouse.move(720, 450);
 	for (let step = 0; step < 6; step++) await desktop.mouse.wheel(0, -240);
-	await desktop.waitForTimeout(900);
+	await settleCamera(desktop, "close-zoom");
 	const close = await markState(desktop);
 	assert.ok(close.drawn.length > sparseCount,
 		"close zoom reveals more marks than the city scale: " + close.drawn.length + " over " + sparseCount);
+	const willis = close.drawn.find((mark) => mark.id === "building-willis-tower");
+	assert.ok(willis, "the Willis Tower outline draws at the close city scale");
 	const awning = close.drawn.find((mark) => mark.id.startsWith("restaurant-"));
 	assert.ok(awning, "a restaurant awning draws at close zoom");
 	const seasonal = close.drawn.find((mark) => mark.id.startsWith("seasonal-"));
@@ -235,9 +267,9 @@ try {
 	const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
 	await enterExplore(phone);
 	await phone.getByRole("button", { name: "All Chicago", exact: true }).click();
-	await phone.waitForTimeout(1400);
+	await settleCamera(phone, "phone-city-scale");
 	await phone.getByRole("button", { name: "Downtown", exact: true }).click();
-	await phone.waitForTimeout(1400);
+	await settleCamera(phone, "phone-close-zoom");
 	const beforeTouch = await markState(phone);
 	assert.ok(beforeTouch.drawn.length >= 1, "marks draw at the phone width");
 	// The detail panel owns the bottom of the phone screen, so the touch lands
