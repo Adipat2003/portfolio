@@ -619,7 +619,7 @@
    "pulse": 0.05,
    "altitude": 470,
    "spread": 180,
-   "scale": 60,
+   "scale": 10,
    "detail": 4200,
    "fadeEnd": 5400
   },
@@ -659,7 +659,7 @@
    "alpha": 0.55,
    "altitude": 800,
    "spread": 140,
-   "scale": 70,
+   "scale": 10,
    "detail": 4200,
    "fadeEnd": 5400
   },

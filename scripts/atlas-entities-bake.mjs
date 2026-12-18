@@ -56,8 +56,8 @@ const PART_MATERIAL = {
 const BEHAVIOUR = {
 	pigeon: { zone: "loop", count: 6, behaviour: "flock", family: "flyers", speed: 9, radius: 31, altitude: 58, flap: 5.6, glide: .34, detail: 1900, fadeEnd: 2400 },
 	gull: { zone: "lake", count: 3, behaviour: "arc", family: "flyers", speed: 12, radius: 38, altitude: 96, flap: 2.6, glide: .18, detail: 2400, fadeEnd: 2900 },
-	cumulus: { zone: "sky", count: 6, behaviour: "drift", family: "flyers", speed: 4.4, pulse: .05, altitude: 470, spread: 180, scale: 60, detail: 4200, fadeEnd: 5400 },
-	wisp: { zone: "sky", count: 4, behaviour: "highdrift", family: "flyers", speed: 9.5, alpha: .55, altitude: 800, spread: 140, scale: 70, detail: 4200, fadeEnd: 5400 },
+	cumulus: { zone: "sky", count: 6, behaviour: "drift", family: "flyers", speed: 4.4, pulse: .05, altitude: 470, spread: 180, scale: 10, detail: 4200, fadeEnd: 5400 },
+	wisp: { zone: "sky", count: 4, behaviour: "highdrift", family: "flyers", speed: 9.5, alpha: .55, altitude: 800, spread: 140, scale: 10, detail: 4200, fadeEnd: 5400 },
 	blimp: { zone: "downtown", count: 1, behaviour: "circle", family: "flyers", speed: 7.5, radius: 300, altitude: 430, bob: 3.2, scale: 6, detail: 3000, fadeEnd: 3800 },
 	walker: { zone: "sidewalk", count: 6, behaviour: "walk", family: "walkers", speed: 1.25, route: 23, foot: -5.75, pauseEvery: 9, pauseFor: 3.4, detail: 900, fadeEnd: 1150 },
 	standing: { zone: "riverwalk", count: 4, behaviour: "stand", family: "walkers", turnEvery: 7.5, foot: -5.75, detail: 900, fadeEnd: 1150 },

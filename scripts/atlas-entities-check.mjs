@@ -34,6 +34,13 @@ const report = JSON.parse(read("models/atlas-entities/export-report.json"));
 assert.equal(report.models.length, 10);
 assert.equal(manifest.models.length, 10);
 
+for (const cloudId of ["cumulus", "wisp"]) {
+	const cloud = manifest.models.find((model) => model.id === cloudId);
+	assert.ok(cloud, `${cloudId} model is missing`);
+	const maxRadius = cloud.boundsRadius * cloud.scale * (1 + (cloud.pulse ?? 0));
+	assert.ok(maxRadius <= 16, `${cloudId} can cover too much skyline: ${maxRadius.toFixed(1)}m radius`);
+}
+
 // 1. Authoring provenance: every model was exported watertight with no
 // non-manifold edges, and every review artifact is present.
 for (const model of report.models) {
