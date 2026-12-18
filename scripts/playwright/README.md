@@ -80,3 +80,14 @@ CLI, or omit the engine for headless Chromium. The scene pass keeps the camera
 fixed through each weather and time comparison. It reports animation-frame
 intervals for three runs of the same ride input. These intervals measure
 presentation cadence, including browser and device load.
+
+For the GitHub Pages asset path and cloud-scale regression, build the static
+export and serve its output at `/portfolio/`, then run:
+
+```sh
+BASE_URL=http://localhost:4173/portfolio/ SCREENSHOT_DIR=.evidence/art-cloud npm exec --yes --package=playwright@1.64.1 -- node scripts/playwright/atlas-art-cloud.mjs
+```
+
+This requests the exact `/portfolio/art/marina-city-east.svg` URL, opens it as
+an image, checks the free-roam entity cast, and verifies a stable reduced-motion
+canvas frame.
