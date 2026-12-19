@@ -746,4 +746,3 @@ def write_index(path, features):
 
 if __name__ == "__main__":
     main()
-

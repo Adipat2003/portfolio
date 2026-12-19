@@ -446,7 +446,7 @@ export default function WillisRiverfront({
 						}}
 						showLighting={visiblePlace === "willis"} />
 				</div>
-				
+
 			</div>
 		</details>
 	) : null;

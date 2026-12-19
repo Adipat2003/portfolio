@@ -204,4 +204,3 @@ for (const entry of entries) {
 }
 
 console.log("atlas building highlights: " + entries.length + " entries, " + groups.size + " groups, " + records.length + " index records");
-

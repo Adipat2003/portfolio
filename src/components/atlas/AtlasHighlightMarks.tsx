@@ -516,4 +516,3 @@ export default function AtlasHighlightMarks({
     </svg>
   );
 }
-

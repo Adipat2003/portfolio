@@ -487,4 +487,3 @@ export const atlasHighlightsById = new Map(
 
 /** Every highlight record, one array for the list, the filters and Dispatch. */
 export const allHighlights: readonly AtlasHighlight[] = [...atlasHighlights, ...architectureHighlights];
-
