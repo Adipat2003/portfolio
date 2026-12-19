@@ -25,6 +25,8 @@ jobs:
       - run: npm run build
       - name: Verify service without external credentials
         run: npm run check:service
+      - name: Verify service boundary
+        run: node scripts/service-boundary-check.mjs
       - name: Verify Atlas and content modules
         run: |
           node scripts/bite-check.mjs
@@ -35,6 +37,9 @@ jobs:
           node scripts/atlas-city-mesh-check.mjs
           node scripts/atlas-river-environment-check.mjs
           node scripts/atlas-building-highlights-check.mjs
+          node scripts/atlas-highlights-copy-check.mjs
+          node scripts/atlas-highlights-motion-check.mjs
+          node --test tests/atlas-cursor-zoom.test.mjs
           node scripts/ask-check.mjs
           node scripts/chicago-check.mjs
           node scripts/art-export.mjs --check
