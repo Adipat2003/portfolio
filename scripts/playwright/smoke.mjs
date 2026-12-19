@@ -152,12 +152,10 @@ async function checkMatrix(page, mode, spots) {
 }
 
 /**
- * Wheel the ride to a stop with native input and let it settle. A 240 px wheel
- * is coarse against the stop spacing on a short chapter: one wheel can carry
- * the ride past the stop it was riding to, and a forward-only helper then has
- * no way back. The observable phase decides the direction after every step, so
- * a step that overshoots is answered with a reverse wheel, the way a reader
- * corrects a heavy flick.
+ * Wheel the ride to a stop with native input and let it settle. Keep the wheel
+ * stream continuous until the target phase is active, since the ride settles
+ * after one second of inactivity. If an event overshoots the target, reverse
+ * based on the visible phase, like a reader correcting a heavy flick.
  */
 async function rideToStop(page, stopId, { label, idle = true } = {}) {
 	const reached = async () => (await page.locator(".willis-riverfront").getAttribute("data-guide-stop")) === stopId;
@@ -168,20 +166,25 @@ async function rideToStop(page, stopId, { label, idle = true } = {}) {
 	const target = label === undefined ? -1 : await page.evaluate((text) =>
 		[...document.querySelectorAll(".trip-dots .trip-stop")]
 			.findIndex((pill) => pill.getAttribute("aria-label") === text), label);
+	if (label !== undefined) assert.ok(target >= 0, `the trip strip exposes ${label}`);
 	for (let step = 0; step < 24 && !(await reached()); step++) {
-		const backward = target >= 0 && (await phasePill()) > target;
+		const phase = await phasePill();
+		if (target >= 0 && phase === target) break;
+		const backward = target >= 0 && phase > target;
+		const before = await page.evaluate(() => window.scrollY);
 		await page.mouse.wheel(0, backward ? -120 : 120);
 		await page.waitForTimeout(140);
+		const after = await page.evaluate(() => window.scrollY);
+		assert.ok(backward ? after < before : after > before,
+			`native wheel input moves toward ${label ?? stopId}: ${before} -> ${after}`);
 		if (await reached()) break;
-		// The one-second idle settle registers the arrival, so the wheel pauses before it.
-		if (step % 2 === 1) await page.waitForTimeout(1450);
-		if (await reached()) break;
+	}
+	if (idle) {
+		// Idle begins at 1 s and the settle animation takes another 450 ms.
+		await page.waitForTimeout(1600);
 	}
 	assert.ok(await reached(), `the ride reaches ${stopId}`);
-	if (idle) {
-		await page.waitForTimeout(1300);
-		assert.equal(await page.locator(".willis-riverfront").getAttribute("data-guide-stop"), stopId, `the ride settles at ${stopId}`);
-	}
+	if (idle) assert.equal(await page.locator(".willis-riverfront").getAttribute("data-guide-stop"), stopId, `the ride settles at ${stopId}`);
 }
 
 async function checkTerminalBoard(page) {
