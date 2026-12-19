@@ -38,8 +38,7 @@ type Mode = RiverfrontMode;
 type ChapterStopMap = Partial<Record<ChapterId, number>>;
 
 const HASH_FOR_MODE: Record<Mode, string> = { guide: "#atlas-ride", explore: "#atlas-explore", choose: "#atlas" };
-const TERMINAL_FOCUS_MIN_PROGRESS = 0.80;
-const TERMINAL_FOCUS_MAX_PROGRESS = 0.92;
+const TERMINAL_ALIGNMENT_MAX_VIEWPORTS = 2;
 
 function modeFromHash(hash: string): Mode {
 	if (hash === "#atlas-ride") return "guide";
@@ -282,10 +281,10 @@ export default function AtlasRide() {
 				Math.abs(offsetFor(parked.current) - y) > 1 && !(terminalIsParked && terminalAt(position));
 			if (shouldClearParked) {
 				if (terminalIsParked) {
-					const progress = scrollProgress();
 					const explicitInput = scrollbarDragging || performance.now() - lastExplicitScrollInput < 400;
-					const programmaticControlScroll = !explicitInput && progress >= TERMINAL_FOCUS_MIN_PROGRESS &&
-						progress <= TERMINAL_FOCUS_MAX_PROGRESS;
+					// Focus and content reflow can align controls by up to two viewport heights.
+					const programmaticControlScroll = !explicitInput &&
+						Math.abs(offsetFor(route.phases) - y) <= stage.clientHeight * TERMINAL_ALIGNMENT_MAX_VIEWPORTS;
 					if (!programmaticControlScroll) {
 						parked.current = null;
 						setArrived(null);

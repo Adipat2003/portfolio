@@ -209,15 +209,25 @@ async function checkTerminalBoard(page) {
 			});
 		});
 		const before = await page.evaluate(() => scrollY);
+		const boardNode = await board.elementHandle();
 		await stations.getByRole("button", { name: station, exact: true }).click();
 		await page.locator(`.transit-board[data-station="${stationId}"][data-state="loading"]`).waitFor({ timeout: 6000 });
-		const after = await page.evaluate(() => ({
-			y: scrollY,
-			stop: document.querySelector(".willis-riverfront")?.dataset.guideStop,
-			progress: Number(document.querySelector(".ride-stage")?.style.getPropertyValue("--ride-progress")),
-		}));
-		assert.ok(after.stop === "terminal" && after.progress >= .84 && after.progress <= .92,
+		const after = await page.evaluate((originalBoard) => {
+			const ride = document.querySelector("#atlas-ride");
+			const stage = document.querySelector(".ride-stage");
+			const rideTop = ride.getBoundingClientRect().top + scrollY;
+			const terminalOffset = rideTop + .88 * (ride.offsetHeight - stage.clientHeight);
+			return {
+				y: scrollY,
+				stop: document.querySelector(".willis-riverfront")?.dataset.guideStop,
+				sameBoard: originalBoard === document.querySelector(".terminal-card .transit-board"),
+				withinBuffer: Math.abs(scrollY - terminalOffset) <= stage.clientHeight * 2,
+			};
+		}, boardNode);
+		assert.ok(after.stop === "terminal" && after.withinBuffer && after.sameBoard,
 			`terminal selection stays inside the reading area (${before} → ${after.y})`);
+		assert.equal(await stations.getByRole("button", { name: station, exact: true }).getAttribute("aria-pressed"), "true");
+		await boardNode?.dispose();
 		release();
 		await page.locator(`.transit-board[data-state="${state}"]`).waitFor();
 		assert.match(await board.locator(state === "available" ? ".transit-arrival" : ".transit-empty").innerText(),
