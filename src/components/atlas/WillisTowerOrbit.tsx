@@ -7,6 +7,7 @@ import { numpadArrow } from "@/content/geographic-map";
 import type { OrbitView } from "@/content/willis-tower";
 import type { WillisLighting } from "@/content/willis-lighting";
 import { WillisLightingNote } from "@/components/chicago/WillisLighting";
+import { MinusIcon, PlusIcon } from "./AtlasIcons";
 
 export type TowerOrbit = {
 	view: OrbitView;
@@ -192,8 +193,8 @@ export function TowerOrbitControls({ view, adjust, reset, lighting, minZoom = .7
 				<button type="button" aria-label={pan ? "Pan right" : "Rotate right"} onClick={() => pan ? pan(80, 0) : adjust(30, 0)}>→</button>
 				<button type="button" aria-label={pan ? "Pan forward" : "Tilt up"} disabled={!pan && view.pitch >= 78} onClick={() => pan ? pan(0, 80) : adjust(0, 15)}>↑</button>
 				<button type="button" aria-label={pan ? "Pan backward" : "Tilt down"} disabled={!pan && view.pitch <= 0} onClick={() => pan ? pan(0, -80) : adjust(0, -15)}>↓</button>
-				<button type="button" aria-label="Zoom out" disabled={view.zoom <= minZoom} onClick={() => adjust(0, 0, 1 / 1.2)}>−</button>
-				<button type="button" aria-label="Zoom in" disabled={view.zoom >= WILLIS_ORBIT_MAX_ZOOM} onClick={() => adjust(0, 0, 1.2)}>+</button>
+				<button type="button" aria-label="Zoom out" disabled={view.zoom <= minZoom} onClick={() => adjust(0, 0, 1 / 1.2)}><MinusIcon /></button>
+				<button type="button" aria-label="Zoom in" disabled={view.zoom >= WILLIS_ORBIT_MAX_ZOOM} onClick={() => adjust(0, 0, 1.2)}><PlusIcon /></button>
 				<button type="button" aria-label="Reset view" onClick={reset}>↺</button>
 			</div>
 			{showLighting ? <WillisLightingNote lighting={lighting} /> : null}

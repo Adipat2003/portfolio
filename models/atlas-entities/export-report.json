@@ -1,0 +1,877 @@
+{
+ "tool": "sculta-3d",
+ "view": "quad",
+ "size": 1024,
+ "models": [
+  {
+   "model": "blimp",
+   "source": "models/atlas-entities/blimp.sculta",
+   "obj": "models/atlas-entities/blimp.obj",
+   "preview": "models/atlas-entities/blimp.png",
+   "blueprint": "models/atlas-entities/blimp.svg",
+   "parts": [
+    {
+     "name": "envelope",
+     "vertices": 128,
+     "faces": 114,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 63.534,
+     "bounds": {
+      "low": [
+       -1.66,
+       -6.2,
+       -1.66
+      ],
+      "high": [
+       1.66,
+       6.2,
+       1.66
+      ]
+     }
+    },
+    {
+     "name": "gondola",
+     "vertices": 80,
+     "faces": 66,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 3.76,
+     "bounds": {
+      "low": [
+       -0.7,
+       -2.4,
+       -2.65
+      ],
+      "high": [
+       0.7,
+       2.4,
+       -1.55
+      ]
+     }
+    },
+    {
+     "name": "propeller",
+     "vertices": 56,
+     "faces": 108,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.125,
+     "bounds": {
+      "low": [
+       -0.88,
+       -7.12,
+       -0.88
+      ],
+      "high": [
+       0.88,
+       -6.57,
+       0.88
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "model": "cumulus",
+   "source": "models/atlas-entities/cumulus.sculta",
+   "obj": "models/atlas-entities/cumulus.obj",
+   "preview": "models/atlas-entities/cumulus.png",
+   "blueprint": "models/atlas-entities/cumulus.svg",
+   "parts": [
+    {
+     "name": "lobeA",
+     "vertices": 72,
+     "faces": 62,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.229,
+     "bounds": {
+      "low": [
+       -0.81,
+       -0.33,
+       0.8
+      ],
+      "high": [
+       0.31,
+       0.53,
+       1.38
+      ]
+     }
+    },
+    {
+     "name": "lobeB",
+     "vertices": 72,
+     "faces": 62,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.187,
+     "bounds": {
+      "low": [
+       -0.05,
+       -0.74,
+       0.74
+      ],
+      "high": [
+       0.95,
+       0.04,
+       1.32
+      ]
+     }
+    },
+    {
+     "name": "lobeC",
+     "vertices": 72,
+     "faces": 62,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.106,
+     "bounds": {
+      "low": [
+       0.55,
+       -0.56,
+       0.7
+      ],
+      "high": [
+       1.35,
+       0.06,
+       1.22
+      ]
+     }
+    },
+    {
+     "name": "lobeD",
+     "vertices": 72,
+     "faces": 62,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.143,
+     "bounds": {
+      "low": [
+       -1.49,
+       -0.5,
+       0.62
+      ],
+      "high": [
+       -0.61,
+       0.2,
+       1.17
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "model": "dog",
+   "source": "models/atlas-entities/dog.sculta",
+   "obj": "models/atlas-entities/dog.obj",
+   "preview": "models/atlas-entities/dog.png",
+   "blueprint": "models/atlas-entities/dog.svg",
+   "parts": [
+    {
+     "name": "body",
+     "vertices": 56,
+     "faces": 50,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.015,
+     "bounds": {
+      "low": [
+       -0.1,
+       -0.4,
+       0.27
+      ],
+      "high": [
+       0.1,
+       0.44,
+       0.49
+      ]
+     }
+    },
+    {
+     "name": "head",
+     "vertices": 40,
+     "faces": 34,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.0024,
+     "bounds": {
+      "low": [
+       -0.07,
+       0.34,
+       0.4
+      ],
+      "high": [
+       0.07,
+       0.65,
+       0.6
+      ]
+     }
+    },
+    {
+     "name": "legBL",
+     "vertices": 40,
+     "faces": 34,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.000967,
+     "bounds": {
+      "low": [
+       0.04,
+       -0.29,
+       0.03
+      ],
+      "high": [
+       0.1,
+       -0.2,
+       0.36
+      ]
+     }
+    },
+    {
+     "name": "legBR",
+     "vertices": 40,
+     "faces": 34,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.000967,
+     "bounds": {
+      "low": [
+       -0.1,
+       -0.29,
+       0.03
+      ],
+      "high": [
+       -0.04,
+       -0.2,
+       0.36
+      ]
+     }
+    },
+    {
+     "name": "legFL",
+     "vertices": 40,
+     "faces": 34,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.000996,
+     "bounds": {
+      "low": [
+       0.02,
+       0.25,
+       0.03
+      ],
+      "high": [
+       0.08,
+       0.34,
+       0.37
+      ]
+     }
+    },
+    {
+     "name": "legFR",
+     "vertices": 40,
+     "faces": 34,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.000996,
+     "bounds": {
+      "low": [
+       -0.08,
+       0.25,
+       0.03
+      ],
+      "high": [
+       -0.02,
+       0.34,
+       0.37
+      ]
+     }
+    },
+    {
+     "name": "tail",
+     "vertices": 32,
+     "faces": 26,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.000361,
+     "bounds": {
+      "low": [
+       -0.03,
+       -0.64,
+       0.4
+      ],
+      "high": [
+       0.03,
+       -0.4,
+       0.57
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "model": "gull",
+   "source": "models/atlas-entities/gull.sculta",
+   "obj": "models/atlas-entities/gull.obj",
+   "preview": "models/atlas-entities/gull.png",
+   "blueprint": "models/atlas-entities/gull.svg",
+   "parts": [
+    {
+     "name": "body",
+     "vertices": 120,
+     "faces": 110,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.00192,
+     "bounds": {
+      "low": [
+       -0.1,
+       -0.2,
+       -0.05
+      ],
+      "high": [
+       0.1,
+       0.34,
+       0.06
+      ]
+     }
+    },
+    {
+     "name": "wingL",
+     "vertices": 48,
+     "faces": 38,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.00226,
+     "bounds": {
+      "low": [
+       0.03,
+       -0.16,
+       0.03
+      ],
+      "high": [
+       0.65,
+       0.12,
+       0.06
+      ]
+     }
+    },
+    {
+     "name": "wingR",
+     "vertices": 48,
+     "faces": 38,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.00226,
+     "bounds": {
+      "low": [
+       -0.65,
+       -0.16,
+       0.03
+      ],
+      "high": [
+       -0.03,
+       0.12,
+       0.06
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "model": "pigeon",
+   "source": "models/atlas-entities/pigeon.sculta",
+   "obj": "models/atlas-entities/pigeon.obj",
+   "preview": "models/atlas-entities/pigeon.png",
+   "blueprint": "models/atlas-entities/pigeon.svg",
+   "parts": [
+    {
+     "name": "body",
+     "vertices": 96,
+     "faces": 86,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.00161,
+     "bounds": {
+      "low": [
+       -0.06,
+       -0.2,
+       -0.06
+      ],
+      "high": [
+       0.06,
+       0.23,
+       0.06
+      ]
+     }
+    },
+    {
+     "name": "tail",
+     "vertices": 12,
+     "faces": 8,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.0003,
+     "bounds": {
+      "low": [
+       -0.07,
+       -0.34,
+       0.01
+      ],
+      "high": [
+       0.07,
+       -0.18,
+       0.02
+      ]
+     }
+    },
+    {
+     "name": "wingL",
+     "vertices": 36,
+     "faces": 26,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.000788,
+     "bounds": {
+      "low": [
+       0.03,
+       -0.08,
+       0.02
+      ],
+      "high": [
+       0.35,
+       0.1,
+       0.05
+      ]
+     }
+    },
+    {
+     "name": "wingR",
+     "vertices": 36,
+     "faces": 26,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.000788,
+     "bounds": {
+      "low": [
+       -0.35,
+       -0.08,
+       0.02
+      ],
+      "high": [
+       -0.03,
+       0.1,
+       0.05
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "model": "sailboat",
+   "source": "models/atlas-entities/sailboat.sculta",
+   "obj": "models/atlas-entities/sailboat.obj",
+   "preview": "models/atlas-entities/sailboat.png",
+   "blueprint": "models/atlas-entities/sailboat.svg",
+   "parts": [
+    {
+     "name": "flag",
+     "vertices": 16,
+     "faces": 10,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.00518,
+     "bounds": {
+      "low": [
+       -0.02,
+       -0.6,
+       8.4
+      ],
+      "high": [
+       0.02,
+       0,
+       8.95
+      ]
+     }
+    },
+    {
+     "name": "hull",
+     "vertices": 96,
+     "faces": 82,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 23.734,
+     "bounds": {
+      "low": [
+       -1.3,
+       -4.6,
+       -0.7
+      ],
+      "high": [
+       1.2,
+       4.6,
+       1.55
+      ]
+     }
+    },
+    {
+     "name": "mast",
+     "vertices": 16,
+     "faces": 10,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.204,
+     "bounds": {
+      "low": [
+       -0.1,
+       -0.08,
+       1.1
+      ],
+      "high": [
+       0.1,
+       0.12,
+       8.3
+      ]
+     }
+    },
+    {
+     "name": "sail",
+     "vertices": 56,
+     "faces": 50,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.892,
+     "bounds": {
+      "low": [
+       -0.03,
+       -3.8,
+       1.15
+      ],
+      "high": [
+       0.03,
+       0,
+       8.35
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "model": "squirrel",
+   "source": "models/atlas-entities/squirrel.sculta",
+   "obj": "models/atlas-entities/squirrel.obj",
+   "preview": "models/atlas-entities/squirrel.png",
+   "blueprint": "models/atlas-entities/squirrel.svg",
+   "parts": [
+    {
+     "name": "body",
+     "vertices": 60,
+     "faces": 50,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.00157,
+     "bounds": {
+      "low": [
+       -0.06,
+       -0.13,
+       0.09
+      ],
+      "high": [
+       0.06,
+       0.14,
+       0.22
+      ]
+     }
+    },
+    {
+     "name": "head",
+     "vertices": 48,
+     "faces": 38,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.000524,
+     "bounds": {
+      "low": [
+       -0.04,
+       0.09,
+       0.16
+      ],
+      "high": [
+       0.04,
+       0.26,
+       0.25
+      ]
+     }
+    },
+    {
+     "name": "tail",
+     "vertices": 60,
+     "faces": 50,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.00396,
+     "bounds": {
+      "low": [
+       -0.1,
+       -0.4,
+       0.11
+      ],
+      "high": [
+       0.1,
+       -0.1,
+       0.43
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "model": "standing",
+   "source": "models/atlas-entities/standing.sculta",
+   "obj": "models/atlas-entities/standing.obj",
+   "preview": "models/atlas-entities/standing.png",
+   "blueprint": "models/atlas-entities/standing.svg",
+   "parts": [
+    {
+     "name": "armL",
+     "vertices": 60,
+     "faces": 50,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.00122,
+     "bounds": {
+      "low": [
+       -0.24,
+       -0.02,
+       0.78
+      ],
+      "high": [
+       -0.17,
+       0.03,
+       1.42
+      ]
+     }
+    },
+    {
+     "name": "armR",
+     "vertices": 60,
+     "faces": 50,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.00122,
+     "bounds": {
+      "low": [
+       0.17,
+       -0.03,
+       0.78
+      ],
+      "high": [
+       0.24,
+       0.02,
+       1.42
+      ]
+     }
+    },
+    {
+     "name": "head",
+     "vertices": 48,
+     "faces": 38,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.00551,
+     "bounds": {
+      "low": [
+       -0.1,
+       -0.09,
+       1.5
+      ],
+      "high": [
+       0.1,
+       0.1,
+       1.78
+      ]
+     }
+    },
+    {
+     "name": "torso",
+     "vertices": 108,
+     "faces": 98,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.053,
+     "bounds": {
+      "low": [
+       -0.18,
+       -0.08,
+       0.03
+      ],
+      "high": [
+       0.18,
+       0.09,
+       1.5
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "model": "walker",
+   "source": "models/atlas-entities/walker.sculta",
+   "obj": "models/atlas-entities/walker.obj",
+   "preview": "models/atlas-entities/walker.png",
+   "blueprint": "models/atlas-entities/walker.svg",
+   "parts": [
+    {
+     "name": "armL",
+     "vertices": 40,
+     "faces": 34,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.00132,
+     "bounds": {
+      "low": [
+       -0.24,
+       -0.03,
+       0.78
+      ],
+      "high": [
+       -0.17,
+       0.04,
+       1.42
+      ]
+     }
+    },
+    {
+     "name": "armR",
+     "vertices": 40,
+     "faces": 34,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.00132,
+     "bounds": {
+      "low": [
+       0.17,
+       -0.04,
+       0.78
+      ],
+      "high": [
+       0.24,
+       0.03,
+       1.42
+      ]
+     }
+    },
+    {
+     "name": "head",
+     "vertices": 48,
+     "faces": 38,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.00585,
+     "bounds": {
+      "low": [
+       -0.1,
+       -0.11,
+       1.5
+      ],
+      "high": [
+       0.1,
+       0.12,
+       1.78
+      ]
+     }
+    },
+    {
+     "name": "legL",
+     "vertices": 40,
+     "faces": 34,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.00625,
+     "bounds": {
+      "low": [
+       -0.14,
+       -0.06,
+       0.03
+      ],
+      "high": [
+       -0.02,
+       0.09,
+       0.92
+      ]
+     }
+    },
+    {
+     "name": "legR",
+     "vertices": 40,
+     "faces": 34,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.00625,
+     "bounds": {
+      "low": [
+       0.02,
+       -0.09,
+       0.03
+      ],
+      "high": [
+       0.14,
+       0.06,
+       0.92
+      ]
+     }
+    },
+    {
+     "name": "torso",
+     "vertices": 60,
+     "faces": 50,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.024,
+     "bounds": {
+      "low": [
+       -0.18,
+       -0.1,
+       0.86
+      ],
+      "high": [
+       0.18,
+       0.1,
+       1.5
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "model": "wisp",
+   "source": "models/atlas-entities/wisp.sculta",
+   "obj": "models/atlas-entities/wisp.obj",
+   "preview": "models/atlas-entities/wisp.png",
+   "blueprint": "models/atlas-entities/wisp.svg",
+   "parts": [
+    {
+     "name": "lobeA",
+     "vertices": 72,
+     "faces": 62,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.181,
+     "bounds": {
+      "low": [
+       -1.45,
+       -0.26,
+       0
+      ],
+      "high": [
+       1.45,
+       0.26,
+       0.44
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

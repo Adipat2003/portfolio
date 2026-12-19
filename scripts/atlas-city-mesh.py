@@ -27,11 +27,13 @@ world = (-29400, 23100, -18375, 29400)  # West, east, north, south in Atlas metr
 step = 525
 building_cell = 90
 road_cell = 210
-detail_buildings = 950
+detail_buildings = 1_800
 detail_street_triangles = 2_500
 detail_arterial_triangles = 550
-detail_triangles = 14_500
-detail_bytes = 220_000
+detail_triangles = 20_000
+detail_bytes = 300_000
+detail_tree_instances = 128
+tree_cell = 140
 road_widths = {
     "motorway": 15, "trunk": 13, "primary": 11, "secondary": 9, "tertiary": 7,
     "residential": 5, "unclassified": 5, "living_street": 4, "pedestrian": 4,
@@ -182,6 +184,30 @@ def spread(items, cell_size, location):
     return (item for _, item in sorted(ranked))
 
 
+def select_tree_instances(candidates):
+    """Choose a stable, spatially spread sample that fits the tile geometry budget."""
+    cells = {}
+    for tree in candidates:
+        osm_id, x, z = tree[:3]
+        cell = math.floor(x / tree_cell), math.floor(z / tree_cell)
+        rank = (osm_id * 2_654_435_761) & 0xFFFFFFFF
+        previous = cells.get(cell)
+        if previous is None or (rank, osm_id) < (previous[0], previous[1][0]):
+            cells[cell] = rank, tree
+    selected = sorted(cells.values(), key=lambda item: (item[0], item[1][0]))[:detail_tree_instances]
+    return [tree for _, tree in selected]
+
+
+def render_city_tree(mesh, x, z, height, width, ground, seed):
+    top = (x, ground + height, z)
+    bottom = (x, ground + height * .22, z)
+    ring = [(x + ox * width, ground + height * .63, z + oz * width)
+            for ox, oz in ((1, 0), (0, -1), (-1, 0), (0, 1))]
+    for first, second in zip(ring, ring[1:] + ring[:1]):
+        river.encode_triangle(mesh, (top, first, second), river.FOLIAGE, seed)
+        river.encode_triangle(mesh, (bottom, second, first), river.FOLIAGE, seed)
+
+
 def street_center(item):
     _, a, b = item[3]
     return tuple((left + right) / 2 for left, right in zip(a, b))
@@ -322,11 +348,22 @@ def source_features(path, bounds, legacy):
     data = json.loads(path.read_bytes())
     if data["osm3s"]["timestamp_osm_base"] != build_grid["snapshot"]:
         raise ValueError(f"OSM snapshot mismatch in {path.name}")
-    buildings = []
+    buildings, trees = [], []
     arterials, streets = [], []
     for element in data["elements"]:
         tags = element.get("tags", {})
         osm_id = element["id"]
+        if element["type"] == "node" and tags.get("natural") == "tree":
+            x, z = point(element["lat"], element["lon"])
+            height = river.tag_metres(tags.get("height")) or 8.0
+            height = min(12, max(3, height))
+            crown = river.tag_metres(tags.get("diameter_crown"))
+            width = min(3, max(.9, crown / 2 if crown else height * .25))
+            west, east, north, south = bounds
+            if (west + width <= x <= east - width and north + width <= z <= south - width
+                    and not any(box_distance(x, z, box) == 0 for box in protected)):
+                trees.append((osm_id, x, z, height, width, (osm_id % 7919) / 7919))
+            continue
         kind = tags.get("highway", tags.get("aeroway"))
         building = tags.get("building:part", tags.get("building"))
         if element["type"] != "way" or not (kind in road_widths or building not in (None, "no")):
@@ -357,7 +394,7 @@ def source_features(path, bounds, legacy):
                 height = 4.5 if building in {"house", "detached", "garage", "garages"} else 7 + osm_id % 4
             seed = (osm_id % 7919) / 7919
             buildings.append((-min(area, 9000) * math.sqrt(height), osm_id, x, z, height, seed, tags, points))
-    return buildings, arterials, streets
+    return buildings, arterials, streets, trees
 
 
 def structures(overview, detail, ground, candidates):
@@ -453,15 +490,20 @@ def main():
     for name in sorted(areas):
         bounds = bounds_for(name, west0, south0, spacing)
         detail = bytearray()
-        buildings, arterials, streets = source_features(offline / "source-osm" / name, bounds, legacy)
+        buildings, arterials, streets, trees = source_features(offline / "source-osm" / name, bounds, legacy)
         main_roads, remaining = roads(overview, sorted(arterials), ground, 410)
         counts["roads"] += main_roads
         connecting_roads, _ = roads(detail, spread(remaining, road_cell, street_center), ground, detail_arterial_triangles)
         local_roads, _ = roads(detail, spread(streets, road_cell, street_center), ground, detail_street_triangles)
+        selected_trees = select_tree_instances(trees)
+        for _, x, z, height, width, seed in selected_trees:
+            render_city_tree(detail, x, z, height, width, ground(x, z), seed)
         local_buildings, broad_buildings = structures(overview, detail, ground, buildings)
         counts["buildings"] += broad_buildings
         metrics = {"roads": local_roads + connecting_roads, "sourceRoadSegments": len(streets) + len(remaining),
-                   "sourceBuildings": len(buildings), **local_buildings}
+                   "sourceBuildings": len(buildings), "sourceTrees": len(trees),
+                   "treeInstances": len(selected_trees), "treeTriangles": len(selected_trees) * 8,
+                   **local_buildings}
         tiles.append(mesh_asset(name.split(".")[0], bounds, detail, metrics, detail_bytes, args.check))
     counts["runways"] = airport_runways(overview, ground)
     manifest = {"overview": mesh_asset("city-overview", world, overview, dict(counts), 850_000, args.check),

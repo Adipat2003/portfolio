@@ -1,0 +1,51 @@
+# Walking person. Authored for the Atlas living entities. Faces +Y, Z is up.
+# Parts: torso, head, armL, armR, legL, legR. Hinges sit at the shoulders and hips.
+
+def ring(cx,cy,rx,ry) = [(cx+rx*cos(k*pi/4),cy+ry*sin(k*pi/4)) for k in range(8)]
+def column(s,segs=12) = loft(s,segs=segs)
+
+torso = column([
+  (.86,ring(0,0,.135,.090)),
+  (.98,ring(0,.005,.128,.088)),
+  (1.20,ring(0,.005,.150,.098)),
+  (1.40,ring(0,.004,.176,.100)),
+  (1.50,ring(0,.002,.130,.085))
+])
+
+head = column([
+  (1.50,ring(0,.004,.072,.078)),
+  (1.60,ring(0,.004,.104,.112)),
+  (1.72,ring(0,.004,.078,.086)),
+  (1.78,ring(0,.004,.030,.032))
+])
+
+def limb(x,sections) = column(sections,segs=8) | move(x,0,0)
+
+armL = limb(-.205,[
+  (1.42,ring(0,.004,.031,.033)),
+  (1.24,ring(0,.006,.029,.031)),
+  (1.02,ring(0,.010,.025,.027)),
+  (.86,ring(0,.014,.021,.023)),
+  (.78,ring(0,.017,.018,.020))
+])
+armR = limb(.205,[
+  (1.42,ring(0,-.004,.031,.033)),
+  (1.24,ring(0,-.006,.029,.031)),
+  (1.02,ring(0,-.010,.025,.027)),
+  (.86,ring(0,-.014,.021,.023)),
+  (.78,ring(0,-.017,.018,.020))
+])
+legL = limb(-.080,[
+  (.92,ring(0,.004,.058,.062)),
+  (.70,ring(0,.012,.056,.060)),
+  (.48,ring(0,.020,.046,.050)),
+  (.26,ring(0,.026,.040,.044)),
+  (.03,ring(0,.038,.036,.048))
+])
+legR = limb(.080,[
+  (.92,ring(0,-.004,.058,.062)),
+  (.70,ring(0,-.012,.056,.060)),
+  (.48,ring(0,-.020,.046,.050)),
+  (.26,ring(0,-.026,.040,.044)),
+  (.03,ring(0,-.038,.036,.048))
+])

@@ -1,0 +1,13 @@
+# High thin wisp cloud. Authored for the Atlas living entities. One stretched lobe,
+# Z is up. Parts: lobeA.
+
+def streak(rx,ry) = [(rx*cos(k*pi/3),ry*sin(k*pi/3)) for k in range(6)]
+
+lobeA = loft([
+  (0,streak(.02,.02)),
+  (.12,streak(.65,.16)),
+  (.26,streak(1.45,.30)),
+  (.34,streak(1.05,.22)),
+  (.40,streak(.30,.08)),
+  (.44,streak(.02,.02))
+],segs=12)

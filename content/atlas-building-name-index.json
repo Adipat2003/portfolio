@@ -1,0 +1,5796 @@
+{
+ "note": "Named City of Chicago building records inside the bounded downtown box, for optional broader picks that may show a verified name and address.",
+ "source": "https://data.cityofchicago.org/d/syp8-uezg",
+ "snapshot": "August 2015 Building Footprints export",
+ "frame": "shared local metres, x east and z south, origin 41.8848 N 87.6325 W",
+ "box": {
+  "westLon": -87.652,
+  "eastLon": -87.61,
+  "southLat": 41.869,
+  "northLat": 41.9
+ },
+ "buildings": [
+  {
+   "bldgId": 258603,
+   "name": "RAILWAY EXCHANGE",
+   "address": "224-226 S Michigan Ave",
+   "x": 634.0,
+   "z": 669.0
+  },
+  {
+   "bldgId": 328886,
+   "name": "ESPLANADE APARTMENTS II",
+   "address": "910 N Lake Shore Dr",
+   "x": 1041.9,
+   "z": -1666.0
+  },
+  {
+   "bldgId": 328962,
+   "name": "227 EAST WALTON",
+   "address": "227 E Walton St",
+   "x": 971.2,
+   "z": -1673.6
+  },
+  {
+   "bldgId": 328974,
+   "name": "200 EAST DELAWARE",
+   "address": "200 E Delaware Pl",
+   "x": 940.2,
+   "z": -1639.4
+  },
+  {
+   "bldgId": 329016,
+   "name": "THE WESTIN HOTEL",
+   "address": "909 N Michigan Ave",
+   "x": 774.0,
+   "z": -1636.4
+  },
+  {
+   "bldgId": 329069,
+   "name": "233 EAST WALTON",
+   "address": "233 E Walton St",
+   "x": 1004.8,
+   "z": -1663.3
+  },
+  {
+   "bldgId": 329879,
+   "name": "ESPLANADE APARTMENTS I",
+   "address": "900 N Lake Shore Dr",
+   "x": 1066.9,
+   "z": -1629.5
+  },
+  {
+   "bldgId": 330870,
+   "name": "880 LAKE SHORE DRIVE",
+   "address": "880 N Lake Shore Dr",
+   "x": 1121.0,
+   "z": -1577.2
+  },
+  {
+   "bldgId": 330908,
+   "name": "253 EAST DELAWARE",
+   "address": "253 E Delaware Pl",
+   "x": 1038.9,
+   "z": -1575.2
+  },
+  {
+   "bldgId": 331192,
+   "name": "FOURTH PRESBYTERIAN CHURCH",
+   "address": "126-132 E Chestnut St",
+   "x": 641.6,
+   "z": -1558.0
+  },
+  {
+   "bldgId": 331204,
+   "name": "JOHN HANCOCK CENTER",
+   "address": "875 N Michigan Ave",
+   "x": 840.1,
+   "z": -1539.9
+  },
+  {
+   "bldgId": 331219,
+   "name": "WHITEHALL HOTEL",
+   "address": "105 E Delaware Pl",
+   "x": 565.8,
+   "z": -1574.1
+  },
+  {
+   "bldgId": 331346,
+   "name": "ONE EAST DELAWARE",
+   "address": "1-11 E Delaware Pl",
+   "x": 383.5,
+   "z": -1538.1
+  },
+  {
+   "bldgId": 331720,
+   "name": "860 NORTH DEWITT",
+   "address": "860 N Dewitt Pl",
+   "x": 995.0,
+   "z": -1544.0
+  },
+  {
+   "bldgId": 331877,
+   "name": "THE PLAZA ON DEWITT",
+   "address": "260 E Chestnut St",
+   "x": 1061.3,
+   "z": -1538.8
+  },
+  {
+   "bldgId": 331947,
+   "name": "860 N LAKE SHORE DRIVE",
+   "address": "860 N Lake Shore Dr",
+   "x": 1133.2,
+   "z": -1538.5
+  },
+  {
+   "bldgId": 332159,
+   "name": "MOODY BIBLE INSTITUTE",
+   "address": "860 N LA Salle Dr",
+   "x": -89.2,
+   "z": -1518.0
+  },
+  {
+   "bldgId": 332735,
+   "name": "MOODY BIBLE INSTITUTE",
+   "address": "210 W Chestnut St",
+   "x": -210.2,
+   "z": -1512.8
+  },
+  {
+   "bldgId": 333111,
+   "name": "CHATELAINE TOWER APARTMENTS",
+   "address": "215 E Chestnut St",
+   "x": 930.6,
+   "z": -1492.2
+  },
+  {
+   "bldgId": 333187,
+   "name": "WATER TOWER PLACE",
+   "address": "830-850 N Mies Van Der Rohe",
+   "x": 770.3,
+   "z": -1461.2
+  },
+  {
+   "bldgId": 333423,
+   "name": "100 WEST CHESTNUT",
+   "address": "856 N Clark St",
+   "x": 65.6,
+   "z": -1484.1
+  },
+  {
+   "bldgId": 333430,
+   "name": "AMERICA-FORE BUILDING",
+   "address": "832-852 N Rush St",
+   "x": 496.7,
+   "z": -1449.6
+  },
+  {
+   "bldgId": 333869,
+   "name": "MOODY BIBLE INSTITUTE",
+   "address": "840 N LA Salle Dr",
+   "x": -76.8,
+   "z": -1465.8
+  },
+  {
+   "bldgId": 333908,
+   "name": "LAKE SHORE PROPERTY MANAGEMENT",
+   "address": "200 E Pearson St",
+   "x": 912.8,
+   "z": -1445.2
+  },
+  {
+   "bldgId": 333965,
+   "name": "WORCESTER HOUSE",
+   "address": "244 E Pearson St",
+   "x": 1047.3,
+   "z": -1449.8
+  },
+  {
+   "bldgId": 334585,
+   "name": "FEWKES TOWER",
+   "address": "55 W Chestnut St",
+   "x": 195.8,
+   "z": -1436.7
+  },
+  {
+   "bldgId": 334632,
+   "name": "MOODY BIBLE INSTITUTE",
+   "address": "830 N LA Salle Dr",
+   "x": -61.0,
+   "z": -1427.4
+  },
+  {
+   "bldgId": 335431,
+   "name": "MUSEUM OF CONTEMPORARY ART",
+   "address": "220 E Chicago Ave",
+   "x": 929.4,
+   "z": -1375.7
+  },
+  {
+   "bldgId": 335439,
+   "name": "MOODY BIBLE INSTITUTE",
+   "address": "820 N LA Salle Dr",
+   "x": -48.7,
+   "z": -1388.2
+  },
+  {
+   "bldgId": 335460,
+   "name": "CHICAGO AVENUE PUMPING STATION",
+   "address": "161-163 E Pearson St",
+   "x": 744.3,
+   "z": -1381.0
+  },
+  {
+   "bldgId": 335531,
+   "name": "LEWIS TOWERS",
+   "address": "817-819 N Rush St",
+   "x": 591.8,
+   "z": -1388.3
+  },
+  {
+   "bldgId": 335698,
+   "name": "LAKE SHORE PARK FIELDHOUSE",
+   "address": "808 N Lake Shore Dr",
+   "x": 1212.1,
+   "z": -1378.7
+  },
+  {
+   "bldgId": 335892,
+   "name": "MOODY BIBLE INSTITUTE",
+   "address": "809 N Wells St",
+   "x": -122.3,
+   "z": -1373.1
+  },
+  {
+   "bldgId": 336138,
+   "name": "WATER TOWER",
+   "address": "806 N Michigan Ave",
+   "x": 668.9,
+   "z": -1371.7
+  },
+  {
+   "bldgId": 336176,
+   "name": "E98",
+   "address": "202 E Chicago Ave",
+   "x": 819.3,
+   "z": -1356.6
+  },
+  {
+   "bldgId": 336598,
+   "name": "VICTOR LAWSON YMCA",
+   "address": "30 W Chicago Ave",
+   "x": 258.8,
+   "z": -1346.3
+  },
+  {
+   "bldgId": 337459,
+   "name": "NWU - LEVY MEYER HALL",
+   "address": "350-362 E Superior St",
+   "x": 1199.2,
+   "z": -1277.8
+  },
+  {
+   "bldgId": 337830,
+   "name": "THE CHICAGOAN",
+   "address": "57-59 E Chicago Ave",
+   "x": 555.5,
+   "z": -1296.4
+  },
+  {
+   "bldgId": 338042,
+   "name": "ALPER SERVICES BUILDING",
+   "address": "60 W Superior St",
+   "x": 169.0,
+   "z": -1238.9
+  },
+  {
+   "bldgId": 338134,
+   "name": "WESTERN UNION",
+   "address": "777 N LA Salle Dr",
+   "x": 5.1,
+   "z": -1292.2
+  },
+  {
+   "bldgId": 338165,
+   "name": "CHICAGO NAILS",
+   "address": "149 W Chicago Ave",
+   "x": -53.2,
+   "z": -1284.3
+  },
+  {
+   "bldgId": 338229,
+   "name": "MANIFESTO'S",
+   "address": "165 W Chicago Ave",
+   "x": -112.9,
+   "z": -1282.9
+  },
+  {
+   "bldgId": 338255,
+   "name": "PEARL ART AND CRAFT SUPPLY",
+   "address": "225 W Chicago Ave",
+   "x": -233.2,
+   "z": -1273.0
+  },
+  {
+   "bldgId": 338271,
+   "name": "CITGO GAS STATION",
+   "address": "750 N Wells St",
+   "x": -175.5,
+   "z": -1288.5
+  },
+  {
+   "bldgId": 338525,
+   "name": "CITGO GAS STATION",
+   "address": "750 N Wells St",
+   "x": -158.9,
+   "z": -1276.2
+  },
+  {
+   "bldgId": 338543,
+   "name": "CITGO GAS STATION",
+   "address": "750 N Wells St",
+   "x": -171.2,
+   "z": -1272.4
+  },
+  {
+   "bldgId": 338635,
+   "name": "JOE'S CRAB SHACK",
+   "address": "745 N Wells St",
+   "x": -105.9,
+   "z": -1265.2
+  },
+  {
+   "bldgId": 338685,
+   "name": "CONDON AND COOK ATTORNEYS AT LAW",
+   "address": "745 N Dearborn St",
+   "x": 254.3,
+   "z": -1267.1
+  },
+  {
+   "bldgId": 339394,
+   "name": "ROY BOYD GALLERY",
+   "address": "739 N Wells St",
+   "x": -115.1,
+   "z": -1235.8
+  },
+  {
+   "bldgId": 339641,
+   "name": "REHABILITATION INSTITUTE OF CHICAGO",
+   "address": "345 E Superior St",
+   "x": 1183.2,
+   "z": -1178.1
+  },
+  {
+   "bldgId": 339714,
+   "name": "BREHON PUB",
+   "address": "731-733 N Wells St",
+   "x": -122.5,
+   "z": -1218.3
+  },
+  {
+   "bldgId": 339736,
+   "name": "NWU PRENTICE/STONE PAVILLION",
+   "address": "333 E Superior St",
+   "x": 1115.5,
+   "z": -1175.2
+  },
+  {
+   "bldgId": 339881,
+   "name": "PARKING",
+   "address": "211 E Superior St",
+   "x": 860.1,
+   "z": -1165.2
+  },
+  {
+   "bldgId": 339886,
+   "name": "OLSON PAVILION/MCGAW PAVILION/HEALTH SCIENCES BLDG",
+   "address": "233 E Superior St",
+   "x": 972.6,
+   "z": -1174.5
+  },
+  {
+   "bldgId": 339927,
+   "name": "ALLERTON CROWNE PLAZA",
+   "address": "140 E Huron St",
+   "x": 726.2,
+   "z": -1154.4
+  },
+  {
+   "bldgId": 340007,
+   "name": "CHICAGO PLACE",
+   "address": "700 N Michigan Ave",
+   "x": 650.1,
+   "z": -1164.2
+  },
+  {
+   "bldgId": 340195,
+   "name": "NWU CENTRAL HEATING PLANT",
+   "address": "410 E Huron St",
+   "x": 1269.8,
+   "z": -1160.1
+  },
+  {
+   "bldgId": 340206,
+   "name": "ONE SUPERIOR PLACE",
+   "address": "1-33 W Superior St",
+   "x": 297.7,
+   "z": -1164.6
+  },
+  {
+   "bldgId": 340322,
+   "name": "THE HERMITAGE ON HURON",
+   "address": "70 W Huron St",
+   "x": 133.4,
+   "z": -1153.5
+  },
+  {
+   "bldgId": 340338,
+   "name": "ST. VINCENT CENTER",
+   "address": "721 N LA Salle Dr",
+   "x": 24.2,
+   "z": -1158.0
+  },
+  {
+   "bldgId": 340360,
+   "name": "HOWARD JOHNSON'S",
+   "address": "712-720 N LA Salle Dr",
+   "x": -80.0,
+   "z": -1177.6
+  },
+  {
+   "bldgId": 340504,
+   "name": "NORTH BRANCH II",
+   "address": "309-329 W Superior St",
+   "x": -344.8,
+   "z": -1171.1
+  },
+  {
+   "bldgId": 340546,
+   "name": "RADISSON HOTEL",
+   "address": "150-160 E Huron St",
+   "x": 770.1,
+   "z": -1152.7
+  },
+  {
+   "bldgId": 340848,
+   "name": "TROWBRIDGE GALLERY",
+   "address": "703 N Wells St",
+   "x": -112.5,
+   "z": -1138.9
+  },
+  {
+   "bldgId": 341146,
+   "name": "SCALA PACKING COMPANY",
+   "address": "707 N Orleans St",
+   "x": -360.9,
+   "z": -1134.3
+  },
+  {
+   "bldgId": 341177,
+   "name": "AMERICAN FURNITURE MART",
+   "address": "666-680 N Lake Shore Dr",
+   "x": 1296.5,
+   "z": -1088.9
+  },
+  {
+   "bldgId": 341348,
+   "name": "SEATLE'S BEST COFFEE",
+   "address": "701 N Wells St",
+   "x": -116.9,
+   "z": -1123.7
+  },
+  {
+   "bldgId": 341431,
+   "name": "676 NORTH ST. CLAIR",
+   "address": "161 E Huron St",
+   "x": 771.8,
+   "z": -1081.9
+  },
+  {
+   "bldgId": 341769,
+   "name": "WACKER APARTMENTS HOTEL",
+   "address": "111 W Huron St",
+   "x": 75.9,
+   "z": -1090.3
+  },
+  {
+   "bldgId": 341914,
+   "name": "HOOTER'S RESTAURANT",
+   "address": "660 N Wells St",
+   "x": -161.3,
+   "z": -1040.6
+  },
+  {
+   "bldgId": 341969,
+   "name": "URBAN INNOVATIONS",
+   "address": "321-325 W Huron St",
+   "x": -346.8,
+   "z": -1074.3
+  },
+  {
+   "bldgId": 342115,
+   "name": "2 EAST ERIE",
+   "address": "2-12 E Erie St",
+   "x": 391.9,
+   "z": -1051.1
+  },
+  {
+   "bldgId": 342353,
+   "name": "FAGO DE CHAO",
+   "address": "661 N LA Salle Dr",
+   "x": 37.0,
+   "z": -1047.5
+  },
+  {
+   "bldgId": 342398,
+   "name": "WEST ERIE BODY SHOP",
+   "address": "146-152 W Erie St",
+   "x": -56.1,
+   "z": -1053.2
+  },
+  {
+   "bldgId": 342503,
+   "name": "MASHED POTATO CLUB",
+   "address": "316 W Erie St",
+   "x": -326.3,
+   "z": -1045.4
+  },
+  {
+   "bldgId": 342572,
+   "name": "W HOTEL LAKESHORE",
+   "address": "644 N Lake Shore Dr",
+   "x": 1384.8,
+   "z": -1008.6
+  },
+  {
+   "bldgId": 342643,
+   "name": "PARKING GARAGE",
+   "address": "401-425 E Erie St",
+   "x": 1276.7,
+   "z": -1021.7
+  },
+  {
+   "bldgId": 342661,
+   "name": "ONTERIE CENTER",
+   "address": "444-448 E Ontario St",
+   "x": 1350.5,
+   "z": -993.0
+  },
+  {
+   "bldgId": 342713,
+   "name": "NORTHWESTERN UNIVERSITY PARKING",
+   "address": "321 E Erie St",
+   "x": 1088.1,
+   "z": -1006.0
+  },
+  {
+   "bldgId": 342764,
+   "name": "NORTHWESTERN MEMORIAL HOSPITAL",
+   "address": "259 E Erie St",
+   "x": 979.5,
+   "z": -1014.0
+  },
+  {
+   "bldgId": 342804,
+   "name": "STREETERVILLE CENTRE",
+   "address": "233 E Erie St",
+   "x": 911.8,
+   "z": -1019.5
+  },
+  {
+   "bldgId": 342854,
+   "name": "WYNDHAM HOTEL",
+   "address": "215 E Erie St",
+   "x": 854.9,
+   "z": -990.2
+  },
+  {
+   "bldgId": 342918,
+   "name": "SALVADOR FERRAGANNO",
+   "address": "153 E Erie St",
+   "x": 734.8,
+   "z": -1009.7
+  },
+  {
+   "bldgId": 342941,
+   "name": "SALON",
+   "address": "161 E Erie St",
+   "x": 778.7,
+   "z": -1017.1
+  },
+  {
+   "bldgId": 343097,
+   "name": "WINDSOR AT ONTARIO PLACE",
+   "address": "1 E Erie St",
+   "x": 423.2,
+   "z": -975.0
+  },
+  {
+   "bldgId": 343149,
+   "name": "AMERITECH",
+   "address": "641-649 N Dearborn St",
+   "x": 276.9,
+   "z": -997.7
+  },
+  {
+   "bldgId": 343179,
+   "name": "650 NORTH DEARBORN",
+   "address": "648-650 N Dearborn St",
+   "x": 212.8,
+   "z": -1004.0
+  },
+  {
+   "bldgId": 343184,
+   "name": "ASTRO COLOR LABORATORIES",
+   "address": "59-61 W Erie St",
+   "x": 171.0,
+   "z": -1002.8
+  },
+  {
+   "bldgId": 343193,
+   "name": "WALGREENS",
+   "address": "641 N Clark St",
+   "x": 133.1,
+   "z": -993.5
+  },
+  {
+   "bldgId": 343199,
+   "name": "PASHA RESTAURANT AND CLUB",
+   "address": "642-644 N Clark St",
+   "x": 79.3,
+   "z": -993.1
+  },
+  {
+   "bldgId": 343260,
+   "name": "RETIREMENT CENTRE- RESTAURANTS, MANAGEMENT",
+   "address": "640 N LA Salle Dr",
+   "x": -88.6,
+   "z": -999.0
+  },
+  {
+   "bldgId": 343310,
+   "name": "ED DEVICES",
+   "address": "640 N Wells St",
+   "x": -163.6,
+   "z": -990.3
+  },
+  {
+   "bldgId": 343329,
+   "name": "230 EAST ONTARIO",
+   "address": "230-238 E Ontario St",
+   "x": 930.0,
+   "z": -978.5
+  },
+  {
+   "bldgId": 343344,
+   "name": "VALASTATI",
+   "address": "219 W Erie St",
+   "x": -197.6,
+   "z": -996.0
+  },
+  {
+   "bldgId": 343364,
+   "name": "FOUR POINTS SHERATON",
+   "address": "630 N Rush St",
+   "x": 524.8,
+   "z": -978.3
+  },
+  {
+   "bldgId": 343371,
+   "name": "NORTHEWESTERN UNIVERSITY CAMPUS",
+   "address": "240 E Ontario St",
+   "x": 968.7,
+   "z": -977.8
+  },
+  {
+   "bldgId": 343386,
+   "name": "LEONA'S",
+   "address": "646 N Franklin St",
+   "x": -294.0,
+   "z": -990.1
+  },
+  {
+   "bldgId": 343650,
+   "name": "EXCALIBUR",
+   "address": "632-640 N Dearborn St",
+   "x": 203.1,
+   "z": -967.5
+  },
+  {
+   "bldgId": 343786,
+   "name": "PORTILLO'S HOTDOGS",
+   "address": "636 N Clark St",
+   "x": 81.5,
+   "z": -961.0
+  },
+  {
+   "bldgId": 343803,
+   "name": "PRIME RIB STEAK HOUSE",
+   "address": "60-62 W Ontario St",
+   "x": 171.1,
+   "z": -963.9
+  },
+  {
+   "bldgId": 343955,
+   "name": "PEPPER CONSTRUCTION",
+   "address": "641-643 N Orleans St",
+   "x": -357.0,
+   "z": -947.4
+  },
+  {
+   "bldgId": 344106,
+   "name": "BP SHOP",
+   "address": "631 N LA Salle Dr",
+   "x": 27.3,
+   "z": -959.8
+  },
+  {
+   "bldgId": 344187,
+   "name": "APARTMENT BUILDING",
+   "address": "400 E Ohio St",
+   "x": 1255.4,
+   "z": -889.9
+  },
+  {
+   "bldgId": 344226,
+   "name": "HOLIDAY INN - CHICAGO CITY CENTRE",
+   "address": "300 E Ohio St",
+   "x": 1055.1,
+   "z": -888.8
+  },
+  {
+   "bldgId": 344377,
+   "name": "SCHATZ BUILDING",
+   "address": "247-291 E Ontario St",
+   "x": 979.2,
+   "z": -918.3
+  },
+  {
+   "bldgId": 344505,
+   "name": "625 NORTH MICHIGAN",
+   "address": "0",
+   "x": 740.7,
+   "z": -920.3
+  },
+  {
+   "bldgId": 344628,
+   "name": "PIZZERIA DUE",
+   "address": "619 N Wabash Ave",
+   "x": 499.5,
+   "z": -925.5
+  },
+  {
+   "bldgId": 344733,
+   "name": "EMBASSY SUITES",
+   "address": "600 N State St",
+   "x": 324.7,
+   "z": -894.1
+  },
+  {
+   "bldgId": 344762,
+   "name": "COMMONWEALTH EDISON",
+   "address": "51 W Ontario St",
+   "x": 206.1,
+   "z": -905.9
+  },
+  {
+   "bldgId": 344773,
+   "name": "HARD ROCK CAFE",
+   "address": "63 W Ontario St",
+   "x": 157.1,
+   "z": -910.4
+  },
+  {
+   "bldgId": 344839,
+   "name": "NEOMEDICA INC",
+   "address": "450 E Ohio St",
+   "x": 1405.2,
+   "z": -896.3
+  },
+  {
+   "bldgId": 344859,
+   "name": "SPORTSMART",
+   "address": "610 N LA Salle Dr",
+   "x": -48.8,
+   "z": -906.1
+  },
+  {
+   "bldgId": 344881,
+   "name": "MYSTIQUE NIGHT CLUB",
+   "address": "157 W Ontario St",
+   "x": -78.1,
+   "z": -901.5
+  },
+  {
+   "bldgId": 344899,
+   "name": "CHICAGO #1 ITALIAN BEEF",
+   "address": "169 W Ontario St",
+   "x": -118.1,
+   "z": -911.2
+  },
+  {
+   "bldgId": 344924,
+   "name": "MAGNUMS RESTAURANT",
+   "address": "225 W Ontario St",
+   "x": -217.9,
+   "z": -906.6
+  },
+  {
+   "bldgId": 345059,
+   "name": "BEST WESTERN",
+   "address": "162 E Ohio St",
+   "x": 784.3,
+   "z": -889.1
+  },
+  {
+   "bldgId": 345081,
+   "name": "APARTMENT BUILDING",
+   "address": "232 E Ohio St",
+   "x": 940.1,
+   "z": -885.8
+  },
+  {
+   "bldgId": 345113,
+   "name": "LEVY SECURITY",
+   "address": "230 E Ohio St",
+   "x": 895.1,
+   "z": -884.8
+  },
+  {
+   "bldgId": 345243,
+   "name": "CURSON'S",
+   "address": "608-612 N Wells St",
+   "x": -162.1,
+   "z": -889.3
+  },
+  {
+   "bldgId": 345408,
+   "name": "RAINFOREST CAFE",
+   "address": "605 N Clark St",
+   "x": 128.0,
+   "z": -875.6
+  },
+  {
+   "bldgId": 345483,
+   "name": "OHIO HOUSE INN",
+   "address": "150-156 W Ohio St",
+   "x": -56.1,
+   "z": -874.8
+  },
+  {
+   "bldgId": 345609,
+   "name": "GSP",
+   "address": "320 W Ohio St",
+   "x": -320.9,
+   "z": -872.7
+  },
+  {
+   "bldgId": 345629,
+   "name": "540 LAKE SHORE DRIVE",
+   "address": "540 N Lake Shore Dr",
+   "x": 1435.1,
+   "z": -835.6
+  },
+  {
+   "bldgId": 345729,
+   "name": "LAKE SHORE PLAZA",
+   "address": "445 E Ohio St",
+   "x": 1348.0,
+   "z": -831.2
+  },
+  {
+   "bldgId": 345807,
+   "name": "CITY CAT DOCTORS",
+   "address": "600-604 N Wells St",
+   "x": -166.5,
+   "z": -860.1
+  },
+  {
+   "bldgId": 345865,
+   "name": "TIME & LIFE BUILDING",
+   "address": "541 N Fairbanks Ct",
+   "x": 1067.9,
+   "z": -820.8
+  },
+  {
+   "bldgId": 345919,
+   "name": "COFFEESHOP",
+   "address": "600 N LA Salle Dr",
+   "x": -36.3,
+   "z": -858.3
+  },
+  {
+   "bldgId": 345923,
+   "name": "NANIWA RESTAURANT",
+   "address": "601 N Wells St",
+   "x": -106.7,
+   "z": -857.5
+  },
+  {
+   "bldgId": 345955,
+   "name": "THE GRAND OHIO CONDOMINIUMS",
+   "address": "207-215 E Ohio St",
+   "x": 894.9,
+   "z": -822.1
+  },
+  {
+   "bldgId": 346000,
+   "name": "THE GAP",
+   "address": "551 N Michigan Ave",
+   "x": 745.6,
+   "z": -831.3
+  },
+  {
+   "bldgId": 346256,
+   "name": "PIZZERIA UNO",
+   "address": "29 E Ohio St",
+   "x": 464.6,
+   "z": -831.4
+  },
+  {
+   "bldgId": 346347,
+   "name": "FORT DEARBORN STATION",
+   "address": "540 N Dearborn St",
+   "x": 161.9,
+   "z": -797.5
+  },
+  {
+   "bldgId": 346368,
+   "name": "BEST WESTERN",
+   "address": "125-131 W Ohio St",
+   "x": 37.5,
+   "z": -819.3
+  },
+  {
+   "bldgId": 346406,
+   "name": "NIGHT CLUB",
+   "address": "540 N LA Salle Dr",
+   "x": -41.7,
+   "z": -814.8
+  },
+  {
+   "bldgId": 346470,
+   "name": "MODERNICA",
+   "address": "225-235 W Ohio St",
+   "x": -227.2,
+   "z": -818.0
+  },
+  {
+   "bldgId": 346846,
+   "name": "HERITAGE PLACE",
+   "address": "536 N Clark St",
+   "x": 87.9,
+   "z": -793.8
+  },
+  {
+   "bldgId": 346965,
+   "name": "MIDAS MUFFLER",
+   "address": "158 W Grand Ave",
+   "x": -75.5,
+   "z": -777.7
+  },
+  {
+   "bldgId": 346990,
+   "name": "LAKE POINT TOWER",
+   "address": "505 N Lake Shore Dr",
+   "x": 1677.0,
+   "z": -745.1
+  },
+  {
+   "bldgId": 347032,
+   "name": "SULTAN RUGS",
+   "address": "530 N Franklin St",
+   "x": -296.7,
+   "z": -782.3
+  },
+  {
+   "bldgId": 347630,
+   "name": "ROCK BOTTOM REST & BREWERY",
+   "address": "1-13 W Grand Ave",
+   "x": 332.7,
+   "z": -735.8
+  },
+  {
+   "bldgId": 347663,
+   "name": "CONCORD MEDICAL CENTER",
+   "address": "515 N Dearborn St",
+   "x": 258.7,
+   "z": -731.3
+  },
+  {
+   "bldgId": 347683,
+   "name": "WOLFGANG POCKS SPAGO",
+   "address": "512-520 N Dearborn St",
+   "x": 212.4,
+   "z": -731.6
+  },
+  {
+   "bldgId": 347726,
+   "name": "MAGGIANO'S",
+   "address": "516 N Clark St",
+   "x": 82.9,
+   "z": -736.7
+  },
+  {
+   "bldgId": 347777,
+   "name": "LA SALLE BANK",
+   "address": "121 W Grand Ave",
+   "x": 24.7,
+   "z": -734.9
+  },
+  {
+   "bldgId": 347860,
+   "name": "BINNY'S BEVERAGE DEPOT",
+   "address": "213 W Grand Ave",
+   "x": -219.5,
+   "z": -731.5
+  },
+  {
+   "bldgId": 348062,
+   "name": "500 N MICHIGAN",
+   "address": "500-510 N Michigan Ave",
+   "x": 643.6,
+   "z": -703.7
+  },
+  {
+   "bldgId": 348192,
+   "name": "SBC",
+   "address": "501-509 N Dearborn St",
+   "x": 272.3,
+   "z": -695.8
+  },
+  {
+   "bldgId": 348293,
+   "name": "ANN SACKS",
+   "address": "501-507 N Wells St",
+   "x": -98.9,
+   "z": -681.4
+  },
+  {
+   "bldgId": 348309,
+   "name": "LALO'S RESTAURANT",
+   "address": "500-508 N LA Salle Dr",
+   "x": -38.7,
+   "z": -688.7
+  },
+  {
+   "bldgId": 348403,
+   "name": "RIVER EAST CENTER",
+   "address": "401-465 E Illinois St",
+   "x": 1365.1,
+   "z": -663.4
+  },
+  {
+   "bldgId": 348425,
+   "name": "HANNER",
+   "address": "228 W Illinois St",
+   "x": -233.0,
+   "z": -685.2
+  },
+  {
+   "bldgId": 348497,
+   "name": "NORTH BANK",
+   "address": "501 N Clark St",
+   "x": 140.2,
+   "z": -685.5
+  },
+  {
+   "bldgId": 348534,
+   "name": "CITYVIEW",
+   "address": "440-480 N Mc Clurg Ct",
+   "x": 1210.4,
+   "z": -609.9
+  },
+  {
+   "bldgId": 348643,
+   "name": "CAPELLI HAIR SALON",
+   "address": "224 W Illinois St",
+   "x": -219.6,
+   "z": -679.5
+  },
+  {
+   "bldgId": 348741,
+   "name": "TRIBUNE TOWER",
+   "address": "435-445 N Michigan Ave",
+   "x": 730.2,
+   "z": -644.1
+  },
+  {
+   "bldgId": 348752,
+   "name": "EAST BANK CLUB",
+   "address": "500 N Kingsbury St",
+   "x": -545.3,
+   "z": -544.5
+  },
+  {
+   "bldgId": 348832,
+   "name": "444 N MICHIGAN",
+   "address": "444 N Michigan Ave",
+   "x": 635.4,
+   "z": -651.1
+  },
+  {
+   "bldgId": 348898,
+   "name": "COURTYARD MARRIOTT",
+   "address": "30 E Hubbard St",
+   "x": 403.3,
+   "z": -632.0
+  },
+  {
+   "bldgId": 348962,
+   "name": "HAMPTON INN & SUITES",
+   "address": "33 W Illinois St",
+   "x": 266.9,
+   "z": -642.6
+  },
+  {
+   "bldgId": 349012,
+   "name": "COURT HOUSE PLACE",
+   "address": "444 N Dearborn St",
+   "x": 196.0,
+   "z": -641.0
+  },
+  {
+   "bldgId": 349239,
+   "name": "RITTER AND COMPANY LASS MANAGEMENT GROUP",
+   "address": "445 N LA Salle Dr",
+   "x": 19.2,
+   "z": -638.0
+  },
+  {
+   "bldgId": 349335,
+   "name": "REALTOR BUILDING",
+   "address": "430 N Michigan Ave",
+   "x": 638.6,
+   "z": -624.0
+  },
+  {
+   "bldgId": 349345,
+   "name": "LAKESHORE ATHLETIC CLUB",
+   "address": "441 N Wabash Ave",
+   "x": 522.9,
+   "z": -613.1
+  },
+  {
+   "bldgId": 349416,
+   "name": "NBC TOWER",
+   "address": "454 N Columbus Dr",
+   "x": 976.0,
+   "z": -586.2
+  },
+  {
+   "bldgId": 349590,
+   "name": "COURT HOUSE PLACE",
+   "address": "54 W Hubbard St",
+   "x": 189.9,
+   "z": -601.8
+  },
+  {
+   "bldgId": 349655,
+   "name": "IRV'S STORES FOR MEN",
+   "address": "431-437 N Orleans St",
+   "x": -315.3,
+   "z": -596.2
+  },
+  {
+   "bldgId": 350042,
+   "name": "RIVER PLAZA",
+   "address": "405 N Wabash Ave",
+   "x": 555.4,
+   "z": -557.4
+  },
+  {
+   "bldgId": 350045,
+   "name": "UNIVERSITY OF CHICAGO GLEACHER CENTER",
+   "address": "450 N Cityfront Plaza Dr",
+   "x": 844.9,
+   "z": -533.3
+  },
+  {
+   "bldgId": 350065,
+   "name": "ERIKSON INSTITUTE AT 420",
+   "address": "21 E Hubbard St",
+   "x": 447.4,
+   "z": -562.6
+  },
+  {
+   "bldgId": 350109,
+   "name": "SULLIVAN'S STEAK HOUSE",
+   "address": "415 N Dearborn St",
+   "x": 264.7,
+   "z": -553.0
+  },
+  {
+   "bldgId": 350125,
+   "name": "BRASSERIE JO",
+   "address": "59-61 W Hubbard St",
+   "x": 182.6,
+   "z": -551.8
+  },
+  {
+   "bldgId": 350135,
+   "name": "EQUITABLE BUILDING",
+   "address": "401 N Michigan Ave",
+   "x": 787.5,
+   "z": -527.9
+  },
+  {
+   "bldgId": 350247,
+   "name": "ORLEANS PLAZA",
+   "address": "414 N Orleans St",
+   "x": -423.8,
+   "z": -541.1
+  },
+  {
+   "bldgId": 350368,
+   "name": "STATE- KINZIE, WABASH SELF-PARK",
+   "address": "401 N State St",
+   "x": 455.7,
+   "z": -517.3
+  },
+  {
+   "bldgId": 350458,
+   "name": "BLOMMER CHOCOLATE FACTORY",
+   "address": "600 W Kinzie St",
+   "x": -919.2,
+   "z": -514.0
+  },
+  {
+   "bldgId": 350477,
+   "name": "UNDER CONSTRUCTION/REHAB",
+   "address": "400 N Clark St",
+   "x": 92.8,
+   "z": -510.7
+  },
+  {
+   "bldgId": 350524,
+   "name": "CTA STRUCTURE",
+   "address": "0",
+   "x": -119.1,
+   "z": -526.1
+  },
+  {
+   "bldgId": 350525,
+   "name": "SHERATON HOTEL & TOWERS",
+   "address": "301 E North Water St",
+   "x": 1062.3,
+   "z": -475.2
+  },
+  {
+   "bldgId": 350568,
+   "name": "CTA STRUCTURE",
+   "address": "0",
+   "x": -119.3,
+   "z": -515.4
+  },
+  {
+   "bldgId": 350570,
+   "name": "CANNONBALL",
+   "address": "340-342 W Kinzie St",
+   "x": -388.8,
+   "z": -504.4
+  },
+  {
+   "bldgId": 350573,
+   "name": "THE LOCK UP",
+   "address": "346-350 W Kinzie St",
+   "x": -432.4,
+   "z": -503.7
+  },
+  {
+   "bldgId": 350578,
+   "name": "CITYFRONT PLACE",
+   "address": "400 N Mc Clurg Ct",
+   "x": 1193.3,
+   "z": -485.4
+  },
+  {
+   "bldgId": 350722,
+   "name": "CTA STRUCTURE",
+   "address": "0",
+   "x": -122.9,
+   "z": -443.2
+  },
+  {
+   "bldgId": 350825,
+   "name": "PARKING",
+   "address": "7-9 W Kinzie St",
+   "x": 317.6,
+   "z": -464.6
+  },
+  {
+   "bldgId": 350838,
+   "name": "HARRY CAREYS RESTAURANT",
+   "address": "33 W Kinzie St",
+   "x": 265.4,
+   "z": -465.0
+  },
+  {
+   "bldgId": 350893,
+   "name": "MESIROW BUILDING",
+   "address": "340-350 N Clark St",
+   "x": 93.7,
+   "z": -442.2
+  },
+  {
+   "bldgId": 350946,
+   "name": "ONE IBM PLAZA",
+   "address": "330 N Wabash Ave",
+   "x": 410.4,
+   "z": -416.9
+  },
+  {
+   "bldgId": 350999,
+   "name": "MERCHANDISE MART APPAREL CENTER",
+   "address": "350 N Orleans St",
+   "x": -383.9,
+   "z": -400.5
+  },
+  {
+   "bldgId": 351004,
+   "name": "MERCHANDISE MART",
+   "address": "350 N Wells St",
+   "x": -241.4,
+   "z": -406.9
+  },
+  {
+   "bldgId": 351057,
+   "name": "HOUSE OF BLUES HOTEL ON DEARBORN",
+   "address": "333 N Dearborn St",
+   "x": 294.6,
+   "z": -425.0
+  },
+  {
+   "bldgId": 351480,
+   "name": "HOUSE OF BLUES",
+   "address": "329 N Dearborn St",
+   "x": 276.9,
+   "z": -381.1
+  },
+  {
+   "bldgId": 351483,
+   "name": "CASSIDY TIRE",
+   "address": "344-346 N Canal St",
+   "x": -652.6,
+   "z": -374.4
+  },
+  {
+   "bldgId": 351485,
+   "name": "HELENE CURTIS",
+   "address": "325 N Wells St",
+   "x": -95.4,
+   "z": -365.0
+  },
+  {
+   "bldgId": 351489,
+   "name": "MARINA CITY",
+   "address": "300 N State St",
+   "x": 337.2,
+   "z": -377.2
+  },
+  {
+   "bldgId": 351497,
+   "name": "RIED MURDOCH BUILDING",
+   "address": "315-331 N LA Salle Dr",
+   "x": 76.2,
+   "z": -358.7
+  },
+  {
+   "bldgId": 351612,
+   "name": "LONDON GUARANTEE BLDG",
+   "address": "85 E Wacker Dr",
+   "x": 622.8,
+   "z": -356.8
+  },
+  {
+   "bldgId": 351634,
+   "name": "MARINA CITY",
+   "address": "300 N State St",
+   "x": 280.1,
+   "z": -350.0
+  },
+  {
+   "bldgId": 351639,
+   "name": "ONE ILLINOIS CENTER",
+   "address": "111 E Wacker Dr",
+   "x": 739.0,
+   "z": -318.3
+  },
+  {
+   "bldgId": 351705,
+   "name": "SMITH & WOLLENSKY",
+   "address": "318 N State St",
+   "x": 335.0,
+   "z": -348.6
+  },
+  {
+   "bldgId": 351724,
+   "name": "HYATT REGENCY CHICAGO I",
+   "address": "151 E Wacker Dr",
+   "x": 817.2,
+   "z": -322.5
+  },
+  {
+   "bldgId": 351828,
+   "name": "NEW CONDOS",
+   "address": "333 N Jefferson St",
+   "x": -821.5,
+   "z": -328.3
+  },
+  {
+   "bldgId": 351830,
+   "name": "NEW CONDOS",
+   "address": "330 N Clinton St",
+   "x": -771.6,
+   "z": -333.1
+  },
+  {
+   "bldgId": 351869,
+   "name": "COLUMBUS PLAZA",
+   "address": "233 E Wacker Dr",
+   "x": 934.3,
+   "z": -309.5
+  },
+  {
+   "bldgId": 351935,
+   "name": "HYATT REGENCY CHICAGO II",
+   "address": "201 E Wacker Dr",
+   "x": 871.1,
+   "z": -303.7
+  },
+  {
+   "bldgId": 351943,
+   "name": "KPMG BUILDING",
+   "address": "303 E Wacker Dr",
+   "x": 1022.0,
+   "z": -261.1
+  },
+  {
+   "bldgId": 351992,
+   "name": "SWISS\u00f4TEL CHICAGO",
+   "address": "323 E Wacker Dr",
+   "x": 1085.9,
+   "z": -284.9
+  },
+  {
+   "bldgId": 351997,
+   "name": "HYATT REGENCY HOTEL",
+   "address": "0",
+   "x": 840.1,
+   "z": -305.2
+  },
+  {
+   "bldgId": 352202,
+   "name": "HYATT REGENCY HOTEL",
+   "address": "201 E Wacker Dr",
+   "x": 890.1,
+   "z": -258.2
+  },
+  {
+   "bldgId": 352217,
+   "name": "CHINA CLUB LOFTS",
+   "address": "311 N Desplaines St",
+   "x": -932.1,
+   "z": -256.8
+  },
+  {
+   "bldgId": 352220,
+   "name": "OLD REPUBLIC BUILDING",
+   "address": "307 N Michigan Ave",
+   "x": 688.5,
+   "z": -249.5
+  },
+  {
+   "bldgId": 352271,
+   "name": "CHICAGO MOTOR CLUB",
+   "address": "68 E Wacker Pl",
+   "x": 586.4,
+   "z": -244.2
+  },
+  {
+   "bldgId": 352274,
+   "name": "STORAGE",
+   "address": "0",
+   "x": 1066.0,
+   "z": -248.0
+  },
+  {
+   "bldgId": 352279,
+   "name": "TWO ILLINOIS CENTER",
+   "address": "233 N Michigan Ave",
+   "x": 776.1,
+   "z": -234.9
+  },
+  {
+   "bldgId": 352480,
+   "name": "35 EAST WACKER DRIVE BUILDING",
+   "address": "35-39 E Wacker Dr",
+   "x": 469.7,
+   "z": -187.0
+  },
+  {
+   "bldgId": 352481,
+   "name": "HOTEL MONACO",
+   "address": "223-225 N Wabash Ave",
+   "x": 538.0,
+   "z": -187.7
+  },
+  {
+   "bldgId": 352484,
+   "name": "MILLIERY MART BUILDING",
+   "address": "61-69 E Wacker Pl",
+   "x": 574.7,
+   "z": -187.6
+  },
+  {
+   "bldgId": 352488,
+   "name": "UNITRIN",
+   "address": "1 E Wacker Dr",
+   "x": 408.6,
+   "z": -187.0
+  },
+  {
+   "bldgId": 352492,
+   "name": "LEO BURNETT BUILDING",
+   "address": "35 W Wacker Dr",
+   "x": 302.6,
+   "z": -180.4
+  },
+  {
+   "bldgId": 352493,
+   "name": "LAKE SIDE BANK",
+   "address": "55 W Wacker Dr",
+   "x": 215.0,
+   "z": -186.2
+  },
+  {
+   "bldgId": 352495,
+   "name": "LASALLE-WACKER BUILDING",
+   "address": "221-225 N LA Salle St",
+   "x": 44.0,
+   "z": -187.4
+  },
+  {
+   "bldgId": 352500,
+   "name": "Merrill Lynch",
+   "address": "222-228 N LA Salle St",
+   "x": -57.6,
+   "z": -186.4
+  },
+  {
+   "bldgId": 352506,
+   "name": "ENGINEERING BUILDING",
+   "address": "205 W Wacker Dr",
+   "x": -149.4,
+   "z": -186.2
+  },
+  {
+   "bldgId": 352508,
+   "name": "225 WEST WACKER",
+   "address": "225-233 W Wacker Dr",
+   "x": -216.8,
+   "z": -154.5
+  },
+  {
+   "bldgId": 352516,
+   "name": "MICHIGAN PLAZA NORTH",
+   "address": "223-225 N Michigan Ave",
+   "x": 721.8,
+   "z": -178.8
+  },
+  {
+   "bldgId": 352521,
+   "name": "CLINTON STREET LOFTS",
+   "address": "208-228 N Clinton St",
+   "x": -780.6,
+   "z": -159.3
+  },
+  {
+   "bldgId": 352668,
+   "name": "UHLICH CHILDERNS HOME",
+   "address": "217 N Jefferson St",
+   "x": -822.7,
+   "z": -179.3
+  },
+  {
+   "bldgId": 352713,
+   "name": "NUVEEN",
+   "address": "333 W Wacker Dr",
+   "x": -285.7,
+   "z": -147.7
+  },
+  {
+   "bldgId": 352716,
+   "name": "PARKING GARAGE",
+   "address": "215 N Columbus Dr",
+   "x": 1008.6,
+   "z": -141.2
+  },
+  {
+   "bldgId": 352769,
+   "name": "70 EAST LAKE",
+   "address": "70 E Lake St",
+   "x": 575.2,
+   "z": -137.2
+  },
+  {
+   "bldgId": 352770,
+   "name": "203 NORTH WABASH",
+   "address": "203-209 N Wabash Ave",
+   "x": 541.7,
+   "z": -144.6
+  },
+  {
+   "bldgId": 352778,
+   "name": "HAROLD WASHINGTON CITY COLLEGE",
+   "address": "30 E Lake St",
+   "x": 474.9,
+   "z": -135.4
+  },
+  {
+   "bldgId": 352785,
+   "name": "200 NORTH DEARBORN APARTMENTS",
+   "address": "200 N Dearborn St",
+   "x": 226.9,
+   "z": -136.9
+  },
+  {
+   "bldgId": 352788,
+   "name": "THE CONCOURSE AT 203",
+   "address": "203 N LA Salle St",
+   "x": 84.7,
+   "z": -130.9
+  },
+  {
+   "bldgId": 352799,
+   "name": "FLORSHEIM TOWER",
+   "address": "200 N LA Salle St",
+   "x": -41.9,
+   "z": -133.7
+  },
+  {
+   "bldgId": 352805,
+   "name": "CENTURY TOWER",
+   "address": "201 N Wells St",
+   "x": -95.1,
+   "z": -136.6
+  },
+  {
+   "bldgId": 352827,
+   "name": "MICHIGAN PLAZA SOUTH",
+   "address": "205 N Michigan Ave",
+   "x": 736.8,
+   "z": -133.6
+  },
+  {
+   "bldgId": 352933,
+   "name": "910 POSTED",
+   "address": "900-910 W Lake St",
+   "x": -1473.3,
+   "z": -122.6
+  },
+  {
+   "bldgId": 353029,
+   "name": "THE PARKSHORE",
+   "address": "195 N Harbor Dr",
+   "x": 1469.9,
+   "z": -94.3
+  },
+  {
+   "bldgId": 353065,
+   "name": "CTA STATION",
+   "address": "124 W Lake St",
+   "x": 103.4,
+   "z": -108.8
+  },
+  {
+   "bldgId": 353130,
+   "name": "NORTH HARBOR TOWER",
+   "address": "175 N Harbor Dr",
+   "x": 1412.4,
+   "z": -66.1
+  },
+  {
+   "bldgId": 353131,
+   "name": "CTA STATION",
+   "address": "0",
+   "x": 382.5,
+   "z": -113.5
+  },
+  {
+   "bldgId": 353183,
+   "name": "PAGE BROTHERS BLDG",
+   "address": "177-191 N State St",
+   "x": 404.6,
+   "z": -71.6
+  },
+  {
+   "bldgId": 353189,
+   "name": "WLS-TV (ABC)",
+   "address": "172-190 N State St",
+   "x": 332.6,
+   "z": -71.9
+  },
+  {
+   "bldgId": 353205,
+   "name": "DORAL PLAZA",
+   "address": "155-183 N Michigan Ave",
+   "x": 692.6,
+   "z": -37.7
+  },
+  {
+   "bldgId": 353226,
+   "name": "JAMES R. THOMPSON CENTER",
+   "address": "100 W Randolph St",
+   "x": 80.8,
+   "z": -17.4
+  },
+  {
+   "bldgId": 353237,
+   "name": "180 NORTH LASALLE",
+   "address": "180 N LA Salle St",
+   "x": -33.0,
+   "z": -60.5
+  },
+  {
+   "bldgId": 353241,
+   "name": "LAKE WELLS SELF PARK",
+   "address": "175-177 N Wells St",
+   "x": -93.0,
+   "z": -63.4
+  },
+  {
+   "bldgId": 353242,
+   "name": "AON CENTRE",
+   "address": "200 E Randolph St",
+   "x": 910.7,
+   "z": -52.2
+  },
+  {
+   "bldgId": 353264,
+   "name": "FRANKLIN LAKE SELF PARK",
+   "address": "170-180 N Franklin St",
+   "x": -278.4,
+   "z": -54.4
+  },
+  {
+   "bldgId": 353300,
+   "name": "OGILVIE TRANS. CENTER",
+   "address": "165 N Clinton St",
+   "x": -655.5,
+   "z": 106.1
+  },
+  {
+   "bldgId": 353511,
+   "name": "OUTER DRIVE EAST",
+   "address": "400 E Randolph St",
+   "x": 1327.7,
+   "z": -1.6
+  },
+  {
+   "bldgId": 353618,
+   "name": "HAYMARKET",
+   "address": "168 N Clinton St",
+   "x": -768.2,
+   "z": -50.0
+  },
+  {
+   "bldgId": 353629,
+   "name": "HARBOR POINT",
+   "address": "155 N Harbor Dr",
+   "x": 1469.8,
+   "z": -18.4
+  },
+  {
+   "bldgId": 353753,
+   "name": "BLUE CROSS-BLUE SHIELD",
+   "address": "300 E Randolph St",
+   "x": 1043.4,
+   "z": -2.9
+  },
+  {
+   "bldgId": 353759,
+   "name": "PARKING",
+   "address": "20-32 E Randolph St",
+   "x": 465.5,
+   "z": 1.4
+  },
+  {
+   "bldgId": 353775,
+   "name": "SMURFIT-STONE BUILDING",
+   "address": "150 N Michigan Ave",
+   "x": 625.3,
+   "z": 1.5
+  },
+  {
+   "bldgId": 353785,
+   "name": "BUCKINGHAM PLAZA",
+   "address": "360 E Randolph St",
+   "x": 1206.8,
+   "z": -0.3
+  },
+  {
+   "bldgId": 353980,
+   "name": "WALGREENS",
+   "address": "240-242 W Randolph St",
+   "x": -214.5,
+   "z": 8.4
+  },
+  {
+   "bldgId": 354026,
+   "name": "INFORMATION RESOURCES",
+   "address": "564 W Randolph St",
+   "x": -807.9,
+   "z": 9.0
+  },
+  {
+   "bldgId": 354372,
+   "name": "THE HERITAGE AT MILLENIUM PARK",
+   "address": "190 N Garland Ct",
+   "x": 555.7,
+   "z": 89.8
+  },
+  {
+   "bldgId": 354383,
+   "name": "MACYS",
+   "address": "101-137 N State St",
+   "x": 442.8,
+   "z": 116.8
+  },
+  {
+   "bldgId": 354427,
+   "name": "CHICAGO CULTURAL CENTER",
+   "address": "78 E Washington St",
+   "x": 620.9,
+   "z": 115.5
+  },
+  {
+   "bldgId": 354460,
+   "name": "CADILLAC PALACE THEATRE",
+   "address": "151 W Randolph St",
+   "x": -52.5,
+   "z": 70.6
+  },
+  {
+   "bldgId": 354471,
+   "name": "RANDOLPH-WELLS BUILDING",
+   "address": "205 W Randolph St",
+   "x": -141.8,
+   "z": 81.6
+  },
+  {
+   "bldgId": 354486,
+   "name": "123 NORTH WACKER",
+   "address": "123 N Wacker Dr",
+   "x": -326.7,
+   "z": 87.1
+  },
+  {
+   "bldgId": 354504,
+   "name": "DALEY CENTER",
+   "address": "50 W Washington St",
+   "x": 183.7,
+   "z": 83.6
+  },
+  {
+   "bldgId": 354511,
+   "name": "BOEING WORLD HDQ.",
+   "address": "100 N Riverside",
+   "x": -512.4,
+   "z": 95.4
+  },
+  {
+   "bldgId": 354513,
+   "name": "RIVER CENTER",
+   "address": "111 N Canal St",
+   "x": -573.2,
+   "z": 120.9
+  },
+  {
+   "bldgId": 354519,
+   "name": "AT&T",
+   "address": "225 W Randolph St",
+   "x": -177.7,
+   "z": 89.1
+  },
+  {
+   "bldgId": 354543,
+   "name": "KNIGHT BLDG",
+   "address": "541-549 W Randolph St",
+   "x": -758.8,
+   "z": 78.8
+  },
+  {
+   "bldgId": 354551,
+   "name": "WERNER PRINTING",
+   "address": "133-135 N Jefferson St",
+   "x": -819.2,
+   "z": 65.6
+  },
+  {
+   "bldgId": 354568,
+   "name": "GENERAL GROWTH",
+   "address": "100-110 N Wacker Dr",
+   "x": -403.0,
+   "z": 117.2
+  },
+  {
+   "bldgId": 354741,
+   "name": "CTA",
+   "address": "127 N Desplaines St",
+   "x": -939.2,
+   "z": 80.1
+  },
+  {
+   "bldgId": 354886,
+   "name": "COM ED DEARBORN ST SUBSTATION",
+   "address": "117-121 N Dearborn St",
+   "x": 274.1,
+   "z": 116.7
+  },
+  {
+   "bldgId": 354922,
+   "name": "120 NORTH LASALLE",
+   "address": "120 N LA Salle St",
+   "x": -43.8,
+   "z": 126.2
+  },
+  {
+   "bldgId": 354924,
+   "name": "CONCORD CITY CENTRE",
+   "address": "100-118 N Wells St",
+   "x": -140.1,
+   "z": 128.5
+  },
+  {
+   "bldgId": 354943,
+   "name": "HARTMARX",
+   "address": "101 N Wacker Dr",
+   "x": -328.7,
+   "z": 143.0
+  },
+  {
+   "bldgId": 355046,
+   "name": "GARLAND BULIDING",
+   "address": "101-115 N Wabash Ave",
+   "x": 556.5,
+   "z": 151.2
+  },
+  {
+   "bldgId": 355231,
+   "name": "IBEW 134",
+   "address": "600-618 W Washington Blvd",
+   "x": -886.8,
+   "z": 159.8
+  },
+  {
+   "bldgId": 355506,
+   "name": "PITTSFIELD BUILDING",
+   "address": "31-41 N Wabash Ave",
+   "x": 558.9,
+   "z": 210.2
+  },
+  {
+   "bldgId": 355522,
+   "name": "33 N DEARBORN BUILDING",
+   "address": "19-33 N Dearborn St",
+   "x": 293.4,
+   "z": 215.8
+  },
+  {
+   "bldgId": 355581,
+   "name": "BRUNSWICK BUILDING",
+   "address": "55-69 W Washington St",
+   "x": 215.7,
+   "z": 224.8
+  },
+  {
+   "bldgId": 355584,
+   "name": "BURNHAM CENTER",
+   "address": "101-121 W Washington St",
+   "x": 90.7,
+   "z": 216.5
+  },
+  {
+   "bldgId": 355586,
+   "name": "CHICAGO TEMPLE",
+   "address": "77 W Washington St",
+   "x": 160.3,
+   "z": 220.6
+  },
+  {
+   "bldgId": 355588,
+   "name": "AMERICAN NATIONAL BANK",
+   "address": "33 N LA Salle St",
+   "x": 34.9,
+   "z": 221.2
+  },
+  {
+   "bldgId": 355594,
+   "name": "PARKING GARAGE",
+   "address": "172-190 W Madison St",
+   "x": -83.4,
+   "z": 279.4
+  },
+  {
+   "bldgId": 355610,
+   "name": "MARMON BLDG",
+   "address": "225 W Washington St",
+   "x": -207.1,
+   "z": 218.9
+  },
+  {
+   "bldgId": 355623,
+   "name": "AT&T",
+   "address": "311 W Washington St",
+   "x": -288.6,
+   "z": 212.3
+  },
+  {
+   "bldgId": 355637,
+   "name": "CIVIC OPERA BUILDING",
+   "address": "20 N Wacker Dr",
+   "x": -406.4,
+   "z": 261.6
+  },
+  {
+   "bldgId": 355660,
+   "name": "30 NORTH LASALLE",
+   "address": "30 N LA Salle St",
+   "x": -35.4,
+   "z": 221.1
+  },
+  {
+   "bldgId": 355670,
+   "name": "2 RIVERSIDE PLAZA",
+   "address": "2 N Riverside",
+   "x": -546.7,
+   "z": 242.9
+  },
+  {
+   "bldgId": 355731,
+   "name": "CTA STATION",
+   "address": "100 N Wells St",
+   "x": -104.5,
+   "z": 245.5
+  },
+  {
+   "bldgId": 355733,
+   "name": "FAMILY PLANNING",
+   "address": "647-659 W Washington Blvd",
+   "x": -1016.1,
+   "z": 219.7
+  },
+  {
+   "bldgId": 355781,
+   "name": "WFBT-TV STUDIOS",
+   "address": "26-30 N Halsted St",
+   "x": -1266.6,
+   "z": 253.9
+  },
+  {
+   "bldgId": 355911,
+   "name": "HAROLD WASHINGTON SS CENTER",
+   "address": "600 W Madison St",
+   "x": -906.0,
+   "z": 262.0
+  },
+  {
+   "bldgId": 356082,
+   "name": "CITICORP CENTER",
+   "address": "500 W Madison St",
+   "x": -645.5,
+   "z": 266.3
+  },
+  {
+   "bldgId": 356119,
+   "name": "STATE & MADISON BUILDING",
+   "address": "1-17 N Dearborn St",
+   "x": 308.9,
+   "z": 278.7
+  },
+  {
+   "bldgId": 356146,
+   "name": "INTERCOUNTY TITLE BUILDING",
+   "address": "120 W Madison St",
+   "x": 63.9,
+   "z": 273.4
+  },
+  {
+   "bldgId": 356148,
+   "name": "THREE BANK ONE PLAZA",
+   "address": "70 W Madison St",
+   "x": 213.3,
+   "z": 279.1
+  },
+  {
+   "bldgId": 356153,
+   "name": "TWO NORTH LASALLE",
+   "address": "2 N LA Salle St",
+   "x": -28.9,
+   "z": 281.0
+  },
+  {
+   "bldgId": 356168,
+   "name": "MADISON PLAZA",
+   "address": "200 W Madison St",
+   "x": -143.9,
+   "z": 280.3
+  },
+  {
+   "bldgId": 356188,
+   "name": "AVONDALE CENTER",
+   "address": "10-20 N Clark St",
+   "x": 108.0,
+   "z": 282.9
+  },
+  {
+   "bldgId": 356208,
+   "name": "PRUDENTIAL SECURITIES",
+   "address": "1 N Franklin St",
+   "x": -207.3,
+   "z": 282.3
+  },
+  {
+   "bldgId": 356863,
+   "name": "ONE BANK PLAZA",
+   "address": "10 S Dearborn St",
+   "x": 190.8,
+   "z": 357.7
+  },
+  {
+   "bldgId": 356896,
+   "name": "LOOP CENTER BUILDING",
+   "address": "105 W Madison St",
+   "x": 98.6,
+   "z": 334.8
+  },
+  {
+   "bldgId": 356929,
+   "name": "CHEMICAL PLAZA/HANOVER PLAZA",
+   "address": "10 S LA Salle St",
+   "x": -31.5,
+   "z": 357.5
+  },
+  {
+   "bldgId": 357006,
+   "name": "PARKING GARAGE",
+   "address": "201-223 W Madison St",
+   "x": -140.3,
+   "z": 372.3
+  },
+  {
+   "bldgId": 357008,
+   "name": "JEWISH FEDERATION OF CHICAGO",
+   "address": "1 S Franklin St",
+   "x": -213.9,
+   "z": 365.0
+  },
+  {
+   "bldgId": 357025,
+   "name": "ONE SOUTH WACKER",
+   "address": "1 S Wacker Dr",
+   "x": -315.6,
+   "z": 362.8
+  },
+  {
+   "bldgId": 357030,
+   "name": "181 WEST MADISON",
+   "address": "181 W Madison St",
+   "x": -77.6,
+   "z": 362.7
+  },
+  {
+   "bldgId": 357048,
+   "name": "10 SOUTH WACKER",
+   "address": "10 S Wacker Dr",
+   "x": -418.7,
+   "z": 357.8
+  },
+  {
+   "bldgId": 357156,
+   "name": "CHICAGO LOOP SYNAGOGUE",
+   "address": "16 S Clark St",
+   "x": 108.8,
+   "z": 354.5
+  },
+  {
+   "bldgId": 357168,
+   "name": "10 SOUTH CANAL",
+   "address": "10 S Canal St",
+   "x": -641.4,
+   "z": 376.5
+  },
+  {
+   "bldgId": 357197,
+   "name": "TWO MID CITY PLAZA",
+   "address": "2 S Halsted St",
+   "x": -1264.6,
+   "z": 380.3
+  },
+  {
+   "bldgId": 357247,
+   "name": "TWO FIRST NATIONAL PLAZA",
+   "address": "20 S Clark St",
+   "x": 107.0,
+   "z": 394.1
+  },
+  {
+   "bldgId": 357344,
+   "name": "TWO MID CITY PLAZA",
+   "address": "9 S Green St",
+   "x": -1289.6,
+   "z": 386.4
+  },
+  {
+   "bldgId": 357386,
+   "name": "NORTHERN TRUST BANK",
+   "address": "150-156 W Monroe St",
+   "x": -40.5,
+   "z": 416.8
+  },
+  {
+   "bldgId": 357404,
+   "name": "NATIONAL LIFE BUILDING",
+   "address": "29 S LA Salle St",
+   "x": 48.7,
+   "z": 411.2
+  },
+  {
+   "bldgId": 357426,
+   "name": "200 WEST MONROE BUILDING",
+   "address": "200 W Monroe St",
+   "x": -154.2,
+   "z": 424.6
+  },
+  {
+   "bldgId": 357442,
+   "name": "230 WEST MONROE",
+   "address": "230 W Monroe St",
+   "x": -201.9,
+   "z": 426.1
+  },
+  {
+   "bldgId": 357454,
+   "name": "PLAZA TAVERN",
+   "address": "70 W Monroe St",
+   "x": 229.1,
+   "z": 436.7
+  },
+  {
+   "bldgId": 357523,
+   "name": "NICK'S FISH MARKET",
+   "address": "23-47 S Clark St",
+   "x": 161.0,
+   "z": 425.8
+  },
+  {
+   "bldgId": 357561,
+   "name": "CITIGROUP CENTER",
+   "address": "500 W Monroe St",
+   "x": -665.8,
+   "z": 432.7
+  },
+  {
+   "bldgId": 357570,
+   "name": "CHICAGO MERCANTILE EXCHANGE",
+   "address": "30 S Wacker Dr",
+   "x": -415.5,
+   "z": 430.2
+  },
+  {
+   "bldgId": 357601,
+   "name": "MARMON BUILDING",
+   "address": "37-41 S LA Salle St",
+   "x": 69.3,
+   "z": 429.2
+  },
+  {
+   "bldgId": 357799,
+   "name": "NATIONAL LOUIS UNIVERSITY",
+   "address": "122-150 S Michigan Ave",
+   "x": 625.2,
+   "z": 534.1
+  },
+  {
+   "bldgId": 357849,
+   "name": "MID CONTINENTAL PLAZA",
+   "address": "55 E Monroe St",
+   "x": 572.7,
+   "z": 520.4
+  },
+  {
+   "bldgId": 357885,
+   "name": "FIRST AMERICAN BANK",
+   "address": "33 W Monroe St",
+   "x": 302.7,
+   "z": 496.5
+  },
+  {
+   "bldgId": 357894,
+   "name": "55 W. MONROE BUILD.",
+   "address": "55 W Monroe St",
+   "x": 230.3,
+   "z": 475.6
+  },
+  {
+   "bldgId": 357905,
+   "name": "WALGREENS",
+   "address": "79 W Monroe St",
+   "x": 168.4,
+   "z": 488.3
+  },
+  {
+   "bldgId": 357973,
+   "name": "USG BUILDING",
+   "address": "227 W Monroe St",
+   "x": -170.4,
+   "z": 540.4
+  },
+  {
+   "bldgId": 357983,
+   "name": "OLD BANK ONE",
+   "address": "73-77 W Monroe St",
+   "x": 183.0,
+   "z": 486.3
+  },
+  {
+   "bldgId": 357999,
+   "name": "PARKING BOOTH",
+   "address": "0",
+   "x": -1313.5,
+   "z": 466.3
+  },
+  {
+   "bldgId": 358005,
+   "name": "HARRIS TRUST",
+   "address": "311 W Monroe St",
+   "x": -269.9,
+   "z": 505.3
+  },
+  {
+   "bldgId": 358010,
+   "name": "HARRIS BANK II",
+   "address": "105-115 S LA Salle St",
+   "x": 45.3,
+   "z": 503.5
+  },
+  {
+   "bldgId": 358051,
+   "name": "THE HARTFORD BUILDING",
+   "address": "100-120 S Wacker Dr",
+   "x": -419.7,
+   "z": 508.9
+  },
+  {
+   "bldgId": 358055,
+   "name": "CIGNA",
+   "address": "101 S Clinton St",
+   "x": -656.7,
+   "z": 510.9
+  },
+  {
+   "bldgId": 358064,
+   "name": "CHASE LASALLE STREET BUILDING",
+   "address": "120 S LA Salle St",
+   "x": -22.7,
+   "z": 504.4
+  },
+  {
+   "bldgId": 358139,
+   "name": "120 RIVERSIDE PLAZA",
+   "address": "120 S Riverside",
+   "x": -549.4,
+   "z": 546.2
+  },
+  {
+   "bldgId": 358297,
+   "name": "BANK OF AMERICA",
+   "address": "135 S LA Salle St",
+   "x": 74.9,
+   "z": 561.5
+  },
+  {
+   "bldgId": 358320,
+   "name": "190 SOUTH LASALLE",
+   "address": "190 S LA Salle St",
+   "x": -22.2,
+   "z": 565.3
+  },
+  {
+   "bldgId": 358341,
+   "name": "NORTHERN TRUST BANK",
+   "address": "125 S Wacker Dr",
+   "x": -320.2,
+   "z": 565.4
+  },
+  {
+   "bldgId": 358353,
+   "name": "CTA PLATFORM ADAMS AND WABASH",
+   "address": "201 S Wabash Ave",
+   "x": 528.7,
+   "z": 601.8
+  },
+  {
+   "bldgId": 358416,
+   "name": "Charles Schwab",
+   "address": "150 S Wacker Dr",
+   "x": -415.5,
+   "z": 576.2
+  },
+  {
+   "bldgId": 358422,
+   "name": "ST PATS CHURCH",
+   "address": "122 S Desplaines St",
+   "x": -988.4,
+   "z": 570.9
+  },
+  {
+   "bldgId": 358424,
+   "name": "ST PATS SCHOOL",
+   "address": "0",
+   "x": -1006.7,
+   "z": 558.5
+  },
+  {
+   "bldgId": 358430,
+   "name": "UIC - SANGAMON STREET BLDT",
+   "address": "115-135 S Sangamon St",
+   "x": -1484.7,
+   "z": 572.5
+  },
+  {
+   "bldgId": 358536,
+   "name": "ST PATS CHURCH",
+   "address": "718 W Adams St",
+   "x": -1021.8,
+   "z": 592.2
+  },
+  {
+   "bldgId": 358640,
+   "name": "ST PATS CHURCH",
+   "address": "700 W Adams St",
+   "x": -989.2,
+   "z": 594.6
+  },
+  {
+   "bldgId": 358653,
+   "name": "COSI",
+   "address": "236 S Wabash Ave",
+   "x": 498.4,
+   "z": 708.6
+  },
+  {
+   "bldgId": 358667,
+   "name": "HOME FEDERAL BUILDING",
+   "address": "201 S State St",
+   "x": 438.5,
+   "z": 616.0
+  },
+  {
+   "bldgId": 358735,
+   "name": "CENTURY BUILDING",
+   "address": "202 S State St",
+   "x": 361.2,
+   "z": 612.0
+  },
+  {
+   "bldgId": 358763,
+   "name": "DIRKSEN FEDERAL BUILDING",
+   "address": "219 S Dearborn St",
+   "x": 291.6,
+   "z": 676.4
+  },
+  {
+   "bldgId": 358766,
+   "name": "BANKERS BUILDING",
+   "address": "200-220 S Clark St",
+   "x": 101.1,
+   "z": 638.3
+  },
+  {
+   "bldgId": 358774,
+   "name": "THE ROOKERY",
+   "address": "209 S LA Salle St",
+   "x": 51.8,
+   "z": 641.2
+  },
+  {
+   "bldgId": 358801,
+   "name": "ABN AMRO BUILDING",
+   "address": "208 S LA Salle St",
+   "x": -46.7,
+   "z": 639.1
+  },
+  {
+   "bldgId": 358816,
+   "name": "PARKING GARAGE",
+   "address": "211-233 W Adams St",
+   "x": -175.3,
+   "z": 647.2
+  },
+  {
+   "bldgId": 358869,
+   "name": "200 SOUTH WACKER",
+   "address": "200 S Wacker Dr",
+   "x": -406.0,
+   "z": 647.7
+  },
+  {
+   "bldgId": 358897,
+   "name": "SEARS TOWER",
+   "address": "205-233 S Wacker Dr",
+   "x": -295.4,
+   "z": 662.0
+  },
+  {
+   "bldgId": 358955,
+   "name": "ROBERTO'S",
+   "address": "214 S State St",
+   "x": 373.7,
+   "z": 630.6
+  },
+  {
+   "bldgId": 358979,
+   "name": "UNION STATION",
+   "address": "210 S Canal St",
+   "x": -677.5,
+   "z": 688.1
+  },
+  {
+   "bldgId": 358982,
+   "name": "KENT LAW SCHOOL",
+   "address": "565 W Adams St",
+   "x": -793.5,
+   "z": 644.5
+  },
+  {
+   "bldgId": 359036,
+   "name": "1 QUINCY COURT",
+   "address": "218-220 S State St",
+   "x": 366.7,
+   "z": 640.2
+  },
+  {
+   "bldgId": 359044,
+   "name": "GATEWAY CENTER III",
+   "address": "222 S Riverside",
+   "x": -540.3,
+   "z": 664.5
+  },
+  {
+   "bldgId": 359055,
+   "name": "THE EDGE LOFTS AND TOWER",
+   "address": "210 S Desplaines St",
+   "x": -1004.0,
+   "z": 654.2
+  },
+  {
+   "bldgId": 359115,
+   "name": "GREEK ISLANDS",
+   "address": "200-210 S Halsted St",
+   "x": -1263.3,
+   "z": 651.5
+  },
+  {
+   "bldgId": 359441,
+   "name": "IMMIGRATION AND NATURALIZATION SERVICES",
+   "address": "10 W Jackson Blvd",
+   "x": 367.0,
+   "z": 706.7
+  },
+  {
+   "bldgId": 359462,
+   "name": "BANK OF AMERICA CENTER",
+   "address": "230 S Clark St",
+   "x": 73.2,
+   "z": 707.7
+  },
+  {
+   "bldgId": 359568,
+   "name": "LAKE FOREST SCH. OF MANAGEMENT",
+   "address": "176 W Jackson Blvd",
+   "x": -57.2,
+   "z": 701.4
+  },
+  {
+   "bldgId": 359930,
+   "name": "UIC",
+   "address": "820 W Jackson Blvd",
+   "x": -1283.7,
+   "z": 725.7
+  },
+  {
+   "bldgId": 359959,
+   "name": "UNION STATION MULTIPLEX",
+   "address": "444 W Jackson Blvd",
+   "x": -538.9,
+   "z": 726.3
+  },
+  {
+   "bldgId": 359977,
+   "name": "NEW JACKSON HOTEL",
+   "address": "235-239 S Halsted St",
+   "x": -1200.7,
+   "z": 732.3
+  },
+  {
+   "bldgId": 360095,
+   "name": "CHICAGO HOUSING AUTH",
+   "address": "620-626 W Jackson Blvd",
+   "x": -924.8,
+   "z": 733.7
+  },
+  {
+   "bldgId": 360244,
+   "name": "UIC",
+   "address": "850 W Jackson Blvd",
+   "x": -1393.3,
+   "z": 741.2
+  },
+  {
+   "bldgId": 360285,
+   "name": "DEPAUL (UNIVERSITY) CENTER",
+   "address": "1 E Jackson Blvd",
+   "x": 440.7,
+   "z": 800.0
+  },
+  {
+   "bldgId": 360441,
+   "name": "MONADNOCK BLDG",
+   "address": "53 W Jackson Blvd",
+   "x": 240.5,
+   "z": 816.1
+  },
+  {
+   "bldgId": 360472,
+   "name": "RALPH H. METCALFE FEDERAL BUILDING",
+   "address": "77 W Jackson Blvd",
+   "x": 168.8,
+   "z": 822.9
+  },
+  {
+   "bldgId": 360536,
+   "name": "INSURANCE EXCHANGE",
+   "address": "175 W Jackson Blvd",
+   "x": -55.0,
+   "z": 832.3
+  },
+  {
+   "bldgId": 360585,
+   "name": "TRANSUNION BUILDING",
+   "address": "111-115 W Jackson Blvd",
+   "x": 92.9,
+   "z": 776.7
+  },
+  {
+   "bldgId": 360610,
+   "name": "BROOKS BLDG",
+   "address": "223-233 W Jackson Blvd",
+   "x": -194.3,
+   "z": 772.2
+  },
+  {
+   "bldgId": 360650,
+   "name": "300 SOUTH WACKER",
+   "address": "300-312 S Wacker Dr",
+   "x": -389.3,
+   "z": 797.2
+  },
+  {
+   "bldgId": 360681,
+   "name": "GATEWAY CENTER IV",
+   "address": "420 W Van Buren St",
+   "x": -495.7,
+   "z": 821.8
+  },
+  {
+   "bldgId": 360907,
+   "name": "CNA PLAZA",
+   "address": "325-333 S Wabash Ave",
+   "x": 565.7,
+   "z": 829.6
+  },
+  {
+   "bldgId": 360936,
+   "name": "311 SOUTH WACKER",
+   "address": "311 S Wacker Dr",
+   "x": -260.7,
+   "z": 816.3
+  },
+  {
+   "bldgId": 360942,
+   "name": "UIC ART INSTITUTE BLDG",
+   "address": "315-325 S Peoria St",
+   "x": -1382.1,
+   "z": 824.4
+  },
+  {
+   "bldgId": 361281,
+   "name": "STANDARD PARKING",
+   "address": "321-337 S Franklin St",
+   "x": -198.8,
+   "z": 859.6
+  },
+  {
+   "bldgId": 361705,
+   "name": "UIC - GREEN STREET BLDG",
+   "address": "322 S Green St",
+   "x": -1349.1,
+   "z": 872.2
+  },
+  {
+   "bldgId": 361832,
+   "name": "CTA STATION",
+   "address": "26 W Van Buren St",
+   "x": 330.8,
+   "z": 874.2
+  },
+  {
+   "bldgId": 361856,
+   "name": "BUCKINGHAM FOUNTAIN",
+   "address": "501 S Columbus Dr",
+   "x": 1126.0,
+   "z": 999.6
+  },
+  {
+   "bldgId": 361899,
+   "name": "SOCONY-VACUUM BUILDING",
+   "address": "59 E Van Buren St",
+   "x": 589.3,
+   "z": 896.3
+  },
+  {
+   "bldgId": 361991,
+   "name": "ROBERT MORRIS",
+   "address": "401 S State St",
+   "x": 448.8,
+   "z": 945.0
+  },
+  {
+   "bldgId": 362038,
+   "name": "OLD COLONY BLDG",
+   "address": "407-415 S Dearborn St",
+   "x": 292.1,
+   "z": 905.6
+  },
+  {
+   "bldgId": 362042,
+   "name": "CTA STATION",
+   "address": "0",
+   "x": 59.1,
+   "z": 888.6
+  },
+  {
+   "bldgId": 362058,
+   "name": "HAROLD WASHINGTON",
+   "address": "400 S State St",
+   "x": 350.0,
+   "z": 953.6
+  },
+  {
+   "bldgId": 362160,
+   "name": "METROPOLITAN CORRECTION CENTER",
+   "address": "71 W Van Buren St",
+   "x": 167.6,
+   "z": 916.8
+  },
+  {
+   "bldgId": 362471,
+   "name": "UIC RICE BUILDING",
+   "address": "815-821 W Van Buren St",
+   "x": -1291.9,
+   "z": 942.9
+  },
+  {
+   "bldgId": 362564,
+   "name": "235 VAN BUREN",
+   "address": "235 W Van Buren St",
+   "x": -272.7,
+   "z": 953.1
+  },
+  {
+   "bldgId": 362673,
+   "name": "AT1",
+   "address": "419 S Wells St",
+   "x": -73.3,
+   "z": 952.7
+  },
+  {
+   "bldgId": 362902,
+   "name": "ONE FINANCIAL PLACE",
+   "address": "440 S LA Salle St",
+   "x": 22.7,
+   "z": 984.8
+  },
+  {
+   "bldgId": 362978,
+   "name": "J. IRA & NICKI HARRIS FAMILY HOSTEL",
+   "address": "18-24 E Congress",
+   "x": 490.7,
+   "z": 993.2
+  },
+  {
+   "bldgId": 363197,
+   "name": "STOCK EXCHANGE",
+   "address": "442 S LA Salle St",
+   "x": 21.1,
+   "z": 1026.0
+  },
+  {
+   "bldgId": 363343,
+   "name": "COLUMBIA COLLEGE",
+   "address": "29-33 E Congress",
+   "x": 492.6,
+   "z": 1049.3
+  },
+  {
+   "bldgId": 363543,
+   "name": "HOTEL BLAKE",
+   "address": "500 S Dearborn St",
+   "x": 248.3,
+   "z": 1056.2
+  },
+  {
+   "bldgId": 363558,
+   "name": "AT&T BLDG",
+   "address": "85 W Congress",
+   "x": 174.9,
+   "z": 1074.8
+  },
+  {
+   "bldgId": 363565,
+   "name": "CHICAGO CENTRAL ANNEX",
+   "address": "350-358 W Harrison St",
+   "x": -412.3,
+   "z": 1097.1
+  },
+  {
+   "bldgId": 363567,
+   "name": "FEDERAL BLDG",
+   "address": "536 S Clark St",
+   "x": 101.8,
+   "z": 1082.2
+  },
+  {
+   "bldgId": 363575,
+   "name": "METRA STATION",
+   "address": "500 S LA Salle St",
+   "x": 31.8,
+   "z": 1268.5
+  },
+  {
+   "bldgId": 363608,
+   "name": "AMERITECH BLDG",
+   "address": "520-550 S Federal St",
+   "x": 206.2,
+   "z": 1083.1
+  },
+  {
+   "bldgId": 364077,
+   "name": "HARRISON ST LOFTS",
+   "address": "80 W Harrison St",
+   "x": 176.2,
+   "z": 1119.1
+  },
+  {
+   "bldgId": 364517,
+   "name": "JONES MAGNET SCHOOL",
+   "address": "606-626 S State St",
+   "x": 372.6,
+   "z": 1168.3
+  },
+  {
+   "bldgId": 364561,
+   "name": "TRANSPORTATION BUILDING",
+   "address": "600-620 S Dearborn St",
+   "x": 252.5,
+   "z": 1200.0
+  },
+  {
+   "bldgId": 364630,
+   "name": "COLUMBIA COLLEGE",
+   "address": "600 S Michigan Ave",
+   "x": 637.8,
+   "z": 1175.7
+  },
+  {
+   "bldgId": 364784,
+   "name": "CARDISS COLLINS POST OFFICE",
+   "address": "433 W Harrison St",
+   "x": -451.5,
+   "z": 1238.4
+  },
+  {
+   "bldgId": 364842,
+   "name": "UIC STUDENT RESIDENCE",
+   "address": "600 S Halsted St",
+   "x": -1331.4,
+   "z": 1197.2
+  },
+  {
+   "bldgId": 364916,
+   "name": "CERMAK PUMPING STATION",
+   "address": "725-735 W Harrison St",
+   "x": -1063.8,
+   "z": 1213.4
+  },
+  {
+   "bldgId": 364960,
+   "name": "UIC - HENRY/JEFFERSON HALL",
+   "address": "929-935 W Harrison St",
+   "x": -1482.0,
+   "z": 1195.2
+  },
+  {
+   "bldgId": 365095,
+   "name": "BLACKSTONE HOTEL",
+   "address": "78 E Balbo Ave",
+   "x": 635.9,
+   "z": 1268.0
+  },
+  {
+   "bldgId": 365174,
+   "name": "UIC - UNIVERSITY HALL",
+   "address": "601 S Morgan St",
+   "x": -1536.9,
+   "z": 1230.3
+  },
+  {
+   "bldgId": 365262,
+   "name": "UIC ART/ARCHITECTURE BLDG",
+   "address": "845 W Harrison St",
+   "x": -1353.3,
+   "z": 1250.0
+  },
+  {
+   "bldgId": 365449,
+   "name": "COMMONS NORTH (UIC RESIDENCE)",
+   "address": "700 S Halsted St",
+   "x": -1248.1,
+   "z": 1272.7
+  },
+  {
+   "bldgId": 365818,
+   "name": "PRINTERS SQUARE APARTMENTS",
+   "address": "700-780 S Federal St",
+   "x": 213.6,
+   "z": 1344.3
+  },
+  {
+   "bldgId": 365860,
+   "name": "CHICAGO HILTON AND TOWERS",
+   "address": "720 S Michigan Ave",
+   "x": 603.0,
+   "z": 1378.5
+  },
+  {
+   "bldgId": 366067,
+   "name": "UIC DOUGLAS HALL",
+   "address": "705 S Morgan St",
+   "x": -1380.7,
+   "z": 1332.6
+  },
+  {
+   "bldgId": 366090,
+   "name": "UIC GRANT HALL",
+   "address": "703 S Morgan St",
+   "x": -1404.7,
+   "z": 1325.9
+  },
+  {
+   "bldgId": 366103,
+   "name": "UIC STEVENSON HALL",
+   "address": "1099 W Vernon Park Pl",
+   "x": -1483.1,
+   "z": 1329.6
+  },
+  {
+   "bldgId": 366144,
+   "name": "UIC - CIRCLE CENTER",
+   "address": "710-750 S Halsted St",
+   "x": -1274.8,
+   "z": 1365.0
+  },
+  {
+   "bldgId": 366568,
+   "name": "UIC LINCOLN HALL",
+   "address": "707 S Morgan St",
+   "x": -1387.0,
+   "z": 1363.5
+  },
+  {
+   "bldgId": 366608,
+   "name": "UIC RICHARD J DALEY LIBRARY",
+   "address": "801 S Morgan St",
+   "x": -1484.1,
+   "z": 1441.7
+  },
+  {
+   "bldgId": 366874,
+   "name": "UIC LECTURE CENTER",
+   "address": "802 S Halsted St",
+   "x": -1348.8,
+   "z": 1413.8
+  },
+  {
+   "bldgId": 366904,
+   "name": "THE TERRACES AT DEARBORN PARK",
+   "address": "801 S Plymouth Ct",
+   "x": 365.1,
+   "z": 1484.3
+  },
+  {
+   "bldgId": 366907,
+   "name": "UIC LECTURE CENTER",
+   "address": "805 S Morgan St",
+   "x": -1440.2,
+   "z": 1415.9
+  },
+  {
+   "bldgId": 366930,
+   "name": "UIC LECTURE CENTER",
+   "address": "803 S Morgan St",
+   "x": -1394.5,
+   "z": 1401.8
+  },
+  {
+   "bldgId": 366934,
+   "name": "DEARBORN STATION",
+   "address": "806 S Plymouth Ct",
+   "x": 287.4,
+   "z": 1447.7
+  },
+  {
+   "bldgId": 367038,
+   "name": "RIVER CITY",
+   "address": "800-810 S Wells St",
+   "x": -170.5,
+   "z": 1502.0
+  },
+  {
+   "bldgId": 367341,
+   "name": "EAST-WEST UNIVERSITY",
+   "address": "815-819 S Wabash Ave",
+   "x": 589.0,
+   "z": 1492.6
+  },
+  {
+   "bldgId": 367378,
+   "name": "UIC LECTURE CENTER",
+   "address": "804 S Halsted St",
+   "x": -1347.7,
+   "z": 1459.5
+  },
+  {
+   "bldgId": 367419,
+   "name": "UIC LECTURE CENTER",
+   "address": "807 S Morgan St",
+   "x": -1439.3,
+   "z": 1461.5
+  },
+  {
+   "bldgId": 367517,
+   "name": "HULL HOUSE",
+   "address": "800 S Halsted St",
+   "x": -1239.5,
+   "z": 1461.3
+  },
+  {
+   "bldgId": 367636,
+   "name": "UIC CHEMICAL ENGINEERING BLDG",
+   "address": "810-816 S Clinton St",
+   "x": -733.0,
+   "z": 1482.0
+  },
+  {
+   "bldgId": 367655,
+   "name": "UIC LECTURE CENTER",
+   "address": "806 S Halsted St",
+   "x": -1393.0,
+   "z": 1468.7
+  },
+  {
+   "bldgId": 367842,
+   "name": "COMED TRANSFER YARD",
+   "address": "0",
+   "x": -291.7,
+   "z": 1525.7
+  },
+  {
+   "bldgId": 367873,
+   "name": "BURNHAM PARK PLAZA",
+   "address": "826-828 S Wabash Ave",
+   "x": 506.3,
+   "z": 1518.7
+  },
+  {
+   "bldgId": 367890,
+   "name": "UIC TAFT HALL",
+   "address": "826 S Halsted St",
+   "x": -1393.0,
+   "z": 1504.0
+  },
+  {
+   "bldgId": 368011,
+   "name": "UIC",
+   "address": "801 S Halsted St",
+   "x": -1136.1,
+   "z": 1617.5
+  },
+  {
+   "bldgId": 368170,
+   "name": "UIC BURNHAM HALL",
+   "address": "828 S Halsted St",
+   "x": -1401.9,
+   "z": 1530.8
+  },
+  {
+   "bldgId": 368218,
+   "name": "DEARBORN PARK HIGHRISE I",
+   "address": "899 S State St",
+   "x": 376.8,
+   "z": 1552.6
+  },
+  {
+   "bldgId": 368223,
+   "name": "UIC ADDAMS HALL",
+   "address": "830 S Halsted St",
+   "x": -1375.8,
+   "z": 1538.3
+  },
+  {
+   "bldgId": 368359,
+   "name": "UIC SCIENCE ENGINNERING OFFICES",
+   "address": "851 S Morgan St",
+   "x": -1492.6,
+   "z": 1552.9
+  },
+  {
+   "bldgId": 368479,
+   "name": "UIC SCIENCE ENGINEERING",
+   "address": "840-842 W Taylor St",
+   "x": -1307.1,
+   "z": 1637.2
+  },
+  {
+   "bldgId": 368485,
+   "name": "AMTRAK CAR WASHING FACILITY",
+   "address": "0",
+   "x": -466.2,
+   "z": 1617.7
+  },
+  {
+   "bldgId": 368592,
+   "name": "COMED TRANSFER YARD BLDG",
+   "address": "0",
+   "x": -333.2,
+   "z": 1582.5
+  },
+  {
+   "bldgId": 368617,
+   "name": "COMED TRANSFER YARD BLDG",
+   "address": "0",
+   "x": -404.1,
+   "z": 1584.5
+  },
+  {
+   "bldgId": 368756,
+   "name": "DEARBORN PARK HIGH RISE I",
+   "address": "900 S State St",
+   "x": 355.4,
+   "z": 1613.4
+  },
+  {
+   "bldgId": 368805,
+   "name": "COMED TRANSFER YARD BLDG",
+   "address": "0",
+   "x": -398.8,
+   "z": 1604.5
+  },
+  {
+   "bldgId": 369590,
+   "name": "COLUMBIA COLLEGE",
+   "address": "62-72 E 11Th St",
+   "x": 617.7,
+   "z": 1697.5
+  },
+  {
+   "bldgId": 369839,
+   "name": "CFD FIRE ACADEMY",
+   "address": "573 W Taylor St",
+   "x": -770.6,
+   "z": 1715.8
+  },
+  {
+   "bldgId": 813513,
+   "name": "THE MARRIOT HOTEL",
+   "address": "201 E Walton St",
+   "x": 930.9,
+   "z": -1672.4
+  },
+  {
+   "bldgId": 813514,
+   "name": "KNICKERBOCKER HOTEL",
+   "address": "163 E Walton St",
+   "x": 855.8,
+   "z": -1668.7
+  },
+  {
+   "bldgId": 813521,
+   "name": "DOUBLE TREE HOTEL",
+   "address": "198 E Delaware Pl",
+   "x": 860.0,
+   "z": -1633.3
+  },
+  {
+   "bldgId": 813543,
+   "name": "THE RAFAEL HOTEL",
+   "address": "201 E Delaware Pl",
+   "x": 907.9,
+   "z": -1579.1
+  },
+  {
+   "bldgId": 813548,
+   "name": "THE BRISTOL",
+   "address": "57 E Delaware Pl",
+   "x": 517.4,
+   "z": -1563.0
+  },
+  {
+   "bldgId": 813551,
+   "name": "SOFITEL CHICAGO WATER TOWER",
+   "address": "20 E Chestnut St",
+   "x": 436.5,
+   "z": -1553.4
+  },
+  {
+   "bldgId": 813564,
+   "name": "TEMPO CAFE",
+   "address": "6 E Chestnut St",
+   "x": 372.9,
+   "z": -1522.2
+  },
+  {
+   "bldgId": 813569,
+   "name": "247 EAST CHESTNUT",
+   "address": "247 E Chestnut St",
+   "x": 1045.9,
+   "z": -1491.7
+  },
+  {
+   "bldgId": 813587,
+   "name": "10 E PEARSON BLDG",
+   "address": "10 E Pearson St",
+   "x": 394.5,
+   "z": -1439.5
+  },
+  {
+   "bldgId": 813591,
+   "name": "16 E PEARSON BLDG",
+   "address": "14-16 E Pearson St",
+   "x": 406.0,
+   "z": -1436.8
+  },
+  {
+   "bldgId": 813600,
+   "name": "25 E PEARSON BLDG",
+   "address": "25 E Pearson St",
+   "x": 435.0,
+   "z": -1373.9
+  },
+  {
+   "bldgId": 813603,
+   "name": "MAGUIRE HALL",
+   "address": "1 E Pearson St",
+   "x": 397.8,
+   "z": -1386.4
+  },
+  {
+   "bldgId": 813606,
+   "name": "PARK HYATT HOTEL",
+   "address": "800-814 N Michigan Ave",
+   "x": 603.5,
+   "z": -1351.5
+  },
+  {
+   "bldgId": 813620,
+   "name": "777 NORTH MICHIGAN",
+   "address": "777 N Michigan Ave",
+   "x": 717.5,
+   "z": -1276.2
+  },
+  {
+   "bldgId": 813632,
+   "name": "LA SALLE CENTER",
+   "address": "770 N LA Salle Dr",
+   "x": -47.6,
+   "z": -1283.3
+  },
+  {
+   "bldgId": 813636,
+   "name": "MERCEDES BUILDING",
+   "address": "219 W Chicago Ave",
+   "x": -215.5,
+   "z": -1280.7
+  },
+  {
+   "bldgId": 813639,
+   "name": "STARBUCKS",
+   "address": "750 N Franklin St",
+   "x": -291.9,
+   "z": -1269.1
+  },
+  {
+   "bldgId": 813653,
+   "name": "FITZPATRICK HOTEL",
+   "address": "166 E Superior St",
+   "x": 805.1,
+   "z": -1249.6
+  },
+  {
+   "bldgId": 813668,
+   "name": "PERIMETER GALLERY",
+   "address": "210-212 W Superior St",
+   "x": -204.7,
+   "z": -1235.4
+  },
+  {
+   "bldgId": 813669,
+   "name": "GRUEN GALLERY",
+   "address": "222 W Superior St",
+   "x": -219.3,
+   "z": -1236.2
+  },
+  {
+   "bldgId": 813687,
+   "name": "ARCHDROCESE OF CHICAGO",
+   "address": "155 E Superior St",
+   "x": 766.6,
+   "z": -1189.0
+  },
+  {
+   "bldgId": 813712,
+   "name": "SEVEN",
+   "address": "225 W Superior St",
+   "x": -226.2,
+   "z": -1174.5
+  },
+  {
+   "bldgId": 813713,
+   "name": "BRETT'S KITCHEN",
+   "address": "233 W Superior St",
+   "x": -247.8,
+   "z": -1176.3
+  },
+  {
+   "bldgId": 813737,
+   "name": "O'HARA'S GALLERY",
+   "address": "707 N Wells St",
+   "x": -106.1,
+   "z": -1150.3
+  },
+  {
+   "bldgId": 813739,
+   "name": "CASPIAN CARPETS",
+   "address": "700 N LA Salle Dr",
+   "x": -42.9,
+   "z": -1138.9
+  },
+  {
+   "bldgId": 813740,
+   "name": "COOPER'S",
+   "address": "152-154 W Huron St",
+   "x": -67.1,
+   "z": -1139.4
+  },
+  {
+   "bldgId": 813744,
+   "name": "DOUGLAS DAWSON",
+   "address": "220-222 W Huron St",
+   "x": -215.7,
+   "z": -1137.9
+  },
+  {
+   "bldgId": 813762,
+   "name": "CITY PLACE",
+   "address": "676 N Michigan Ave",
+   "x": 633.7,
+   "z": -1096.8
+  },
+  {
+   "bldgId": 813785,
+   "name": "COLE HAAN",
+   "address": "669 N Michigan Ave",
+   "x": 732.2,
+   "z": -1073.5
+  },
+  {
+   "bldgId": 813798,
+   "name": "SONY & NIKEOWN",
+   "address": "663 N Michigan Ave",
+   "x": 728.1,
+   "z": -1055.7
+  },
+  {
+   "bldgId": 813799,
+   "name": "CHINESE CONSOLATE",
+   "address": "100 W Erie St",
+   "x": 75.7,
+   "z": -1057.2
+  },
+  {
+   "bldgId": 813803,
+   "name": "TSR WIRELESS",
+   "address": "668 N LA Salle Dr",
+   "x": -37.7,
+   "z": -1060.9
+  },
+  {
+   "bldgId": 813807,
+   "name": "MARCIELLES PIZZERIA",
+   "address": "308-314 W Erie St",
+   "x": -308.9,
+   "z": -1047.3
+  },
+  {
+   "bldgId": 813833,
+   "name": "MEDICAL SCIENCE BUILDING",
+   "address": "400 E Ontario St",
+   "x": 1266.4,
+   "z": -987.3
+  },
+  {
+   "bldgId": 813848,
+   "name": "KELLY FRUNE COMPANY",
+   "address": "223 W Erie St",
+   "x": -229.2,
+   "z": -989.6
+  },
+  {
+   "bldgId": 813854,
+   "name": "AOA BUILDING",
+   "address": "142-162 E Ontario St",
+   "x": 765.9,
+   "z": -980.6
+  },
+  {
+   "bldgId": 813872,
+   "name": "APARTMENT BUILDING",
+   "address": "401-411 E Ontario St",
+   "x": 1298.2,
+   "z": -937.0
+  },
+  {
+   "bldgId": 813873,
+   "name": "MC CLURG COURT CENTER",
+   "address": "600-620 N Mc Clurg Ct",
+   "x": 1207.9,
+   "z": -916.8
+  },
+  {
+   "bldgId": 813874,
+   "name": "MC CLURG COURT CENTER",
+   "address": "333 E Ontario St",
+   "x": 1150.8,
+   "z": -941.3
+  },
+  {
+   "bldgId": 813875,
+   "name": "MC CLURG COURT CINEMA",
+   "address": "330-360 E Ohio St",
+   "x": 1152.8,
+   "z": -917.2
+  },
+  {
+   "bldgId": 813876,
+   "name": "HOLIDAY INN - CHICAGO CITY CENTRE",
+   "address": "311 E Ontario St",
+   "x": 1042.7,
+   "z": -908.1
+  },
+  {
+   "bldgId": 813879,
+   "name": "POST OFFICE",
+   "address": "221-229 E Ontario St",
+   "x": 893.6,
+   "z": -931.7
+  },
+  {
+   "bldgId": 813884,
+   "name": "LENOX SUITES HOTEL AT 616",
+   "address": "612-620 N Rush St",
+   "x": 553.8,
+   "z": -911.2
+  },
+  {
+   "bldgId": 813888,
+   "name": "SUE CASA RESTAURANT",
+   "address": "49 E Ontario St",
+   "x": 517.9,
+   "z": -924.2
+  },
+  {
+   "bldgId": 813900,
+   "name": "KROESCHELL INC.",
+   "address": "215 W Ontario St",
+   "x": -191.8,
+   "z": -907.1
+  },
+  {
+   "bldgId": 813923,
+   "name": "THE FARALLON",
+   "address": "600 N Dearborn St",
+   "x": 188.8,
+   "z": -871.3
+  },
+  {
+   "bldgId": 813931,
+   "name": "TIFFANY STAINED GLASS",
+   "address": "216 W Ohio St",
+   "x": -194.2,
+   "z": -874.3
+  },
+  {
+   "bldgId": 813956,
+   "name": "HILTON GARDEN INN RIVER NORTH",
+   "address": "10 E Grand Ave",
+   "x": 415.4,
+   "z": -812.0
+  },
+  {
+   "bldgId": 813960,
+   "name": "TIMBERLAND",
+   "address": "543-545 N Michigan Ave",
+   "x": 727.3,
+   "z": -826.1
+  },
+  {
+   "bldgId": 813965,
+   "name": "ANCHINI BROTHERS MEATS",
+   "address": "545 N Wells St",
+   "x": -104.1,
+   "z": -819.9
+  },
+  {
+   "bldgId": 813966,
+   "name": "YU CHOY",
+   "address": "544-548 N Wells St",
+   "x": -156.1,
+   "z": -817.4
+  },
+  {
+   "bldgId": 813968,
+   "name": "SOTHERBY'S",
+   "address": "215 W Ohio St",
+   "x": -194.9,
+   "z": -817.8
+  },
+  {
+   "bldgId": 813970,
+   "name": "CITIBANK & ALLEN-EDMONDS SHOES",
+   "address": "539-541 N Michigan Ave",
+   "x": 733.8,
+   "z": -816.5
+  },
+  {
+   "bldgId": 813971,
+   "name": "ML AND A",
+   "address": "221 W Ohio St",
+   "x": -209.7,
+   "z": -814.9
+  },
+  {
+   "bldgId": 813972,
+   "name": "ISBA MUTUAL",
+   "address": "223 W Ohio St",
+   "x": -215.8,
+   "z": -814.2
+  },
+  {
+   "bldgId": 813982,
+   "name": "WARSTENAIR",
+   "address": "539-543 N Wells St",
+   "x": -113.3,
+   "z": -802.6
+  },
+  {
+   "bldgId": 813984,
+   "name": "GILDA'S CLUB",
+   "address": "537 N Wells St",
+   "x": -108.1,
+   "z": -796.2
+  },
+  {
+   "bldgId": 813988,
+   "name": "VIDEO REPLAY",
+   "address": "118 W Grand Ave",
+   "x": 42.5,
+   "z": -784.2
+  },
+  {
+   "bldgId": 813997,
+   "name": "CRAFTON ON WELLS",
+   "address": "535 N Wells St",
+   "x": -103.6,
+   "z": -785.8
+  },
+  {
+   "bldgId": 813998,
+   "name": "RIVER NORTH DENTAL CENTER",
+   "address": "116 W Grand Ave",
+   "x": 49.1,
+   "z": -781.4
+  },
+  {
+   "bldgId": 814001,
+   "name": "CONRAD CHICAGO HOTEL",
+   "address": "520 N Michigan Ave",
+   "x": 628.6,
+   "z": -743.2
+  },
+  {
+   "bldgId": 814002,
+   "name": "IRISH PUB",
+   "address": "528-532 N Clark St",
+   "x": 86.3,
+   "z": -780.5
+  },
+  {
+   "bldgId": 814006,
+   "name": "EMBASSY SUITES HOTEL",
+   "address": "511 N Columbus Dr",
+   "x": 1057.8,
+   "z": -721.9
+  },
+  {
+   "bldgId": 814008,
+   "name": "THE FAIRBANKS AT CITYFRONT PLAZA",
+   "address": "240 E Illinois St",
+   "x": 966.0,
+   "z": -725.5
+  },
+  {
+   "bldgId": 814016,
+   "name": "NORDSTROM",
+   "address": "55 E Grand Ave",
+   "x": 560.0,
+   "z": -722.1
+  },
+  {
+   "bldgId": 814021,
+   "name": "MAGGIANO'S BANQUETS",
+   "address": "111 W Grand Ave",
+   "x": 62.3,
+   "z": -738.8
+  },
+  {
+   "bldgId": 814030,
+   "name": "KIEFFER BUILDING",
+   "address": "160 E Illinois St",
+   "x": 784.2,
+   "z": -713.0
+  },
+  {
+   "bldgId": 814033,
+   "name": "BOYCE BUILDING",
+   "address": "50-54 W Illinois St",
+   "x": 213.3,
+   "z": -704.7
+  },
+  {
+   "bldgId": 814035,
+   "name": "HUDSON CLUB",
+   "address": "504 N Wells St",
+   "x": -155.4,
+   "z": -705.0
+  },
+  {
+   "bldgId": 814040,
+   "name": "KUKLAI RESTAURANT",
+   "address": "509 N Wells St",
+   "x": -101.0,
+   "z": -707.4
+  },
+  {
+   "bldgId": 814050,
+   "name": "LA SALLE LAW CENTER",
+   "address": "210 W Illinois St",
+   "x": -164.1,
+   "z": -685.4
+  },
+  {
+   "bldgId": 814062,
+   "name": "MACANO CORPS- ARCHITECHS",
+   "address": "21 W Illinois St",
+   "x": 302.6,
+   "z": -648.5
+  },
+  {
+   "bldgId": 814064,
+   "name": "PARKING BOOTH",
+   "address": "15 W Illinois St",
+   "x": 323.2,
+   "z": -659.8
+  },
+  {
+   "bldgId": 814085,
+   "name": "PLAZA 440",
+   "address": "440 N Wabash Ave",
+   "x": 452.4,
+   "z": -614.5
+  },
+  {
+   "bldgId": 814087,
+   "name": "GOLDEN TRIANGLE",
+   "address": "441 N Clark St",
+   "x": 137.3,
+   "z": -625.3
+  },
+  {
+   "bldgId": 814090,
+   "name": "PARKING",
+   "address": "22 W Hubbard St",
+   "x": 294.0,
+   "z": -612.8
+  },
+  {
+   "bldgId": 814123,
+   "name": "LAW BULLETIN BUILDING AT 415",
+   "address": "415 N State St",
+   "x": 400.9,
+   "z": -555.7
+  },
+  {
+   "bldgId": 814131,
+   "name": "ADULT BOOKSTORE",
+   "address": "53 W Hubbard St",
+   "x": 194.9,
+   "z": -558.0
+  },
+  {
+   "bldgId": 814154,
+   "name": "DEARBORN PLAZA",
+   "address": "401 N Dearborn St",
+   "x": 297.6,
+   "z": -526.3
+  },
+  {
+   "bldgId": 814155,
+   "name": "UNDER CONSTRUCTION/REHAB",
+   "address": "406-408 N Clark St",
+   "x": 91.1,
+   "z": -526.5
+  },
+  {
+   "bldgId": 814169,
+   "name": "RIVERVIEW CONDOMINIUMS & TOWNHOUSES",
+   "address": "433-445 E North Water St",
+   "x": 1364.8,
+   "z": -496.8
+  },
+  {
+   "bldgId": 814171,
+   "name": "RIVERVIEW CONDOMINIUMS & TOWNHOUSES",
+   "address": "401-415 E North Water St",
+   "x": 1305.5,
+   "z": -490.9
+  },
+  {
+   "bldgId": 814183,
+   "name": "THE STERLING",
+   "address": "123 W Kinzie St",
+   "x": 38.3,
+   "z": -452.1
+  },
+  {
+   "bldgId": 814186,
+   "name": "ANTIQUE WAREHOUSE",
+   "address": "149-155 W Kinzie St",
+   "x": -47.5,
+   "z": -453.1
+  },
+  {
+   "bldgId": 814194,
+   "name": "QUAKER OATS BUILDING",
+   "address": "321 N Clark St",
+   "x": 164.1,
+   "z": -384.2
+  },
+  {
+   "bldgId": 814196,
+   "name": "WESTIN RIVER NORTH",
+   "address": "320 N Dearborn St",
+   "x": 207.9,
+   "z": -384.3
+  },
+  {
+   "bldgId": 814218,
+   "name": "KINZIE STATION TOWER",
+   "address": "330 N Jefferson St",
+   "x": -947.5,
+   "z": -325.1
+  },
+  {
+   "bldgId": 814224,
+   "name": "RIVERBEND CONDOMINIUMS",
+   "address": "333 N Canal St",
+   "x": -580.0,
+   "z": -282.7
+  },
+  {
+   "bldgId": 814244,
+   "name": "FULTON CT TOWNHOMES",
+   "address": "640-660 W Fulton Market",
+   "x": -1048.8,
+   "z": -255.3
+  },
+  {
+   "bldgId": 814254,
+   "name": "E13",
+   "address": "259 N Columbus Dr",
+   "x": 1031.1,
+   "z": -232.2
+  },
+  {
+   "bldgId": 814257,
+   "name": "CARBIDE & CARBON BUILDING",
+   "address": "230 N Michigan Ave",
+   "x": 626.5,
+   "z": -196.9
+  },
+  {
+   "bldgId": 814261,
+   "name": "PARK MILLENNIUM",
+   "address": "222 N Columbus Dr",
+   "x": 915.7,
+   "z": -192.0
+  },
+  {
+   "bldgId": 814268,
+   "name": "RENAISSANCE HOTEL",
+   "address": "1 W Wacker Dr",
+   "x": 345.9,
+   "z": -196.1
+  },
+  {
+   "bldgId": 814271,
+   "name": "211 W WACKER DR",
+   "address": "211-221 W Wacker Dr",
+   "x": -165.6,
+   "z": -184.5
+  },
+  {
+   "bldgId": 814300,
+   "name": "GARLAND COURT",
+   "address": "201 N Clark St",
+   "x": 155.6,
+   "z": -137.1
+  },
+  {
+   "bldgId": 814340,
+   "name": "LAKE-MICHIGAN BUILDING",
+   "address": "180 N Michigan Ave",
+   "x": 629.0,
+   "z": -76.8
+  },
+  {
+   "bldgId": 814343,
+   "name": "CHICAGO THEATRE",
+   "address": "175 N State St",
+   "x": 429.4,
+   "z": -64.4
+  },
+  {
+   "bldgId": 814346,
+   "name": "THEATER DISTRICT SELF PARK",
+   "address": "181-195 N Dearborn St",
+   "x": 284.6,
+   "z": -63.0
+  },
+  {
+   "bldgId": 814348,
+   "name": "GOODMAN THEATER",
+   "address": "170 N Dearborn St",
+   "x": 217.5,
+   "z": -49.2
+  },
+  {
+   "bldgId": 814358,
+   "name": "PARKING",
+   "address": "215 W Lake St",
+   "x": -175.3,
+   "z": -64.2
+  },
+  {
+   "bldgId": 814363,
+   "name": "191 NORTH WACKER",
+   "address": "191 N Wacker Dr",
+   "x": -323.1,
+   "z": -58.7
+  },
+  {
+   "bldgId": 814387,
+   "name": "ATLANTIC BANK BUILDING",
+   "address": "168 N Michigan Ave",
+   "x": 621.5,
+   "z": -37.2
+  },
+  {
+   "bldgId": 814392,
+   "name": "GENE SISKEL FILM CENTER",
+   "address": "162-168 N State St",
+   "x": 338.6,
+   "z": -17.6
+  },
+  {
+   "bldgId": 814395,
+   "name": "ORIENTAL THEATER",
+   "address": "24-32 W Randolph St",
+   "x": 302.1,
+   "z": -7.2
+  },
+  {
+   "bldgId": 814397,
+   "name": "OLIVER  BUILDING",
+   "address": "159 N Dearborn St",
+   "x": 271.9,
+   "z": -11.6
+  },
+  {
+   "bldgId": 814398,
+   "name": "BOWEN BLOCK",
+   "address": "50-60 E Randolph St",
+   "x": 551.6,
+   "z": 0.8
+  },
+  {
+   "bldgId": 814410,
+   "name": "MICHAEL BILANDIC BUILDING",
+   "address": "150-160 N LA Salle St",
+   "x": -27.0,
+   "z": -3.0
+  },
+  {
+   "bldgId": 814411,
+   "name": "CHICAGO TITLE AND TRUST CENTER",
+   "address": "161-171 N Clark St",
+   "x": 163.8,
+   "z": -4.6
+  },
+  {
+   "bldgId": 814415,
+   "name": "RANDOLPH TOWER",
+   "address": "188-190 W Randolph St",
+   "x": -88.8,
+   "z": 5.0
+  },
+  {
+   "bldgId": 814425,
+   "name": "150 NORTH WACKER DRIVE",
+   "address": "150 N Wacker Dr",
+   "x": -401.1,
+   "z": -3.1
+  },
+  {
+   "bldgId": 814435,
+   "name": "GOODMAN THEATER CENTER",
+   "address": "150 N Dearborn St",
+   "x": 221.3,
+   "z": 16.9
+  },
+  {
+   "bldgId": 814436,
+   "name": "DELAWARE BUILDING",
+   "address": "34-40 W Randolph St",
+   "x": 268.7,
+   "z": 17.8
+  },
+  {
+   "bldgId": 814451,
+   "name": "METROPOLITAN BLDG",
+   "address": "134 N LA Salle St",
+   "x": -22.3,
+   "z": 67.0
+  },
+  {
+   "bldgId": 814454,
+   "name": "HOTEL ALLEGRO",
+   "address": "171-181 W Randolph St",
+   "x": -80.9,
+   "z": 83.3
+  },
+  {
+   "bldgId": 814482,
+   "name": "WASHINGTON FRANKLIN SELF PARK",
+   "address": "230-234 W Washington St",
+   "x": -204.1,
+   "z": 142.6
+  },
+  {
+   "bldgId": 814483,
+   "name": "CITY CENTER CLUB",
+   "address": "212-220 W Washington St",
+   "x": -180.5,
+   "z": 134.5
+  },
+  {
+   "bldgId": 814489,
+   "name": "ZURICH INSURANCE CO.",
+   "address": "550 W Washington Blvd",
+   "x": -759.0,
+   "z": 132.4
+  },
+  {
+   "bldgId": 814498,
+   "name": "I AM TEMPLE",
+   "address": "176 W Washington St",
+   "x": -69.2,
+   "z": 144.2
+  },
+  {
+   "bldgId": 814515,
+   "name": "MID AMERICA ASSET",
+   "address": "9-21 W Washington St",
+   "x": 336.5,
+   "z": 211.8
+  },
+  {
+   "bldgId": 814516,
+   "name": "HOTEL BURNHAM",
+   "address": "1 W Washington St",
+   "x": 349.4,
+   "z": 197.5
+  },
+  {
+   "bldgId": 814523,
+   "name": "WASHINGTON BLOCK",
+   "address": "40 N Wells St",
+   "x": -131.4,
+   "z": 206.2
+  },
+  {
+   "bldgId": 814527,
+   "name": "309 W WASHINGTON",
+   "address": "309 W Washington St",
+   "x": -266.7,
+   "z": 203.2
+  },
+  {
+   "bldgId": 814529,
+   "name": "INTERTEC PUBLISHING",
+   "address": "29 N Wacker Dr",
+   "x": -336.8,
+   "z": 222.7
+  },
+  {
+   "bldgId": 814534,
+   "name": "PARKING GARAGE",
+   "address": "0",
+   "x": -999.7,
+   "z": 221.8
+  },
+  {
+   "bldgId": 814537,
+   "name": "SKYBRIDGE",
+   "address": "1-39 N Halsted St",
+   "x": -1191.2,
+   "z": 272.0
+  },
+  {
+   "bldgId": 814542,
+   "name": "ILLINOIS STATE MEDICAL S.",
+   "address": "12-24 N Michigan Ave",
+   "x": 621.5,
+   "z": 244.3
+  },
+  {
+   "bldgId": 814543,
+   "name": "WAHASH JEWELERS MALL",
+   "address": "19-21 N Wabash Ave",
+   "x": 567.9,
+   "z": 233.0
+  },
+  {
+   "bldgId": 814547,
+   "name": "NEW YORK JEWELERS",
+   "address": "11 N Wabash Ave",
+   "x": 568.6,
+   "z": 251.4
+  },
+  {
+   "bldgId": 814552,
+   "name": "ST PETERS CHURCH",
+   "address": "108-114 W Madison St",
+   "x": 80.8,
+   "z": 279.2
+  },
+  {
+   "bldgId": 814554,
+   "name": "ONE NORTH LASALLE",
+   "address": "1 N LA Salle St",
+   "x": 38.4,
+   "z": 279.5
+  },
+  {
+   "bldgId": 814557,
+   "name": "UNISOURCE SYS",
+   "address": "10 N Dearborn St",
+   "x": 231.1,
+   "z": 266.4
+  },
+  {
+   "bldgId": 814558,
+   "name": "UBS TOWER",
+   "address": "1 N Wacker Dr",
+   "x": -304.4,
+   "z": 284.2
+  },
+  {
+   "bldgId": 814561,
+   "name": "6 N. MICHIGAN BUILDING",
+   "address": "6 N Michigan Ave",
+   "x": 621.4,
+   "z": 272.2
+  },
+  {
+   "bldgId": 814562,
+   "name": "5 N WABASH CONDOMINIUMS",
+   "address": "7-9 N Wabash Ave",
+   "x": 560.3,
+   "z": 267.2
+  },
+  {
+   "bldgId": 814564,
+   "name": "CAPPER AND CAPPER",
+   "address": "1-5 N Wabash Ave",
+   "x": 574.9,
+   "z": 281.7
+  },
+  {
+   "bldgId": 814567,
+   "name": "CHICAGO ATHLETIC ASSOC.",
+   "address": "71 E Madison St",
+   "x": 605.1,
+   "z": 325.8
+  },
+  {
+   "bldgId": 814568,
+   "name": "A. SULKA AND CO.",
+   "address": "73-81 E Madison St",
+   "x": 633.4,
+   "z": 327.6
+  },
+  {
+   "bldgId": 814569,
+   "name": "MALLERS BUILDING",
+   "address": "1-7 S Wabash Ave",
+   "x": 573.3,
+   "z": 331.0
+  },
+  {
+   "bldgId": 814570,
+   "name": "CHICAGO BUILDING",
+   "address": "7 W Madison St",
+   "x": 356.7,
+   "z": 329.7
+  },
+  {
+   "bldgId": 814582,
+   "name": "NW MUTUAL LIFE",
+   "address": "301-307 W Madison St",
+   "x": -250.1,
+   "z": 364.7
+  },
+  {
+   "bldgId": 814583,
+   "name": "CHICAGO ATHLELIC ASSOC.",
+   "address": "12 S Michigan Ave",
+   "x": 624.9,
+   "z": 347.0
+  },
+  {
+   "bldgId": 814590,
+   "name": "IWAN RIES BUILDING",
+   "address": "19 S Wabash Ave",
+   "x": 568.7,
+   "z": 349.9
+  },
+  {
+   "bldgId": 814591,
+   "name": "PRESIDENTIAL TOWERS T1 AND T2",
+   "address": "555-575 W Madison St",
+   "x": -793.4,
+   "z": 403.7
+  },
+  {
+   "bldgId": 814594,
+   "name": "PRESIDENTIAL TOWERS T3 AND T4",
+   "address": "605-625 W Madison St",
+   "x": -881.5,
+   "z": 401.8
+  },
+  {
+   "bldgId": 814596,
+   "name": "WENDYS",
+   "address": "23 S Wabash Ave",
+   "x": 572.4,
+   "z": 366.5
+  },
+  {
+   "bldgId": 814597,
+   "name": "ROOSEVELT UNIVERSITY",
+   "address": "18 S Michigan Ave",
+   "x": 626.2,
+   "z": 368.0
+  },
+  {
+   "bldgId": 814599,
+   "name": "10 S RIVERSIDE PLAZA",
+   "address": "10 S Riverside",
+   "x": -551.6,
+   "z": 408.7
+  },
+  {
+   "bldgId": 814602,
+   "name": "WALGREENS",
+   "address": "25 S Wabash Ave",
+   "x": 562.4,
+   "z": 379.7
+  },
+  {
+   "bldgId": 814612,
+   "name": "NORTHERN TRUST BANK ANNEX",
+   "address": "50 S LA Salle St",
+   "x": -8.9,
+   "z": 415.1
+  },
+  {
+   "bldgId": 814619,
+   "name": "UNIVERSITY CLUB OF CHICAGO",
+   "address": "34-38 S Michigan Ave",
+   "x": 618.7,
+   "z": 417.5
+  },
+  {
+   "bldgId": 814621,
+   "name": "CHAMPLAIN BUILDING",
+   "address": "37 S Wabash Ave",
+   "x": 568.9,
+   "z": 418.2
+  },
+  {
+   "bldgId": 814626,
+   "name": "100 WEST MONROE",
+   "address": "100-104 W Monroe St",
+   "x": 109.7,
+   "z": 428.9
+  },
+  {
+   "bldgId": 814630,
+   "name": "QUALITY INN",
+   "address": "1 S Halsted St",
+   "x": -1192.8,
+   "z": 441.3
+  },
+  {
+   "bldgId": 814635,
+   "name": "ONE MID CITY PLAZA",
+   "address": "0",
+   "x": -1203.3,
+   "z": 456.4
+  },
+  {
+   "bldgId": 814637,
+   "name": "AMALGAMATED BANK",
+   "address": "100 S State St",
+   "x": 362.7,
+   "z": 473.1
+  },
+  {
+   "bldgId": 814640,
+   "name": "ITALIAN VILLAGE",
+   "address": "71 W Monroe St",
+   "x": 198.0,
+   "z": 495.6
+  },
+  {
+   "bldgId": 814647,
+   "name": "PARKING GARAGE",
+   "address": "183 W Monroe St",
+   "x": -71.1,
+   "z": 509.4
+  },
+  {
+   "bldgId": 814657,
+   "name": "BURGER KING",
+   "address": "112 S State St",
+   "x": 362.1,
+   "z": 494.5
+  },
+  {
+   "bldgId": 814660,
+   "name": "QUAKER PLAZA",
+   "address": "555 W Monroe St",
+   "x": -767.7,
+   "z": 503.8
+  },
+  {
+   "bldgId": 814667,
+   "name": "PALMER HOUSE HOTEL",
+   "address": "11-23 E Monroe St",
+   "x": 469.6,
+   "z": 488.9
+  },
+  {
+   "bldgId": 814677,
+   "name": "CITADEL CENTER",
+   "address": "131 S Dearborn St",
+   "x": 333.2,
+   "z": 552.8
+  },
+  {
+   "bldgId": 814680,
+   "name": "EDISON BUILDING",
+   "address": "72 W Adams St",
+   "x": 192.0,
+   "z": 556.1
+  },
+  {
+   "bldgId": 814684,
+   "name": "BEEF 'N' BRANDY",
+   "address": "127 S State St",
+   "x": 434.4,
+   "z": 540.3
+  },
+  {
+   "bldgId": 814685,
+   "name": "200 WEST ADAMS",
+   "address": "200 W Adams St",
+   "x": -140.0,
+   "z": 551.6
+  },
+  {
+   "bldgId": 814688,
+   "name": "CITY CENTER",
+   "address": "172-176 W Adams St",
+   "x": -52.3,
+   "z": 558.0
+  },
+  {
+   "bldgId": 814693,
+   "name": "BAKERS SHOES",
+   "address": "133 S State St",
+   "x": 429.7,
+   "z": 549.2
+  },
+  {
+   "bldgId": 814698,
+   "name": "JJ FISH",
+   "address": "24-26 E Adams St",
+   "x": 478.6,
+   "z": 566.1
+  },
+  {
+   "bldgId": 814699,
+   "name": "CVS",
+   "address": "137 S State St",
+   "x": 434.8,
+   "z": 563.5
+  },
+  {
+   "bldgId": 814702,
+   "name": "ST PATS SCHOOL",
+   "address": "0",
+   "x": -986.2,
+   "z": 558.5
+  },
+  {
+   "bldgId": 814713,
+   "name": "CHICAGO SYMPHONY ORCHESTRA SYMPHONY CENTER",
+   "address": "57-67 E Adams St",
+   "x": 580.2,
+   "z": 616.9
+  },
+  {
+   "bldgId": 814716,
+   "name": "PARKING GARAGE",
+   "address": "21-37 E Adams St",
+   "x": 490.0,
+   "z": 621.0
+  },
+  {
+   "bldgId": 814727,
+   "name": "LOOP STATION",
+   "address": "211 S Clark St",
+   "x": 191.3,
+   "z": 645.3
+  },
+  {
+   "bldgId": 814732,
+   "name": "CHICAGO SYMPHONY CENTER",
+   "address": "220 S Michigan Ave",
+   "x": 613.1,
+   "z": 649.9
+  },
+  {
+   "bldgId": 814750,
+   "name": "MCCLURG BUILDING",
+   "address": "218-224 S Wabash Ave",
+   "x": 490.3,
+   "z": 651.6
+  },
+  {
+   "bldgId": 814751,
+   "name": "SEARS TOWER AT.",
+   "address": "0",
+   "x": -323.1,
+   "z": 663.4
+  },
+  {
+   "bldgId": 814756,
+   "name": "AVENUE",
+   "address": "231 S State St",
+   "x": 440.6,
+   "z": 675.5
+  },
+  {
+   "bldgId": 814763,
+   "name": "FEDERAL RESERVE BANK",
+   "address": "230 S LA Salle St",
+   "x": -22.9,
+   "z": 702.3
+  },
+  {
+   "bldgId": 814766,
+   "name": "DEPAUL UNIVERSITY CTI CENTER",
+   "address": "243-245 S Wabash Ave",
+   "x": 579.6,
+   "z": 703.9
+  },
+  {
+   "bldgId": 814767,
+   "name": "200 WEST JACKSON",
+   "address": "200 W Jackson Blvd",
+   "x": -135.9,
+   "z": 702.7
+  },
+  {
+   "bldgId": 814769,
+   "name": "CITY COLLEGES OF CHICAGO",
+   "address": "226 W Jackson Blvd",
+   "x": -191.7,
+   "z": 716.5
+  },
+  {
+   "bldgId": 814771,
+   "name": "KLUCZYNSKI FEDERAL BUILDING",
+   "address": "230 S Dearborn St",
+   "x": 226.8,
+   "z": 710.8
+  },
+  {
+   "bldgId": 814773,
+   "name": "WABASH FOOD AND LIQUOR",
+   "address": "232-234 S Wabash Ave",
+   "x": 503.2,
+   "z": 697.3
+  },
+  {
+   "bldgId": 814774,
+   "name": "GIBBONS BUILDING",
+   "address": "20 E Jackson Blvd",
+   "x": 473.7,
+   "z": 704.9
+  },
+  {
+   "bldgId": 814783,
+   "name": "SKYDECK",
+   "address": "0",
+   "x": -281.9,
+   "z": 720.8
+  },
+  {
+   "bldgId": 814791,
+   "name": "CNA PLAZA NORTH",
+   "address": "55 E Jackson Blvd",
+   "x": 569.4,
+   "z": 759.5
+  },
+  {
+   "bldgId": 814811,
+   "name": "JOHN MARSHALL LAW SCHOOL",
+   "address": "315 S Plymouth Ct",
+   "x": 342.6,
+   "z": 780.5
+  },
+  {
+   "bldgId": 814815,
+   "name": "CHICAGO BAR ASSOCIATION",
+   "address": "321 S Plymouth Ct",
+   "x": 339.9,
+   "z": 798.3
+  },
+  {
+   "bldgId": 814824,
+   "name": "FISHER BUILDING",
+   "address": "343 S Dearborn St",
+   "x": 292.2,
+   "z": 833.0
+  },
+  {
+   "bldgId": 814836,
+   "name": "CHICAGO BOARD OF TRADE",
+   "address": "400 S LA Salle St",
+   "x": 23.8,
+   "z": 917.0
+  },
+  {
+   "bldgId": 814849,
+   "name": "FINE ARTS BUILDING",
+   "address": "410-412 S Michigan Ave",
+   "x": 632.6,
+   "z": 933.1
+  },
+  {
+   "bldgId": 814863,
+   "name": "AUDITORIUM BUILDING",
+   "address": "430 S Michigan Ave",
+   "x": 622.4,
+   "z": 954.9
+  },
+  {
+   "bldgId": 814888,
+   "name": "HYATT HOTEL",
+   "address": "524 S Dearborn St",
+   "x": 248.5,
+   "z": 1071.6
+  },
+  {
+   "bldgId": 814892,
+   "name": "MORTON BUILDING",
+   "address": "538 S Dearborn St",
+   "x": 252.5,
+   "z": 1092.4
+  },
+  {
+   "bldgId": 814896,
+   "name": "PONTIAC BUILDING",
+   "address": "542 S Dearborn St",
+   "x": 248.5,
+   "z": 1113.3
+  },
+  {
+   "bldgId": 814906,
+   "name": "TRAVEL LODGE",
+   "address": "65 E Harrison St",
+   "x": 588.1,
+   "z": 1176.9
+  },
+  {
+   "bldgId": 814908,
+   "name": "HARRISON HOTEL ELECTRIC GARAGE",
+   "address": "615 S Wabash Ave",
+   "x": 582.2,
+   "z": 1192.5
+  },
+  {
+   "bldgId": 814916,
+   "name": "COLUMBIA COLLEGE",
+   "address": "623-633 S Wabash Ave",
+   "x": 577.7,
+   "z": 1228.5
+  },
+  {
+   "bldgId": 814918,
+   "name": "THE BLACKSTONE",
+   "address": "624-630 S Michigan Ave",
+   "x": 645.6,
+   "z": 1242.5
+  },
+  {
+   "bldgId": 814925,
+   "name": "DE PAUL MERLE RESKIN THEATRE",
+   "address": "56-60 E Balbo Ave",
+   "x": 600.2,
+   "z": 1260.3
+  },
+  {
+   "bldgId": 814932,
+   "name": "PLYMOUTH COURT GARAGE",
+   "address": "701 S Plymouth Ct",
+   "x": 338.5,
+   "z": 1289.0
+  },
+  {
+   "bldgId": 814933,
+   "name": "DONOUGH BLDG",
+   "address": "701-721 S Dearborn St",
+   "x": 298.2,
+   "z": 1300.9
+  },
+  {
+   "bldgId": 814942,
+   "name": "NEW FRANKIN BUILDING",
+   "address": "720-736 S Dearborn St",
+   "x": 254.8,
+   "z": 1330.2
+  },
+  {
+   "bldgId": 814967,
+   "name": "JOHNSON PUBLISHING",
+   "address": "820-824 S Michigan Ave",
+   "x": 642.1,
+   "z": 1517.7
+  },
+  {
+   "bldgId": 814971,
+   "name": "ASTORIA TOWER",
+   "address": "40 E 9Th St",
+   "x": 513.9,
+   "z": 1564.9
+  },
+  {
+   "bldgId": 814990,
+   "name": "11TH ST CONDO ASSOCIATION",
+   "address": "1020 S Wabash Ave",
+   "x": 507.9,
+   "z": 1697.1
+  },
+  {
+   "bldgId": 814992,
+   "name": "COLUMBIA COLLEGE",
+   "address": "1014 S Michigan Ave",
+   "x": 653.9,
+   "z": 1699.5
+  },
+  {
+   "bldgId": 815076,
+   "name": "LAKE SHORE CENTER",
+   "address": "850 N Lake Shore Dr",
+   "x": 1173.1,
+   "z": -1481.7
+  },
+  {
+   "bldgId": 815077,
+   "name": "222 PEARSON EAST",
+   "address": "222 E Pearson St",
+   "x": 983.2,
+   "z": -1459.0
+  },
+  {
+   "bldgId": 815078,
+   "name": "NWU - RUBLOFF BUILDING",
+   "address": "375-385 E Chicago Ave",
+   "x": 1256.4,
+   "z": -1280.9
+  },
+  {
+   "bldgId": 815081,
+   "name": "NWU ABBOTT HALL",
+   "address": "710 N Lake Shore Dr",
+   "x": 1308.3,
+   "z": -1164.2
+  },
+  {
+   "bldgId": 815083,
+   "name": "MEDINAH TEMPLE",
+   "address": "600 N Wabash Ave",
+   "x": 425.6,
+   "z": -899.4
+  },
+  {
+   "bldgId": 815084,
+   "name": "TOKYO HOTEL",
+   "address": "17-19 E Ohio St",
+   "x": 433.4,
+   "z": -828.9
+  },
+  {
+   "bldgId": 815085,
+   "name": "NORTH PIER TOWER",
+   "address": "474 N Lake Shore Dr",
+   "x": 1465.9,
+   "z": -673.1
+  },
+  {
+   "bldgId": 815090,
+   "name": "UNION LEAGUE CLUB",
+   "address": "65-67 W Jackson Blvd",
+   "x": 209.8,
+   "z": 774.7
+  },
+  {
+   "bldgId": 815091,
+   "name": "SPERTUS INSTITUTE OF JEWISH STUDIES",
+   "address": "618-622 S Michigan Ave",
+   "x": 645.1,
+   "z": 1223.6
+  },
+  {
+   "bldgId": 815096,
+   "name": "ADA BUILDING",
+   "address": "211 E Chicago Ave",
+   "x": 824.9,
+   "z": -1301.5
+  },
+  {
+   "bldgId": 815101,
+   "name": "THE CHILDRENS PLACE ON STATE ST",
+   "address": "39 S State St",
+   "x": 427.2,
+   "z": 426.7
+  },
+  {
+   "bldgId": 815115,
+   "name": "WALGREENS",
+   "address": "111 S Halsted St",
+   "x": -1200.5,
+   "z": 551.3
+  },
+  {
+   "bldgId": 815117,
+   "name": "DRAGON FLY METAL ART",
+   "address": "161 N Halsted St",
+   "x": -1226.4,
+   "z": -21.0
+  },
+  {
+   "bldgId": 815139,
+   "name": "55 E ERIE",
+   "address": "55 E Erie St",
+   "x": 521.2,
+   "z": -1012.7
+  },
+  {
+   "bldgId": 815143,
+   "name": "THE RESIDENCES AT GRAND PLAZA",
+   "address": "545 N Dearborn St",
+   "x": 273.6,
+   "z": -824.6
+  },
+  {
+   "bldgId": 815144,
+   "name": "MILLENIUM CENTRE",
+   "address": "33 W Ontario St",
+   "x": 266.4,
+   "z": -887.4
+  },
+  {
+   "bldgId": 815145,
+   "name": "THE CARAVEL",
+   "address": "635 N Dearborn St",
+   "x": 268.7,
+   "z": -971.1
+  },
+  {
+   "bldgId": 815146,
+   "name": "630 NORTH STATE",
+   "address": "626-630 N State St",
+   "x": 323.8,
+   "z": -976.4
+  },
+  {
+   "bldgId": 815569,
+   "name": "NEW CONDOS",
+   "address": "324 N Jefferson St",
+   "x": -907.7,
+   "z": -315.7
+  },
+  {
+   "bldgId": 815621,
+   "name": "DELAWARE PLACE ON THE PARK",
+   "address": "875 N Dearborn St",
+   "x": 252.2,
+   "z": -1564.3
+  },
+  {
+   "bldgId": 815622,
+   "name": "CHESTNUT PLACE APARTMENTS",
+   "address": "848-850 N State St",
+   "x": 316.6,
+   "z": -1506.3
+  },
+  {
+   "bldgId": 815723,
+   "name": "BP SHOP",
+   "address": "631 N LA Salle Dr",
+   "x": 29.3,
+   "z": -973.1
+  },
+  {
+   "bldgId": 815725,
+   "name": "TWO PRUDENTIAL PLAZA",
+   "address": "180 N Stetson Ave",
+   "x": 816.8,
+   "z": -62.7
+  },
+  {
+   "bldgId": 815730,
+   "name": "LAKE POINT TOWER",
+   "address": "0",
+   "x": 1621.4,
+   "z": -740.2
+  },
+  {
+   "bldgId": 815867,
+   "name": "21 WEST CHESTNUT",
+   "address": "21 W Chestnut St",
+   "x": 294.3,
+   "z": -1430.4
+  },
+  {
+   "bldgId": 815868,
+   "name": "CHESTNUT TOWER",
+   "address": "121 W Chestnut St",
+   "x": 14.9,
+   "z": -1410.3
+  },
+  {
+   "bldgId": 815869,
+   "name": "HURON POINTE",
+   "address": "421-433 W Huron St",
+   "x": -594.9,
+   "z": -1084.9
+  },
+  {
+   "bldgId": 815874,
+   "name": "340 WEST SUPERIOR",
+   "address": "340 W Superior St",
+   "x": -417.3,
+   "z": -1220.7
+  },
+  {
+   "bldgId": 815875,
+   "name": "PARK PLACE",
+   "address": "600 N Kingsbury St",
+   "x": -746.3,
+   "z": -898.5
+  },
+  {
+   "bldgId": 815878,
+   "name": "ANTI-CRUELTY SOCIETY",
+   "address": "169 W Grand Ave",
+   "x": -90.6,
+   "z": -719.5
+  },
+  {
+   "bldgId": 815880,
+   "name": "UNION TOWER",
+   "address": "550 W Van Buren St",
+   "x": -747.2,
+   "z": 867.2
+  },
+  {
+   "bldgId": 815881,
+   "name": "CONGRESS CENTER",
+   "address": "525 W Van Buren St",
+   "x": -641.2,
+   "z": 952.8
+  },
+  {
+   "bldgId": 815882,
+   "name": "ADMIRAL'S POINTE",
+   "address": "645 N Kingsbury St",
+   "x": -697.5,
+   "z": -941.1
+  },
+  {
+   "bldgId": 815884,
+   "name": "CONTEMPORAINE",
+   "address": "516 N Wells St",
+   "x": -158.6,
+   "z": -730.8
+  },
+  {
+   "bldgId": 815885,
+   "name": "THE GRAND ON GRAND",
+   "address": "200 W Grand Ave",
+   "x": -159.6,
+   "z": -788.7
+  },
+  {
+   "bldgId": 815887,
+   "name": "WELLS STREET TOWER",
+   "address": "653-701 S Wells St",
+   "x": -67.3,
+   "z": 1293.1
+  },
+  {
+   "bldgId": 815888,
+   "name": "KINZIE PARK TOWER",
+   "address": "501 N Clinton St",
+   "x": -799.8,
+   "z": -683.6
+  },
+  {
+   "bldgId": 815889,
+   "name": "GRAND PLAZA I",
+   "address": "540 N State St",
+   "x": 323.3,
+   "z": -795.4
+  },
+  {
+   "bldgId": 815890,
+   "name": "THE FORDHAM",
+   "address": "11-25 E Superior St",
+   "x": 431.8,
+   "z": -1167.6
+  },
+  {
+   "bldgId": 820540,
+   "name": "One South Dearborn",
+   "address": "1 S Dearborn St",
+   "x": 310.2,
+   "z": 344.6
+  },
+  {
+   "bldgId": 821492,
+   "name": "E5",
+   "address": "324 S Desplaines St",
+   "x": -982.4,
+   "z": 844.3
+  },
+  {
+   "bldgId": 821493,
+   "name": "PLATINUM TOWER",
+   "address": "700 W Van Buren St",
+   "x": -978.4,
+   "z": 865.6
+  },
+  {
+   "bldgId": 821495,
+   "name": "THE PARK GRILL",
+   "address": "11 N Michigan Ave",
+   "x": 749.5,
+   "z": 235.1
+  },
+  {
+   "bldgId": 821496,
+   "name": "HARRIS THEATER FOR MUSIC AND DANCE",
+   "address": "205 E Randolph St",
+   "x": 885.6,
+   "z": 84.1
+  },
+  {
+   "bldgId": 821780,
+   "name": "JAY PRITZKER PAVILLION",
+   "address": "100 N Columbus Dr",
+   "x": 891.3,
+   "z": 219.7
+  },
+  {
+   "bldgId": 822751,
+   "name": "STRAUS BUILDING",
+   "address": "310 S Michigan Ave",
+   "x": 626.9,
+   "z": 754.3
+  },
+  {
+   "bldgId": 824181,
+   "name": "TRANSPORTATION BUILDING",
+   "address": "600-610 S Federal St",
+   "x": 213.5,
+   "z": 1161.6
+  },
+  {
+   "bldgId": 824754,
+   "name": "HYATT CENTER",
+   "address": "71 S Wacker Dr",
+   "x": -303.0,
+   "z": 417.9
+  },
+  {
+   "bldgId": 824755,
+   "name": "111 SOUTH WACKER",
+   "address": "101 S Wacker Dr",
+   "x": -321.0,
+   "z": 497.4
+  },
+  {
+   "bldgId": 824764,
+   "name": "GRAND PLAZA",
+   "address": "2-6 W Grand Ave",
+   "x": 284.8,
+   "z": -806.1
+  },
+  {
+   "bldgId": 824835,
+   "name": "Courtyard Chicago Magnificent Mile",
+   "address": "155-167 E Ontario St",
+   "x": 780.1,
+   "z": -921.3
+  },
+  {
+   "bldgId": 824850,
+   "name": "Jefferson Place",
+   "address": "180 N Jefferson St",
+   "x": -881.1,
+   "z": -66.3
+  },
+  {
+   "bldgId": 824884,
+   "name": "Lurie Medical Research Building",
+   "address": "303 E Superior St",
+   "x": 1047.1,
+   "z": -1175.4
+  },
+  {
+   "bldgId": 824885,
+   "name": "ABN Amro Plaza",
+   "address": "540 W Madison St",
+   "x": -765.2,
+   "z": 241.2
+  },
+  {
+   "bldgId": 824921,
+   "name": "Park Alexandria",
+   "address": "121-125 S Jefferson St",
+   "x": -800.3,
+   "z": 538.0
+  },
+  {
+   "bldgId": 824936,
+   "name": "SUPERIOR WEST",
+   "address": "101 W Superior St",
+   "x": 74.3,
+   "z": -1180.7
+  },
+  {
+   "bldgId": 824984,
+   "name": "The Lancaster",
+   "address": "201 N Westshore Dr",
+   "x": 1367.1,
+   "z": -167.5
+  },
+  {
+   "bldgId": 825001,
+   "name": "THE PINNACLE",
+   "address": "21 E Huron St",
+   "x": 442.0,
+   "z": -1083.0
+  },
+  {
+   "bldgId": 825006,
+   "name": "The Shoreham",
+   "address": "400 E South Water St",
+   "x": 1291.0,
+   "z": -209.3
+  },
+  {
+   "bldgId": 825025,
+   "name": "Two River Place",
+   "address": "718-720 N Larrabee St",
+   "x": -905.9,
+   "z": -1155.1
+  },
+  {
+   "bldgId": 825026,
+   "name": "University Center of Chicago",
+   "address": "525-553 S State St",
+   "x": 436.4,
+   "z": 1089.2
+  },
+  {
+   "bldgId": 825051,
+   "name": "840 North Lake Shore Drive",
+   "address": "840 N Lake Shore Dr",
+   "x": 1183.8,
+   "z": -1455.4
+  },
+  {
+   "bldgId": 825064,
+   "name": "THE BELVEDERE",
+   "address": "270 E Pearson St",
+   "x": 1133.3,
+   "z": -1455.8
+  },
+  {
+   "bldgId": 825100,
+   "name": "THE PEARSON",
+   "address": "250 E Pearson St",
+   "x": 1085.7,
+   "z": -1459.3
+  },
+  {
+   "bldgId": 825866,
+   "name": "LAKESHORE ATHLETIC CLUB",
+   "address": "301 N Stetson Ave",
+   "x": 875.2,
+   "z": -159.4
+  },
+  {
+   "bldgId": 825867,
+   "name": "FAIRMONT HOTEL",
+   "address": "200 N Columbus Dr",
+   "x": 936.0,
+   "z": -152.0
+  },
+  {
+   "bldgId": 832377,
+   "name": "EAST-WEST UNIVERSITY",
+   "address": "816 S Michigan Ave",
+   "x": 641.8,
+   "z": 1501.2
+  },
+  {
+   "bldgId": 834528,
+   "name": "CONGRESS PLAZA HOTEL",
+   "address": "520 S Michigan Ave",
+   "x": 634.3,
+   "z": 1078.7
+  },
+  {
+   "bldgId": 834530,
+   "name": "AUDITORIUM PARKING",
+   "address": "521 S Wabash Ave",
+   "x": 578.4,
+   "z": 1075.3
+  },
+  {
+   "bldgId": 834535,
+   "name": "TRUMP TOWER",
+   "address": "401-413 N Wabash Ave",
+   "x": 500.2,
+   "z": -456.3
+  },
+  {
+   "bldgId": 834544,
+   "name": "RIVER PLACE ON THE PARK",
+   "address": "700 N Larrabee St",
+   "x": -901.6,
+   "z": -1106.7
+  },
+  {
+   "bldgId": 834559,
+   "name": "THE SUPERIOR AT LASALLE",
+   "address": "150 W Superior St",
+   "x": -51.1,
+   "z": -1230.0
+  },
+  {
+   "bldgId": 834562,
+   "name": "ACCESS LIVING",
+   "address": "115 W Chicago Ave",
+   "x": 40.6,
+   "z": -1285.5
+  },
+  {
+   "bldgId": 836110,
+   "name": "30 WEST ERIE",
+   "address": "30 W Erie St",
+   "x": 254.0,
+   "z": -1059.0
+  },
+  {
+   "bldgId": 836179,
+   "name": "KINGSBURY PLAZA",
+   "address": "520 N Kingsbury St",
+   "x": -636.6,
+   "z": -694.5
+  },
+  {
+   "bldgId": 836180,
+   "name": "STREETER PLACE",
+   "address": "345 E Ohio St",
+   "x": 1108.0,
+   "z": -841.2
+  },
+  {
+   "bldgId": 837491,
+   "name": "PALMOLIVE BUILDING",
+   "address": "919 N Michigan Ave",
+   "x": 747.3,
+   "z": -1664.8
+  },
+  {
+   "bldgId": 837611,
+   "name": "William Culbertson Hall",
+   "address": "160 W Chicago Ave",
+   "x": -106.9,
+   "z": -1343.8
+  },
+  {
+   "bldgId": 837612,
+   "name": "MOODY BIBLE INSTITUTE",
+   "address": "802 N LA Salle Dr",
+   "x": -58.0,
+   "z": -1349.0
+  },
+  {
+   "bldgId": 837879,
+   "name": "CITY HALL & COUNTY BUILDING",
+   "address": "100-118 N Clark St",
+   "x": 58.7,
+   "z": 95.3
+  },
+  {
+   "bldgId": 837920,
+   "name": "THE GRAND ORLEANS",
+   "address": "330 W Grand Ave",
+   "x": -349.8,
+   "z": -778.9
+  },
+  {
+   "bldgId": 843458,
+   "name": "340 on the Park",
+   "address": "340 E Randolph St",
+   "x": 1135.2,
+   "z": -0.5
+  },
+  {
+   "bldgId": 844182,
+   "name": "MOMO",
+   "address": "151-167 N State St",
+   "x": 415.2,
+   "z": -8.9
+  },
+  {
+   "bldgId": 847026,
+   "name": "THE CLARE AT WATERTOWER",
+   "address": "55 E Pearson St",
+   "x": 506.0,
+   "z": -1382.7
+  },
+  {
+   "bldgId": 847027,
+   "name": "BLOCK 37",
+   "address": "1-45 W Randolph St",
+   "x": 321.6,
+   "z": 97.1
+  },
+  {
+   "bldgId": 847028,
+   "name": "CBS NEWS",
+   "address": "22 W Washington St",
+   "x": 295.4,
+   "z": 131.9
+  },
+  {
+   "bldgId": 847031,
+   "name": "PARKVIEW WEST",
+   "address": "505 N Mcclurg Ct",
+   "x": 1269.3,
+   "z": -739.6
+  },
+  {
+   "bldgId": 857901,
+   "name": "Waterview Tower",
+   "address": "101-111 W Wacker Dr",
+   "x": 97.9,
+   "z": -197.5
+  },
+  {
+   "bldgId": 857936,
+   "name": "181 NORTH CLARK",
+   "address": "181-191 N Clark St",
+   "x": 175.8,
+   "z": -64.9
+  },
+  {
+   "bldgId": 860335,
+   "name": "LA STRADA RISTORANTE",
+   "address": "151 N Michigan Ave",
+   "x": 696.4,
+   "z": 10.8
+  },
+  {
+   "bldgId": 860336,
+   "name": "ONE PRUDENTIAL PLAZA",
+   "address": "130 E Randolph St",
+   "x": 792.3,
+   "z": -5.7
+  },
+  {
+   "bldgId": 861068,
+   "name": "BAUMHART HALL & TERRY STUDENT CENTER",
+   "address": "26 E Pearson St",
+   "x": 445.1,
+   "z": -1440.9
+  },
+  {
+   "bldgId": 866004,
+   "name": "NWU - WARD MEMORIAL BUILDING",
+   "address": "303-329 E Chicago Ave",
+   "x": 1065.7,
+   "z": -1296.4
+  },
+  {
+   "bldgId": 866005,
+   "name": "NWU - MCGRAW MEDICAL CENTER",
+   "address": "300-320 E Superior St",
+   "x": 1056.3,
+   "z": -1249.5
+  },
+  {
+   "bldgId": 866006,
+   "name": "NWU - KELLOGG SCHOOL OF MANAGEMENT",
+   "address": "340-342 E Superior St",
+   "x": 1137.2,
+   "z": -1252.1
+  },
+  {
+   "bldgId": 866007,
+   "name": "NWU - WIEBOLDT HALL",
+   "address": "339-343 E Chicago Ave",
+   "x": 1130.5,
+   "z": -1288.1
+  },
+  {
+   "bldgId": 868397,
+   "name": "HARRIS BANK ADDITION",
+   "address": "111 W Monroe St",
+   "x": 100.5,
+   "z": 497.9
+  },
+  {
+   "bldgId": 868623,
+   "name": "METROPOLITAN PLANNING COUNCIL",
+   "address": "25 E Washington St",
+   "x": 484.7,
+   "z": 215.7
+  },
+  {
+   "bldgId": 880172,
+   "name": "155 NORTH WACKER",
+   "address": "151 N Wacker Dr",
+   "x": -324.2,
+   "z": 3.9
+  },
+  {
+   "bldgId": 880212,
+   "name": "233 EAST ONTARIO",
+   "address": "233 E Ontario St",
+   "x": 921.4,
+   "z": -919.1
+  },
+  {
+   "bldgId": 880576,
+   "name": "MATHER TOWER",
+   "address": "77 E Wacker Dr",
+   "x": 584.3,
+   "z": -309.2
+  },
+  {
+   "bldgId": 880857,
+   "name": "CITY VIEW TOWER",
+   "address": "720 W Randolph St",
+   "x": -1176.1,
+   "z": -8.8
+  },
+  {
+   "bldgId": 880951,
+   "name": "KINGSBURY ON THE PARK",
+   "address": "653 N Kingsbury St",
+   "x": -709.6,
+   "z": -982.4
+  },
+  {
+   "bldgId": 881847,
+   "name": "ART INSTITUTE",
+   "address": "201 S Michigan Ave",
+   "x": 838.1,
+   "z": 581.7
+  },
+  {
+   "bldgId": 883626,
+   "name": "THE REGATTA",
+   "address": "420 E Waterside Dr",
+   "x": 1355.6,
+   "z": -264.6
+  },
+  {
+   "bldgId": 883627,
+   "name": "THE CHANDLER",
+   "address": "450 E Waterside Dr",
+   "x": 1427.1,
+   "z": -258.3
+  },
+  {
+   "bldgId": 883628,
+   "name": "THE TIDES",
+   "address": "360 E South Water St",
+   "x": 1195.2,
+   "z": -211.9
+  },
+  {
+   "bldgId": 883629,
+   "name": "AQUA",
+   "address": "225 N Columbus Dr",
+   "x": 1039.4,
+   "z": -198.0
+  },
+  {
+   "bldgId": 885680,
+   "name": "WRIGLEY BUILDING",
+   "address": "400 N Michigan Ave",
+   "x": 638.8,
+   "z": -524.9
+  },
+  {
+   "bldgId": 885681,
+   "name": "WRIGLEY BUILDING NORTH ADDITION",
+   "address": "410 N Michigan Ave",
+   "x": 649.8,
+   "z": -555.1
+  },
+  {
+   "bldgId": 885960,
+   "name": "451 HURON",
+   "address": "451 W Huron St",
+   "x": -655.8,
+   "z": -1071.5
+  },
+  {
+   "bldgId": 885970,
+   "name": "50 EAST CHESTNUT",
+   "address": "50 E Chestnut St",
+   "x": 538.6,
+   "z": -1530.0
+  },
+  {
+   "bldgId": 885981,
+   "name": "THE ELYSIAN",
+   "address": "11 E Walton St",
+   "x": 403.8,
+   "z": -1649.9
+  },
+  {
+   "bldgId": 885984,
+   "name": "600 NORTH FAIRBANKS",
+   "address": "600 N Fairbanks Ct",
+   "x": 991.1,
+   "z": -884.7
+  },
+  {
+   "bldgId": 885985,
+   "name": "300 NORTH LASALLE",
+   "address": "300 N LA Salle St",
+   "x": -45.3,
+   "z": -375.8
+  },
+  {
+   "bldgId": 885988,
+   "name": "DANA HOTEL & SPA",
+   "address": "2 W Erie St",
+   "x": 336.9,
+   "z": -1050.4
+  },
+  {
+   "bldgId": 886000,
+   "name": "353 NORTH CLARK",
+   "address": "353 N Clark St",
+   "x": 166.7,
+   "z": -451.9
+  },
+  {
+   "bldgId": 886001,
+   "name": "757 ORLEANS @ CHICAGO",
+   "address": "757 N Orleans St",
+   "x": -356.4,
+   "z": -1277.9
+  },
+  {
+   "bldgId": 886002,
+   "name": "BURNHAM POINTE",
+   "address": "710-730 S Clark St",
+   "x": 127.6,
+   "z": 1347.7
+  },
+  {
+   "bldgId": 886003,
+   "name": "ECHELON AT K STATION",
+   "address": "353 N Desplaines St",
+   "x": -953.6,
+   "z": -399.6
+  },
+  {
+   "bldgId": 886004,
+   "name": "THE CHICAGO SPIRE",
+   "address": "400 N Lake Shore Dr",
+   "x": 1480.3,
+   "z": -564.6
+  },
+  {
+   "bldgId": 886007,
+   "name": "AMERICAN MEDICAL ASSOCIATION",
+   "address": "515 N State St",
+   "x": 429.5,
+   "z": -723.9
+  },
+  {
+   "bldgId": 886018,
+   "name": "PRINTERS CORNER",
+   "address": "170 W Polk St",
+   "x": -61.8,
+   "z": 1384.0
+  },
+  {
+   "bldgId": 886020,
+   "name": "R+D659",
+   "address": "659 W Randolph St",
+   "x": -1003.1,
+   "z": 92.0
+  },
+  {
+   "bldgId": 886021,
+   "name": "RIVER NORTH MARRIOTT SUITES",
+   "address": "410 N Dearborn St",
+   "x": 223.8,
+   "z": -534.0
+  },
+  {
+   "bldgId": 886022,
+   "name": "SILVER TOWER",
+   "address": "325 W Ohio St",
+   "x": -313.5,
+   "z": -810.4
+  },
+  {
+   "bldgId": 886024,
+   "name": "STAYBRIDGE SUITES",
+   "address": "127 W Huron St",
+   "x": 36.5,
+   "z": -1095.2
+  },
+  {
+   "bldgId": 886028,
+   "name": "THE MONDIAL",
+   "address": "900 W Huron St",
+   "x": -1481.7,
+   "z": -1161.3
+  },
+  {
+   "bldgId": 886064,
+   "name": "AMLI 900",
+   "address": "900 S Clark St",
+   "x": 125.9,
+   "z": 1611.7
+  },
+  {
+   "bldgId": 886220,
+   "name": "METRA ELECTRIC VAN BUREN STATION",
+   "address": "407 S Michigan Ave",
+   "x": 775.7,
+   "z": 872.3
+  },
+  {
+   "bldgId": 886463,
+   "name": "DALEY BICENTENNIAL PLAZA FIELD HOUSE",
+   "address": "337 E Randolph St",
+   "x": 1117.1,
+   "z": 105.2
+  },
+  {
+   "bldgId": 888184,
+   "name": "JEWEL OSCO",
+   "address": "370 N Desplaines St",
+   "x": -1037.4,
+   "z": -423.3
+  },
+  {
+   "bldgId": 888214,
+   "name": "FIFTH THIRD BANK",
+   "address": "100-106 S Halsted St",
+   "x": -1251.3,
+   "z": 500.1
+  },
+  {
+   "bldgId": 888280,
+   "name": "ALTA/CIRRUS",
+   "address": "555 W Kinzie St",
+   "x": -771.6,
+   "z": -441.3
+  },
+  {
+   "bldgId": 888380,
+   "name": "110 W SUPERIOR",
+   "address": "110-116 W Superior St",
+   "x": 43.7,
+   "z": -1230.5
+  },
+  {
+   "bldgId": 888817,
+   "name": "ASTORIA",
+   "address": "1 E 8Th St",
+   "x": 455.1,
+   "z": 1490.9
+  },
+  {
+   "bldgId": 888818,
+   "name": "ASTORIA TOWER",
+   "address": "8 E 9Th St",
+   "x": 454.3,
+   "z": 1557.3
+  },
+  {
+   "bldgId": 888820,
+   "name": "RIVER EAST CENTER TOWER",
+   "address": "512 N Mcclurg Ct",
+   "x": 1187.8,
+   "z": -732.8
+  },
+  {
+   "bldgId": 888821,
+   "name": "AMC THEATER",
+   "address": "302-322 E Illinois St",
+   "x": 1137.4,
+   "z": -731.3
+  },
+  {
+   "bldgId": 891282,
+   "name": "TALBOTT HOTEL",
+   "address": "20 E Delaware Pl",
+   "x": 418.6,
+   "z": -1620.2
+  },
+  {
+   "bldgId": 891321,
+   "name": "EAST MONROE GARAGE",
+   "address": "5 S Columbus Dr",
+   "x": 1004.3,
+   "z": 203.8
+  },
+  {
+   "bldgId": 891331,
+   "name": "MILLENIUM PARK GARAGE",
+   "address": "4 S Columbus Dr",
+   "x": 969.4,
+   "z": 203.4
+  },
+  {
+   "bldgId": 891332,
+   "name": "GRANT PARK NORTH GARAGE",
+   "address": "25 N Michigan Ave",
+   "x": 679.0,
+   "z": 248.8
+  },
+  {
+   "bldgId": 891333,
+   "name": "GRANT PARK SOUTH GARAGE",
+   "address": "325 S Michigan Ave",
+   "x": 684.2,
+   "z": 766.7
+  },
+  {
+   "bldgId": 891471,
+   "name": "215 WEST",
+   "address": "207-221 W Washington St",
+   "x": -156.5,
+   "z": 221.6
+  },
+  {
+   "bldgId": 891742,
+   "name": "EAST-WEST UNIVERSITY SKY BRIDGE",
+   "address": "0",
+   "x": 616.1,
+   "z": 1500.0
+  },
+  {
+   "bldgId": 891892,
+   "name": "ROOSEVELT UNIVERSITY VERTICAL CAMPUS",
+   "address": "425 S Wabash Ave",
+   "x": 576.8,
+   "z": 941.2
+  },
+  {
+   "bldgId": 891915,
+   "name": "EnV of Chicago",
+   "address": "161 W Kinzie St",
+   "x": -90.4,
+   "z": -444.3
+  },
+  {
+   "bldgId": 891953,
+   "name": "PARKING GARAGE",
+   "address": "60 W Kinzie St",
+   "x": 173.7,
+   "z": -515.5
+  },
+  {
+   "bldgId": 892093,
+   "name": "poetry foundation",
+   "address": "45-63 W Superior St",
+   "x": 188.1,
+   "z": -1177.0
+  },
+  {
+   "bldgId": 892194,
+   "name": "LAKESHORE EAST",
+   "address": "345 E Wacker Dr",
+   "x": 1163.1,
+   "z": -275.7
+  },
+  {
+   "bldgId": 892216,
+   "name": "WIT HOTEL",
+   "address": "201 N State St",
+   "x": 407.7,
+   "z": -136.7
+  },
+  {
+   "bldgId": 892859,
+   "name": "Venue SIX10",
+   "address": "600-610 S Michigan Ave",
+   "x": 643.4,
+   "z": 1191.2
+  },
+  {
+   "bldgId": 892934,
+   "name": "East West University",
+   "address": "825-831 S Wabash Ave",
+   "x": 597.3,
+   "z": 1524.7
+  },
+  {
+   "bldgId": 892956,
+   "name": "Chase Bank",
+   "address": "230 W Grand Ave",
+   "x": -234.2,
+   "z": -779.4
+  },
+  {
+   "bldgId": 893134,
+   "name": "JONES COLLEGE PREP",
+   "address": "700 S State St",
+   "x": 381.5,
+   "z": 1326.5
+  },
+  {
+   "bldgId": 893221,
+   "name": "CTA station",
+   "address": "151 W Congress",
+   "x": 62.9,
+   "z": 1045.0
+  },
+  {
+   "bldgId": 893222,
+   "name": "ogden plaza self park",
+   "address": "300 E North Water St",
+   "x": 1025.7,
+   "z": -541.4
+  },
+  {
+   "bldgId": 893254,
+   "name": "K2 Rental Units",
+   "address": "365 N Halsted St",
+   "x": -1147.9,
+   "z": -433.2
+  },
+  {
+   "bldgId": 893534,
+   "name": "GOODMAN CENTER FOR ROOSEVELT UNIVERSITY",
+   "address": "501 S Wabash Ave",
+   "x": 571.7,
+   "z": 1049.7
+  },
+  {
+   "bldgId": 894034,
+   "name": "BRITISH SCHOOL",
+   "address": "161 W 9Th St",
+   "x": -29.5,
+   "z": 1623.1
+  },
+  {
+   "bldgId": 894280,
+   "name": "HYATT PLACE HOTEL",
+   "address": "28 N Franklin St",
+   "x": -258.5,
+   "z": 233.2
+  },
+  {
+   "bldgId": 894281,
+   "name": "HILTON GARDEN INN",
+   "address": "66 E Wacker Pl",
+   "x": 574.0,
+   "z": -250.0
+  },
+  {
+   "bldgId": 894434,
+   "name": "COLUMBIA YACHT CLUB",
+   "address": "111 N Lake Shore Dr",
+   "x": 1714.6,
+   "z": 96.8
+  }
+ ]
+}

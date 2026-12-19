@@ -1,10 +1,13 @@
 import { CITY_DETAIL_DISTANCE, CITY_EDGE_MARGIN, CITY_MIN_ZOOM, CITY_OVERVIEW, cityDetailOpacity, clampCityPoint } from "./atlas-city";
 import neighborhoods from "../../content/atlas-neighborhoods.json" with { type: "json" };
 import { riverLandmarks } from "../content/river-landmarks";
+import { riverSeasonThemes } from "../content/atlas-seasons";
+import type { RiverSeasonTheme } from "../content/atlas-seasons";
 import type { OrbitView } from "@/content/willis-tower";
 import type { getRiverEnvironment } from "./atlas-river-environment";
+import { ENTITY_CAST, ENTITY_STRIDE, type EntityEngine } from "./atlas-entities";
 
-type RiverEnvironment = ReturnType<typeof getRiverEnvironment>;
+type RiverEnvironment = ReturnType<typeof getRiverEnvironment> & { theme?: RiverSeasonTheme };
 
 type Vec = readonly [number, number, number];
 export type RiverPan = readonly [east: number, south: number];
@@ -90,6 +93,9 @@ const sky = `
 uniform vec3 uSun, uMoon;
 uniform vec2 uCloudDrift;
 uniform float uDay, uTwilight, uClouds, uStorm, uMoonRadius, uSunRadius, uMapScale;
+uniform vec3 uZenithDay, uZenithNight, uHorizonDay, uHorizonNight;
+uniform vec3 uGroundDay, uGroundNight, uLandDay, uLandNight, uLakeDay, uLakeNight;
+uniform vec3 uWaterDay, uWaterNight, uAirDay, uAirNight;
 float hash(vec2 p) {
 	vec3 f = fract(vec3(p.xyx)*.1031);
 	f += dot(f, f.yzx+33.33);
@@ -103,8 +109,8 @@ float noise(vec2 p) {
 vec3 atmosphere(vec3 ray) {
 	float h = clamp(ray.y,0.0,1.0);
 	float toSun = max(dot(ray,uSun),0.0);
-	vec3 zenith = mix(vec3(.024,.044,.093),vec3(.25,.52,.76),uDay)+uTwilight*vec3(.038,.064,.132);
-	vec3 horizon = mix(vec3(.101,.146,.22),vec3(.67,.82,.89),uDay)+uTwilight*vec3(.12,.12,.146);
+	vec3 zenith = mix(uZenithNight,uZenithDay,uDay)+uTwilight*vec3(.038,.064,.132);
+	vec3 horizon = mix(uHorizonNight,uHorizonDay,uDay)+uTwilight*vec3(.12,.12,.146);
 	vec3 color = mix(horizon,zenith,pow(h,.50));
 	color += uTwilight * pow(1.0-h,5.0) * mix(vec3(.11,.09,.11),vec3(.56,.30,.15),pow(toSun,3.0));
 	color += (.04 + .12*uTwilight) * pow(toSun,24.0) * (1.0-uClouds*.7);
@@ -140,13 +146,13 @@ vec3 backdrop(vec3 ray, vec3 eye, float reflection) {
 	vec3 color = atmosphere(ray);
 	if (reflection < .5 && ray.y < -.0001) {
 		float distanceToGround = (-8.0-eye.y)/ray.y;
-		vec3 distantGround = mix(vec3(.085,.120,.164),vec3(.53,.64,.68),uDay);
+		vec3 distantGround = mix(uGroundNight,uGroundDay,uDay);
 		color = mix(distantGround,color,smoothstep(0.0,3600.0,distanceToGround));
 		vec2 position = eye.xz + ray.xz*distanceToGround;
 		// A soft horizon carries the land and lake tones beyond the detailed geography.
 		float coast = mix(-7200.0,19900.0,smoothstep(-24000.0,34300.0,position.y));
-		vec3 land = mix(vec3(.092,.12,.15),vec3(.59,.62,.58),uDay);
-		vec3 lake = mix(vec3(.064,.107,.16),vec3(.22,.43,.48),uDay);
+		vec3 land = mix(uLandNight,uLandDay,uDay);
+		vec3 lake = mix(uLakeNight,uLakeDay,uDay);
 		vec3 surroundings = mix(land,lake,smoothstep(coast-2000.0,coast+2200.0,position.x));
 		color = mix(color,surroundings,smoothstep(1.5,5.0,uMapScale)*smoothstep(.04,.31,-ray.y));
 	}
@@ -216,19 +222,82 @@ attribute vec3 aPosition, aNormal;
 attribute vec2 aStyle;
 varying vec3 vPosition, vNormal;
 varying vec2 vStyle;
-uniform float uReflection, uCityLayer;
+uniform float uReflection, uCityLayer, uEntity;
 uniform vec2 uClip;
 ${cameraUniforms}
 void main() {
-	vec3 point = aPosition;
-	if (uReflection > .5) point.y = -10.0-point.y;
-	vec3 local = point-uEye;
-	float depth = -dot(local,uBack);
-	float surfaceOffset = uCityLayer > .5 && (aStyle.x == 4.0 || aStyle.x == 5.0 || aStyle.x == 23.0) ? .0000013*depth : 0.0;
-	gl_Position = vec4(dot(local,uRight)/uFocal.x+uShift*depth,dot(local,uUp)/uFocal.y,uClip.x*depth-uClip.y-surfaceOffset,depth);
-	vPosition = aPosition;
-	vNormal = aNormal;
-	vStyle = aStyle;
+		vec3 point = aPosition;
+		if (uReflection > .5) point.y = -10.0-point.y;
+		vec3 local = point-uEye;
+		float depth = -dot(local,uBack);
+		float surfaceOffset = uCityLayer > .5 && (aStyle.x == 4.0 || aStyle.x == 5.0 || aStyle.x == 23.0) ? .0000013*depth : 0.0;
+		gl_Position = vec4(dot(local,uRight)/uFocal.x+uShift*depth,dot(local,uUp)/uFocal.y,uClip.x*depth-uClip.y-surfaceOffset,depth);
+		vPosition = aPosition;
+		vNormal = aNormal;
+		vStyle = aStyle;
+}
+`;
+
+// The living entities ride the world shader: their static family buffer carries
+// the part hinge beside each vertex, and one palette of instance transforms moves
+// the whole cast in a single draw call per family.
+const worldVertexFor = (cast: number, slots: number, parts: number) => `
+attribute vec3 aPosition, aNormal;
+attribute vec2 aStyle;
+attribute vec3 aPivot;
+attribute vec2 aSlot;
+varying vec3 vPosition, vNormal;
+varying vec2 vStyle;
+uniform float uReflection, uCityLayer, uEntity;
+uniform vec2 uClip;
+${cameraUniforms}
+// One turn and one lift per instance seat, and one hinge per part of that seat.
+uniform vec4 uBody[${cast}];
+uniform vec4 uLift[${cast}];
+uniform vec2 uAngles[${slots}];
+const float PART_COUNT = ${parts}.0;
+void main() {
+vec3 point = aPosition;
+vec3 normal = aNormal;
+vec2 style = aStyle;
+if (uEntity > .5) {
+float slot = aSlot.x;
+float part = mod(slot, PART_COUNT);
+float seat = (slot - part) / PART_COUNT;
+vec2 angle = uAngles[int(slot)];
+float cosine = angle.x, sine = angle.y;
+vec3 hingePoint = aPosition - aPivot;
+vec3 hingeNormal = aNormal;
+if (aSlot.y < .5) {
+hingePoint = vec3(hingePoint.x, hingePoint.y * cosine - hingePoint.z * sine, hingePoint.y * sine + hingePoint.z * cosine);
+hingeNormal = vec3(hingeNormal.x, hingeNormal.y * cosine - hingeNormal.z * sine, hingeNormal.y * sine + hingeNormal.z * cosine);
+} else if (aSlot.y < 1.5) {
+hingePoint = vec3(hingePoint.x * cosine + hingePoint.z * sine, hingePoint.y, -hingePoint.x * sine + hingePoint.z * cosine);
+hingeNormal = vec3(hingeNormal.x * cosine + hingeNormal.z * sine, hingeNormal.y, -hingeNormal.x * sine + hingeNormal.z * cosine);
+} else if (aSlot.y < 2.5) {
+hingePoint = vec3(hingePoint.x * cosine - hingePoint.y * sine, hingePoint.x * sine + hingePoint.y * cosine, hingePoint.z);
+hingeNormal = vec3(hingeNormal.x * cosine - hingeNormal.y * sine, hingeNormal.x * sine + hingeNormal.y * cosine, hingeNormal.z);
+}
+vec4 body = uBody[int(seat)];
+vec4 lift = uLift[int(seat)];
+		// A world scale stretches the hinge about the model centre, so the pivot rides out with the vertex.
+		hingePoint = (hingePoint + aPivot) * lift.y;
+// The bank and the heading are both turns about the vertical, so their composite
+// is the one rotation the pose already folded together.
+point = vec3(hingePoint.x * body.x + hingePoint.z * body.y + body.z, hingePoint.y + lift.x, -hingePoint.x * body.y + hingePoint.z * body.x + body.w);
+normal = vec3(hingeNormal.x * body.x + hingeNormal.z * body.y, hingeNormal.y, -hingeNormal.x * body.y + hingeNormal.z * body.x);
+// The distance fade rides in the material fraction, exactly as the CPU path packs
+// it, so the haze dissolve reads the same either way.
+style = vec2(aStyle.x + lift.z, aStyle.y);
+}
+if (uReflection > .5) point.y = -10.0-point.y;
+vec3 local = point-uEye;
+float depth = -dot(local,uBack);
+float surfaceOffset = uCityLayer > .5 && (style.x == 4.0 || style.x == 5.0 || style.x == 23.0) ? .0000013*depth : 0.0;
+gl_Position = vec4(dot(local,uRight)/uFocal.x+uShift*depth,dot(local,uUp)/uFocal.y,uClip.x*depth-uClip.y-surfaceOffset,depth);
+vPosition = point;
+vNormal = normal;
+vStyle = style;
 }
 `;
 
@@ -241,6 +310,8 @@ uniform vec3 uEye, uMastLow, uMastHigh;
 uniform vec2 uResolution;
 uniform float uReflection, uNight, uVisibility, uWind, uTime, uWet, uSnow, uLeaf, uAutumn;
 uniform float uDetailAlpha, uCityLayer, uBaseVisible;
+uniform vec3 uFoliageSpring, uFoliageSummer, uFoliageAutumn, uBlossom;
+uniform float uBloom;
 uniform vec4 uDowntownBounds, uWestBounds, uSouthBounds, uCityBounds;
 uniform vec2 uCoverage;
 uniform sampler2D uMirror, uShadow;
@@ -333,7 +404,7 @@ void facade(float mat, float seed, vec3 normal, vec3 eyeRay, float range, out ve
 	float glazing = mix(average,paneMask(grid,margin),detail);
 	float facing = max(0.0,-dot(eyeRay,normal));
 	float skyReflection = pow(1.0-facing,2.0);
-	vec3 reflected = mix(vec3(.055,.090,.157),vec3(.42,.63,.73),uDay)+vec3(.11,.17,.25)*uTwilight;
+	vec3 reflected = mix(uZenithNight,uZenithDay,uDay)+vec3(.11,.17,.25)*uTwilight;
 	glass = mix(glass,reflected,skyReflection*(.25+.39*(1.0-stone)));
 	glass *= .88+.17*smoothstep(6.0,160.0,vPosition.y);
 	surface = mix(frame,glass,glazing);
@@ -367,7 +438,8 @@ float streetLamp(vec2 position, float bridge) {
 
 void main() {
 	if (uDetailAlpha < 1.0 && hash(floor(gl_FragCoord.xy)) > uDetailAlpha) discard;
-	float mat = floor(vStyle.x+.5), seed = vStyle.y;
+	float mat = floor(vStyle.x), seed = vStyle.y;
+	float fade = fract(vStyle.x);
 	if (mat == 22.0) {
 		gl_FragColor = vec4(mix(vec3(.245,.30,.34),vec3(.87,.90,.89),seed),1.0);
 		return;
@@ -375,14 +447,14 @@ void main() {
 	vec3 eyeRay = normalize(vPosition-uEye);
 	float range = length(vPosition-uEye);
 	vec3 normal = normalize(vNormal);
-	vec3 ambient = mix(vec3(.34,.42,.58),vec3(.60,.72,.80),uDay) + uTwilight*vec3(.046,.065,.11);
+	vec3 ambient = mix(uAirNight,uAirDay,uDay)*.82 + uTwilight*vec3(.046,.065,.11);
 	ambient *= 1.0-uStorm*.22;
 	float lit = max(dot(normal,uSun),0.0)*uDay*(1.0-uClouds*.79);
 	vec3 surface = vec3(.35,.36,.36);
 	vec3 emit = vec3(0);
 	float fogRange = mix(220.0,4930.0,uVisibility);
 	float fog = 1.0-exp(-max(0.0,range-85.0)/(fogRange*uMapScale));
-	vec3 air = mix(vec3(.12,.16,.236),mix(vec3(.61,.70,.75),vec3(.70,.81,.87),uVisibility),uDay);
+	vec3 air = mix(uAirNight,mix(uAirDay*.88,uAirDay,uVisibility),uDay);
 	air += uTwilight*vec3(.17,.16,.20);
 	air *= 1.0-uStorm*.33;
 	float haze = fog*mix(.87,.58,uVisibility);
@@ -392,7 +464,7 @@ void main() {
 	if (mat == 4.0) {
 		if (uReflection > .5) discard;
 		if (uMapScale > 3.8 || (uCityLayer > .5 && range > 2200.0)) {
-			vec3 lake = mix(vec3(.028,.083,.131),vec3(.17,.43,.49),uDay);
+			vec3 lake = mix(uLakeNight,uLakeDay,uDay);
 			gl_FragColor = vec4(coveredColor(mix(lake,air,haze*.61),mat),1.0);
 			return;
 		}
@@ -414,7 +486,7 @@ void main() {
 			vec2((wave+small)*.008,wave*.003+sign(wave)*ripples*.0017)*(1.0+uWind);
 		vec3 reflected = texture2D(uMirror,clamp(uv,0.002,.998)).rgb;
 		float grazing = pow(1.0-abs(eyeRay.y),2.0);
-		vec3 water = mix(vec3(.026,.061,.096),vec3(.076,.31,.35),uDay*(1.0-uClouds*.34));
+		vec3 water = mix(uWaterNight,uWaterDay,uDay*(1.0-uClouds*.34));
 		water += vec3(.09,.15,.17)*(wave*.16+small*.08+ripples*.17);
 		float broken = .64+.36*smoothstep(-.42,.31,wave+small);
 		water = mix(water,reflected,clamp((.26+.59*grazing+.14*uWet)*broken,0.0,.92));
@@ -480,14 +552,33 @@ void main() {
 	}
 
 	if (mat == 5.0) {
-		vec3 summer = mix(vec3(.29,.36,.22),vec3(.40,.47,.29),seed);
-		vec3 fall = mix(vec3(.52,.33,.19),vec3(.70,.54,.26),seed);
-		surface = mix(vec3(.36,.32,.28),mix(summer,fall,uAutumn),uLeaf);
+		vec3 spring = mix(uFoliageSpring*.85,uFoliageSpring*1.14,seed);
+		vec3 summer = mix(uFoliageSummer*.82,uFoliageSummer*1.16,seed);
+		vec3 fall = mix(uFoliageAutumn*.78,uFoliageAutumn*1.18,seed);
+		vec3 growing = mix(summer,spring,uBloom);
+		surface = mix(vec3(.36,.32,.28),mix(growing,fall,uAutumn),uLeaf);
+		float blossomPatch = step(.63,hash(floor(vPosition.xz*.21)+seed));
+		surface = mix(surface,uBlossom,uBloom*uLeaf*blossomPatch*.72);
 	}
 	if (mat == 6.0) {
 		surface = vec3(.62,.60,.53);
 		emit = mix(uMastLow,uMastHigh,smoothstep(449.0,524.0,vPosition.y))*uNight*.9;
 	}
+	// Living entity materials carry their own dye so one draw call covers every
+	// part family in a scene.
+	if (mat == 27.0) surface = mix(vec3(.23,.26,.32),vec3(.55,.58,.63),seed);
+	if (mat == 29.0) surface = mix(vec3(.16,.19,.26),vec3(.50,.39,.31),seed);
+	if (mat == 30.0) surface = vec3(.60,.46,.39)*(.92+.16*seed);
+	if (mat == 31.0) surface = mix(vec3(.21,.16,.12),vec3(.56,.44,.34),seed);
+	if (mat == 33.0) {
+		surface = mix(vec3(.79,.81,.86),vec3(1.0),seed)*mix(.62,1.0,uDay);
+		emit = vec3(.03,.03,.04);
+	}
+	if (mat == 34.0) surface = mix(vec3(.73,.73,.70),vec3(.90,.90,.87),seed);
+	if (mat == 35.0) surface = vec3(.84,.82,.76);
+	if (mat == 36.0) surface = mix(vec3(.85,.83,.77),vec3(.97,.96,.92),seed);
+	if (mat == 37.0) surface = mix(vec3(.68,.70,.74),vec3(.92,.93,.95),seed);
+	if (mat == 38.0) surface = vec3(.57,.59,.63);
 	float snow = uSnow*smoothstep(.40,.98,normal.y)*(mat == 6.0 ? 0.0 : .82);
 	if (snow > .001) {
 		float accumulation = roof > .5 || mat == 10.0 || mat == 12.0 ? .96 : mat == 23.0 ? .30 : .56;
@@ -502,7 +593,10 @@ void main() {
 	vec3 sunTint = mix(vec3(1.0,.91,.76),vec3(1.0,.67,.40),lowSun);
 	vec3 color = surface*(ambient+sunTint*sunshine(vPosition,normal,lit)*.82)+emit;
 
-	gl_FragColor = vec4(coveredColor(mix(color,air,haze),mat),1.0);
+	vec3 shaded = coveredColor(mix(color,air,haze),mat);
+	// Only the living entities carry a fractional material code, and only they
+	// dissolve into the haze beyond their detail distance.
+	gl_FragColor = vec4(mix(air,shaded,mat < 27.0 ? 1.0 : fade),1.0);
 }
 `;
 
@@ -602,6 +696,8 @@ function shaderProgram(gl: WebGLRenderingContext, vertex: string, fragment: stri
 		vector: (name: string, value: Vec) => gl.uniform3f(location(name), ...value),
 		quad: (name: string, value: readonly [number, number, number, number]) => gl.uniform4f(location(name), ...value),
 		sampler: (name: string, unit = 0) => gl.uniform1i(location(name), unit),
+		vec4s: (name: string, data: Float32Array) => gl.uniform4fv(location(name), data),
+		vec2s: (name: string, data: Float32Array) => gl.uniform2fv(location(name), data),
 		attribute: (name: string, size: number, stride: number, offset: number) => {
 			const index = gl.getAttribLocation(program, name);
 			gl.enableVertexAttribArray(index);
@@ -614,6 +710,9 @@ function shaderProgram(gl: WebGLRenderingContext, vertex: string, fragment: stri
 const color = (hex: string | undefined, fallback: Vec): Vec => hex
 	? [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255) as unknown as Vec
 	: fallback;
+
+// Every entity family draws once per frame, so the whole cast costs three calls.
+const entityFamilies = ["flyers", "walkers", "vessel"] as const;
 
 const gulls = [
 	[-478, 126, 342, 0], [-478, 116, 316, 1.1], [-473, 133, 297, 2.3],
@@ -650,8 +749,18 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	const context = canvas.getContext("webgl", { alpha: false, antialias: true, powerPreference: "low-power" });
 	if (!context) return null;
 	const gl: WebGLRenderingContext = context;
+	const cast = ENTITY_CAST;
 	const skyPass = shaderProgram(gl, skyVertex, skyFragment);
-	const world = shaderProgram(gl, worldVertex, worldFragment(Boolean(gl.getExtension("OES_standard_derivatives"))));
+	// The living entities ride the world shader, so the palette uniforms come with
+	// the program. A renderer that rejects them falls back to the CPU cast path.
+	let world: ReturnType<typeof shaderProgram>;
+	let entityGpu = false;
+	try {
+		world = shaderProgram(gl, worldVertexFor(cast.cast, cast.slots, cast.parts), worldFragment(Boolean(gl.getExtension("OES_standard_derivatives"))));
+		entityGpu = true;
+	} catch {
+		world = shaderProgram(gl, worldVertex, worldFragment(Boolean(gl.getExtension("OES_standard_derivatives"))));
+	}
 	const weatherPass = shaderProgram(gl, skyVertex, weatherFragment);
 	const shadowPass = shaderProgram(gl, shadowVertex, shadowFragment);
 	const geometry = gl.createBuffer();
@@ -671,6 +780,9 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	}
 	const birds = gl.createBuffer();
 	const flock = new Float32Array(gulls.length * 12 * 8);
+	type EntityLayer = { buffer: WebGLBuffer; vertices: number };
+	const entityBuffers = new Map<string, EntityLayer>();
+	let entities: EntityEngine | undefined;
 	const screen = gl.createBuffer();
 	gl.bindBuffer(gl.ARRAY_BUFFER, screen);
 	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -702,6 +814,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	let lastSun = "";
 
 	function draw(view: OrbitView, target: Vec, env: RiverEnvironment, palette: string[], time: number, snow: number, pan: RiverPan, guide?: RiverGuide, reducedMotion = false) {
+		const theme = env.theme ?? riverSeasonThemes.summer;
 		const cssWidth = Math.max(1, canvas.clientWidth), cssHeight = Math.max(1, canvas.clientHeight);
 		const pixelRatio = Math.min(devicePixelRatio || 1, 2, 2560 / cssWidth, Math.sqrt(3_200_000 / (cssWidth * cssHeight)));
 		const width = Math.max(1, Math.round(cssWidth * pixelRatio));
@@ -783,6 +896,20 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			pass.value("uTwilight", env.twilight);
 			pass.value("uClouds", cloud);
 			pass.value("uStorm", storm);
+			pass.vector("uZenithDay", theme.zenithDay);
+			pass.vector("uZenithNight", theme.zenithNight);
+			pass.vector("uHorizonDay", theme.horizonDay);
+			pass.vector("uHorizonNight", theme.horizonNight);
+			pass.vector("uGroundDay", theme.groundDay);
+			pass.vector("uGroundNight", theme.groundNight);
+			pass.vector("uLandDay", theme.landDay);
+			pass.vector("uLandNight", theme.landNight);
+			pass.vector("uLakeDay", theme.lakeDay);
+			pass.vector("uLakeNight", theme.lakeNight);
+			pass.vector("uWaterDay", theme.waterDay);
+			pass.vector("uWaterNight", theme.waterNight);
+			pass.vector("uAirDay", theme.airDay);
+			pass.vector("uAirNight", theme.airNight);
 			pass.pair("uCloudDrift", [-windDirection[0] * cloudOffset, -windDirection[1] * cloudOffset]);
 		}
 		function paintScene(isReflection: boolean) {
@@ -820,6 +947,11 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			world.value("uSnow", snowCover);
 			world.value("uLeaf", env.foliage.cover);
 			world.value("uAutumn", env.foliage.autumn);
+			world.value("uBloom", theme.bloom);
+			world.vector("uFoliageSpring", theme.foliageSpring);
+			world.vector("uFoliageSummer", theme.foliageSummer);
+			world.vector("uFoliageAutumn", theme.foliageAutumn);
+			world.vector("uBlossom", theme.blossom);
 			world.pair("uResolution", [width, height]);
 			world.pair("uWindDirection", windDirection);
 			world.vector("uLightRight", lightRight);
@@ -861,7 +993,56 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			}
 			world.value("uCityLayer", 0);
 			world.value("uDetailAlpha", 1);
-			if (!isReflection && env.daylight > .9 && cloud < .24 && !precip && weatherVisibility > 8) {
+			if (entities && !isReflection) {
+				// The clouds follow the wind the sky and the waves already use.
+				const drift = [-windDirection[0], -windDirection[1]] as const;
+				const cast = { eye: camera.eye, center: camera.center, distance: camera.distance, wind: drift };
+				world.value("uCityLayer", 0);
+				world.value("uDetailAlpha", 1);
+				if (entityGpu) {
+					// The family geometry is static, so the whole cast moves by transform
+					// alone from one palette update per family per frame.
+					entities.cast(time, cast, reducedMotion);
+					world.value("uEntity", 1);
+					for (const family of entityFamilies) {
+						const frame = entities.frame(family);
+						if (!frame.visible) continue;
+						const layer = entityBuffers.get(family);
+						if (!layer) continue;
+						gl.bindBuffer(gl.ARRAY_BUFFER, layer.buffer);
+						world.attribute("aPosition", 3, ENTITY_STRIDE, 0);
+						world.attribute("aNormal", 3, ENTITY_STRIDE, 12);
+						world.attribute("aStyle", 2, ENTITY_STRIDE, 24);
+						const hinge = world.attribute("aPivot", 3, ENTITY_STRIDE, 32);
+						const seat = world.attribute("aSlot", 2, ENTITY_STRIDE, 44);
+						world.vec4s("uBody", frame.body);
+						world.vec4s("uLift", frame.lift);
+						world.vec2s("uAngles", frame.angles);
+						gl.drawArrays(gl.TRIANGLES, 0, layer.vertices);
+						gl.disableVertexAttribArray(hinge);
+						gl.disableVertexAttribArray(seat);
+					}
+					world.value("uEntity", 0);
+				} else {
+					// The CPU path writes the transformed cast into the head of the same
+					// buffer, the fallback for a renderer that rejects the palette.
+					entities.update(time, cast, reducedMotion);
+					for (const family of entityFamilies) {
+						const layer = entities.buffer(family);
+						if (!layer.count) continue;
+						const seat = entityBuffers.get(family);
+						if (!seat) continue;
+						gl.bindBuffer(gl.ARRAY_BUFFER, seat.buffer);
+						// WebGL1 uploads the live range, so the legacy path slices the view.
+						gl.bufferSubData(gl.ARRAY_BUFFER, 0, layer.data.subarray(0, layer.count * 8));
+						world.attribute("aPosition", 3, 32, 0);
+						world.attribute("aNormal", 3, 32, 12);
+						world.attribute("aStyle", 2, 32, 24);
+						gl.drawArrays(gl.TRIANGLES, 0, layer.count);
+					}
+				}
+			}
+				if (!isReflection && theme.gulls && env.daylight > .9 && cloud < .24 && !precip && weatherVisibility > 8) {
 				writeGulls(flock, time);
 				gl.bindBuffer(gl.ARRAY_BUFFER, birds);
 				gl.bufferData(gl.ARRAY_BUFFER, flock, gl.DYNAMIC_DRAW);
@@ -909,6 +1090,25 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 				details.delete(id);
 			}
 		},
+		setEntities(engine: EntityEngine) {
+			entities = engine;
+			if (!entityBuffers.size) {
+				for (const family of entityFamilies) {
+					const layer = engine.static(family);
+					const buffer = gl.createBuffer();
+					if (!buffer) continue;
+					gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+					// The family geometry carries every instance and never changes, so it
+					// uploads once and the per-frame work is a transform palette.
+					gl.bufferData(gl.ARRAY_BUFFER, layer.data, gl.STATIC_DRAW);
+					entityBuffers.set(family, { buffer, vertices: layer.vertices });
+				}
+			}
+			return Boolean(entities);
+		},
+		get entityState() {
+			return entities ? { visible: entities.visible, models: entities.models, drawCalls: entities.drawCalls } : null;
+		},
 		addDetail(id: string, mesh: Float32Array) {
 			if (details.has(id)) return true;
 			const layer = upload(mesh);
@@ -930,6 +1130,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			gl.deleteBuffer(geometry);
 			gl.deleteBuffer(screen);
 			gl.deleteBuffer(birds);
+			for (const layer of entityBuffers.values()) gl.deleteBuffer(layer.buffer);
 			gl.deleteFramebuffer(fbo);
 			gl.deleteRenderbuffer(depth);
 			gl.deleteTexture(reflection);

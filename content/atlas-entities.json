@@ -1,0 +1,811 @@
+{
+ "layout": {
+  "floats": 8,
+  "strideBytes": 32,
+  "fields": [
+   "x",
+   "y",
+   "z",
+   "nx",
+   "ny",
+   "nz",
+   "material",
+   "seed"
+  ]
+ },
+ "materials": {
+  "feather": 27,
+  "cloth": 29,
+  "skin": 30,
+  "fur": 31,
+  "cloud": 33,
+  "hull": 34,
+  "trim": 35,
+  "canvas": 36,
+  "envelope": 37,
+  "metal": 38
+ },
+ "families": [
+  "flyers",
+  "walkers",
+  "vessel"
+ ],
+ "budget": {
+  "maxVisible": 40,
+  "drawCalls": 3
+ },
+ "models": [
+  {
+   "id": "pigeon",
+   "file": "atlas-river/entities/pigeon.bin.gz",
+   "bytes": 5179,
+   "vertices": 984,
+   "faces": 344,
+   "exportedFaces": 146,
+   "boundsRadius": 0.3717,
+   "centre": [
+    0,
+    0,
+    -0.06
+   ],
+   "parts": [
+    {
+     "name": "body",
+     "offset": 0,
+     "count": 564,
+     "faces": 188,
+     "material": 27,
+     "axis": null,
+     "pivot": [
+      0.0029,
+      0.0155,
+      0.2103
+     ]
+    },
+    {
+     "name": "tail",
+     "offset": 564,
+     "count": 60,
+     "faces": 20,
+     "material": 27,
+     "axis": "z",
+     "pivot": [
+      -0.003,
+      0.0131,
+      -0.175
+     ]
+    },
+    {
+     "name": "wingL",
+     "offset": 624,
+     "count": 180,
+     "faces": 60,
+     "material": 27,
+     "axis": "y",
+     "pivot": [
+      0.026,
+      0.035,
+      -0.0195
+     ]
+    },
+    {
+     "name": "wingR",
+     "offset": 804,
+     "count": 180,
+     "faces": 60,
+     "material": 27,
+     "axis": "y",
+     "pivot": [
+      -0.026,
+      0.033,
+      -0.0196
+     ]
+    }
+   ],
+   "zone": "loop",
+   "count": 6,
+   "behaviour": "flock",
+   "family": "flyers",
+   "speed": 9,
+   "radius": 31,
+   "altitude": 58,
+   "flap": 5.6,
+   "glide": 0.34,
+   "detail": 1900,
+   "fadeEnd": 2400
+  },
+  {
+   "id": "gull",
+   "file": "atlas-river/entities/gull.bin.gz",
+   "bytes": 6437,
+   "vertices": 1212,
+   "faces": 420,
+   "exportedFaces": 186,
+   "boundsRadius": 0.6587,
+   "centre": [
+    0,
+    0.0045,
+    0.07
+   ],
+   "parts": [
+    {
+     "name": "body",
+     "offset": 0,
+     "count": 708,
+     "faces": 236,
+     "material": 27,
+     "axis": null,
+     "pivot": [
+      -0.0217,
+      0.02,
+      -0.1727
+     ]
+    },
+    {
+     "name": "wingL",
+     "offset": 708,
+     "count": 252,
+     "faces": 84,
+     "material": 27,
+     "axis": "y",
+     "pivot": [
+      0.03,
+      0.0433,
+      -0.0467
+     ]
+    },
+    {
+     "name": "wingR",
+     "offset": 960,
+     "count": 252,
+     "faces": 84,
+     "material": 27,
+     "axis": "y",
+     "pivot": [
+      -0.03,
+      0.0407,
+      -0.0446
+     ]
+    }
+   ],
+   "zone": "lake",
+   "count": 3,
+   "behaviour": "arc",
+   "family": "flyers",
+   "speed": 12,
+   "radius": 38,
+   "altitude": 96,
+   "flap": 2.6,
+   "glide": 0.18,
+   "detail": 2400,
+   "fadeEnd": 2900
+  },
+  {
+   "id": "walker",
+   "file": "atlas-river/entities/walker.bin.gz",
+   "bytes": 8693,
+   "vertices": 1536,
+   "faces": 512,
+   "exportedFaces": 224,
+   "boundsRadius": 0.8845,
+   "centre": [
+    0,
+    0.905,
+    0.004
+   ],
+   "parts": [
+    {
+     "name": "armL",
+     "offset": 0,
+     "count": 228,
+     "faces": 76,
+     "material": 29,
+     "axis": "x",
+     "pivot": [
+      -0.1829,
+      1.42,
+      0.0268
+     ]
+    },
+    {
+     "name": "armR",
+     "offset": 228,
+     "count": 228,
+     "faces": 76,
+     "material": 29,
+     "axis": "x",
+     "pivot": [
+      0.1829,
+      1.42,
+      0.0188
+     ]
+    },
+    {
+     "name": "head",
+     "offset": 456,
+     "count": 276,
+     "faces": 92,
+     "material": 30,
+     "axis": "z",
+     "pivot": [
+      0,
+      1.5,
+      0.0716
+     ]
+    },
+    {
+     "name": "legL",
+     "offset": 732,
+     "count": 228,
+     "faces": 76,
+     "material": 29,
+     "axis": "x",
+     "pivot": [
+      -0.1214,
+      0.92,
+      0.0468
+     ]
+    },
+    {
+     "name": "legR",
+     "offset": 960,
+     "count": 228,
+     "faces": 76,
+     "material": 29,
+     "axis": "x",
+     "pivot": [
+      0.1214,
+      0.92,
+      -0.0468
+     ]
+    },
+    {
+     "name": "torso",
+     "offset": 1188,
+     "count": 348,
+     "faces": 116,
+     "material": 29,
+     "axis": null,
+     "pivot": [
+      -0.1221,
+      1.4625,
+      -0.0336
+     ]
+    }
+   ],
+   "zone": "sidewalk",
+   "count": 6,
+   "behaviour": "walk",
+   "family": "walkers",
+   "speed": 1.25,
+   "route": 23,
+   "foot": -5.75,
+   "pauseEvery": 9,
+   "pauseFor": 3.4,
+   "detail": 900,
+   "fadeEnd": 1150
+  },
+  {
+   "id": "standing",
+   "file": "atlas-river/entities/standing.bin.gz",
+   "bytes": 8778,
+   "vertices": 1590,
+   "faces": 536,
+   "exportedFaces": 236,
+   "boundsRadius": 0.8972,
+   "centre": [
+    0,
+    0.905,
+    0.004
+   ],
+   "parts": [
+    {
+     "name": "armL",
+     "offset": 0,
+     "count": 342,
+     "faces": 114,
+     "material": 29,
+     "axis": "x",
+     "pivot": [
+      -0.186,
+      1.42,
+      0.0261
+     ]
+    },
+    {
+     "name": "armR",
+     "offset": 342,
+     "count": 342,
+     "faces": 114,
+     "material": 29,
+     "axis": "x",
+     "pivot": [
+      0.1854,
+      1.42,
+      0.0171
+     ]
+    },
+    {
+     "name": "head",
+     "offset": 684,
+     "count": 270,
+     "faces": 90,
+     "material": 30,
+     "axis": "z",
+     "pivot": [
+      0,
+      1.5,
+      0.0707
+     ]
+    },
+    {
+     "name": "torso",
+     "offset": 954,
+     "count": 636,
+     "faces": 212,
+     "material": 29,
+     "axis": null,
+     "pivot": [
+      -0.1085,
+      1.4739,
+      -0.0334
+     ]
+    }
+   ],
+   "zone": "riverwalk",
+   "count": 4,
+   "behaviour": "stand",
+   "family": "walkers",
+   "turnEvery": 7.5,
+   "foot": -5.75,
+   "detail": 900,
+   "fadeEnd": 1150
+  },
+  {
+   "id": "dog",
+   "file": "atlas-river/entities/dog.bin.gz",
+   "bytes": 8133,
+   "vertices": 1632,
+   "faces": 548,
+   "exportedFaces": 246,
+   "boundsRadius": 0.6927,
+   "centre": [
+    0,
+    0.3155,
+    0.005
+   ],
+   "parts": [
+    {
+     "name": "body",
+     "offset": 0,
+     "count": 324,
+     "faces": 108,
+     "material": 31,
+     "axis": null,
+     "pivot": [
+      -0.0358,
+      0.4648,
+      0.44
+     ]
+    },
+    {
+     "name": "head",
+     "offset": 324,
+     "count": 228,
+     "faces": 76,
+     "material": 31,
+     "axis": "z",
+     "pivot": [
+      -0.0389,
+      0.4161,
+      0.34
+     ]
+    },
+    {
+     "name": "legBL",
+     "offset": 552,
+     "count": 225,
+     "faces": 75,
+     "material": 31,
+     "axis": "x",
+     "pivot": [
+      0.04,
+      0.36,
+      -0.29
+     ]
+    },
+    {
+     "name": "legBR",
+     "offset": 777,
+     "count": 225,
+     "faces": 75,
+     "material": 31,
+     "axis": "x",
+     "pivot": [
+      -0.04,
+      0.36,
+      -0.286
+     ]
+    },
+    {
+     "name": "legFL",
+     "offset": 1002,
+     "count": 225,
+     "faces": 75,
+     "material": 31,
+     "axis": "x",
+     "pivot": [
+      0.022,
+      0.37,
+      0.25
+     ]
+    },
+    {
+     "name": "legFR",
+     "offset": 1227,
+     "count": 225,
+     "faces": 75,
+     "material": 31,
+     "axis": "x",
+     "pivot": [
+      -0.022,
+      0.37,
+      0.254
+     ]
+    },
+    {
+     "name": "tail",
+     "offset": 1452,
+     "count": 180,
+     "faces": 60,
+     "material": 31,
+     "axis": "z",
+     "pivot": [
+      -0.0221,
+      0.4086,
+      -0.4
+     ]
+    }
+   ],
+   "zone": "sidewalk",
+   "count": 2,
+   "behaviour": "trot",
+   "family": "walkers",
+   "speed": 2.3,
+   "route": 23,
+   "lead": 3.1,
+   "foot": -5.75,
+   "detail": 900,
+   "fadeEnd": 1150
+  },
+  {
+   "id": "squirrel",
+   "file": "atlas-river/entities/squirrel.bin.gz",
+   "bytes": 5970,
+   "vertices": 972,
+   "faces": 324,
+   "exportedFaces": 138,
+   "boundsRadius": 0.3674,
+   "centre": [
+    0,
+    0.2585,
+    -0.07
+   ],
+   "parts": [
+    {
+     "name": "body",
+     "offset": 0,
+     "count": 348,
+     "faces": 116,
+     "material": 31,
+     "axis": null,
+     "pivot": [
+      -0.0258,
+      0.2045,
+      0.14
+     ]
+    },
+    {
+     "name": "head",
+     "offset": 348,
+     "count": 276,
+     "faces": 92,
+     "material": 31,
+     "axis": "z",
+     "pivot": [
+      -0.0153,
+      0.2193,
+      0.09
+     ]
+    },
+    {
+     "name": "tail",
+     "offset": 624,
+     "count": 348,
+     "faces": 116,
+     "material": 31,
+     "axis": "z",
+     "pivot": [
+      0.0014,
+      0.1741,
+      -0.14
+     ]
+    }
+   ],
+   "zone": "trees",
+   "count": 2,
+   "behaviour": "dart",
+   "family": "walkers",
+   "speed": 3.4,
+   "span": 82,
+   "aim": 32.5,
+   "pauseFor": 2.2,
+   "foot": -5.44,
+   "detail": 700,
+   "fadeEnd": 900
+  },
+  {
+   "id": "cumulus",
+   "file": "atlas-river/entities/cumulus.bin.gz",
+   "bytes": 8106,
+   "vertices": 1680,
+   "faces": 560,
+   "exportedFaces": 248,
+   "boundsRadius": 1.4284,
+   "centre": [
+    -0.07,
+    1,
+    -0.1033
+   ],
+   "parts": [
+    {
+     "name": "lobeA",
+     "offset": 0,
+     "count": 420,
+     "faces": 140,
+     "material": 33,
+     "axis": null,
+     "pivot": [
+      -0.2424,
+      1.3567,
+      0.1106
+     ]
+    },
+    {
+     "name": "lobeB",
+     "offset": 420,
+     "count": 420,
+     "faces": 140,
+     "material": 33,
+     "axis": null,
+     "pivot": [
+      0.1937,
+      1.106,
+      -0.1653
+     ]
+    },
+    {
+     "name": "lobeC",
+     "offset": 840,
+     "count": 420,
+     "faces": 140,
+     "material": 33,
+     "axis": null,
+     "pivot": [
+      0.6935,
+      0.95,
+      -0.1132
+     ]
+    },
+    {
+     "name": "lobeD",
+     "offset": 1260,
+     "count": 420,
+     "faces": 140,
+     "material": 33,
+     "axis": null,
+     "pivot": [
+      -0.8868,
+      1.0333,
+      0.0388
+     ]
+    }
+   ],
+   "zone": "sky",
+   "count": 6,
+   "behaviour": "drift",
+   "family": "flyers",
+   "speed": 4.4,
+   "pulse": 0.05,
+   "altitude": 470,
+   "spread": 180,
+   "scale": 10,
+   "detail": 4200,
+   "fadeEnd": 5400
+  },
+  {
+   "id": "wisp",
+   "file": "atlas-river/entities/wisp.bin.gz",
+   "bytes": 2098,
+   "vertices": 420,
+   "faces": 140,
+   "exportedFaces": 62,
+   "boundsRadius": 1.4506,
+   "centre": [
+    0,
+    0.22,
+    0
+   ],
+   "parts": [
+    {
+     "name": "lobeA",
+     "offset": 0,
+     "count": 420,
+     "faces": 140,
+     "material": 33,
+     "axis": null,
+     "pivot": [
+      -1.45,
+      0.26,
+      0
+     ]
+    }
+   ],
+   "zone": "sky",
+   "count": 4,
+   "behaviour": "highdrift",
+   "family": "flyers",
+   "speed": 9.5,
+   "alpha": 0.55,
+   "altitude": 800,
+   "spread": 140,
+   "scale": 10,
+   "detail": 4200,
+   "fadeEnd": 5400
+  },
+  {
+   "id": "sailboat",
+   "file": "atlas-river/entities/sailboat.bin.gz",
+   "bytes": 5495,
+   "vertices": 1047,
+   "faces": 352,
+   "exportedFaces": 152,
+   "boundsRadius": 6.5648,
+   "centre": [
+    -0.05,
+    4.125,
+    0
+   ],
+   "parts": [
+    {
+     "name": "flag",
+     "offset": 0,
+     "count": 78,
+     "faces": 26,
+     "material": 36,
+     "axis": "y",
+     "pivot": [
+      0.0005,
+      8.4,
+      -0.3087
+     ]
+    },
+    {
+     "name": "hull",
+     "offset": 78,
+     "count": 564,
+     "faces": 188,
+     "material": 34,
+     "axis": null,
+     "pivot": [
+      0.6976,
+      1.2,
+      -4.6
+     ]
+    },
+    {
+     "name": "mast",
+     "offset": 642,
+     "count": 84,
+     "faces": 28,
+     "material": 35,
+     "axis": null,
+     "pivot": [
+      0.0707,
+      1.1,
+      -0.0507
+     ]
+    },
+    {
+     "name": "sail",
+     "offset": 726,
+     "count": 321,
+     "faces": 107,
+     "material": 36,
+     "axis": "z",
+     "pivot": [
+      -0.015,
+      2.6,
+      -1.9325
+     ]
+    }
+   ],
+   "zone": "marina",
+   "count": 1,
+   "behaviour": "figureeight",
+   "family": "vessel",
+   "speed": 3.1,
+   "reach": 34,
+   "foot": -5,
+   "scale": 1.8,
+   "detail": 1500,
+   "fadeEnd": 1900
+  },
+  {
+   "id": "blimp",
+   "file": "atlas-river/entities/blimp.bin.gz",
+   "bytes": 7682,
+   "vertices": 1542,
+   "faces": 516,
+   "exportedFaces": 288,
+   "boundsRadius": 6.802,
+   "centre": [
+    0,
+    -0.495,
+    -0.4625
+   ],
+   "parts": [
+    {
+     "name": "envelope",
+     "offset": 0,
+     "count": 750,
+     "faces": 250,
+     "material": 37,
+     "axis": null,
+     "pivot": [
+      0.4344,
+      -0.3037,
+      -5.75
+     ]
+    },
+    {
+     "name": "gondola",
+     "offset": 750,
+     "count": 468,
+     "faces": 156,
+     "material": 35,
+     "axis": null,
+     "pivot": [
+      -0.1851,
+      -1.9881,
+      -2.4
+     ]
+    },
+    {
+     "name": "propeller",
+     "offset": 1218,
+     "count": 324,
+     "faces": 108,
+     "material": 38,
+     "axis": "y",
+     "pivot": [
+      0.0625,
+      -0.0283,
+      -6.575
+     ]
+    }
+   ],
+   "zone": "downtown",
+   "count": 1,
+   "behaviour": "circle",
+   "family": "flyers",
+   "speed": 7.5,
+   "radius": 300,
+   "altitude": 430,
+   "bob": 3.2,
+   "scale": 6,
+   "detail": 3000,
+   "fadeEnd": 3800
+  }
+ ]
+}

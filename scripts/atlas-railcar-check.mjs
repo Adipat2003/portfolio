@@ -46,8 +46,12 @@ for (const progress of [4.01, 4.5, 4.99]) {
 	assert.equal(guidedTrain(progress).transfer, true);
 	assert.deepEqual(guidedTrain(progress).cars, []);
 }
-assert.equal(guidedTrain(4).cars.length, 2);
-assert.equal(guidedTrain(5).cars.length, 2);
+for (const stop of [1, 4, 5]) {
+	const { cars } = guidedTrain(stop);
+	assert.equal(cars.length, 2);
+	assert.ok(Math.hypot(cars[0].point[0] - cars[1].point[0], cars[0].point[1] - cars[1].point[1]) > 20,
+		"cars remain separated at boarding and transfer stops");
+}
 
 const train = guidedTrain(2);
 const view = { yaw: 10, pitch: 40, zoom: 1 };

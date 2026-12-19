@@ -1,0 +1,50 @@
+name: Pull request checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Verify service without external credentials
+        run: npm run check:service
+      - name: Verify service boundary
+        run: node scripts/service-boundary-check.mjs
+      - name: Verify Atlas and content modules
+        run: |
+          node scripts/bite-check.mjs
+          node scripts/season-check.mjs
+          node scripts/ride-navigation-check.mjs
+          node scripts/atlas-walkthrough-check.mjs
+          node scripts/atlas-railcar-check.mjs
+          node scripts/atlas-city-mesh-check.mjs
+          node scripts/atlas-river-environment-check.mjs
+          node scripts/atlas-building-highlights-check.mjs
+          node scripts/atlas-highlights-copy-check.mjs
+          node scripts/atlas-highlights-motion-check.mjs
+          node --test tests/atlas-cursor-zoom.test.mjs
+          node scripts/ask-check.mjs
+          node scripts/chicago-check.mjs
+          node scripts/art-export.mjs --check
+          node scripts/basemap-check.mjs
+          node scripts/map-layers-check.mjs
+          if test -f scripts/atlas-city-loading-check.mjs; then node scripts/atlas-city-loading-check.mjs; fi
+          if test -f scripts/atlas-discoveries-check.mjs; then node scripts/atlas-discoveries-check.mjs; fi
+          if test -f scripts/atlas-entities-check.mjs; then node scripts/atlas-entities-check.mjs; fi
