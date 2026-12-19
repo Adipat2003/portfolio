@@ -1,0 +1,7 @@
+# Autumn leaf cluster for the North Branch riverwalk canopy edge.
+# Faces +Y, Z is up. Five broad leaves make one readable, bounded accent.
+leafA = sphere(1,segs=8,rings=4) | scale(.11,.018,.055) | rot(0,0,12) | move(.08,0,.06)
+leafB = sphere(1,segs=8,rings=4) | scale(.11,.018,.055) | rot(0,0,78) | move(-.04,.02,.11)
+leafC = sphere(1,segs=8,rings=4) | scale(.11,.018,.055) | rot(0,0,145) | move(-.09,-.01,.04)
+leafD = sphere(1,segs=8,rings=4) | scale(.11,.018,.055) | rot(0,0,218) | move(.00,-.02,-.05)
+leafE = sphere(1,segs=8,rings=4) | scale(.11,.018,.055) | rot(0,0,290) | move(.10,.01,-.04)
