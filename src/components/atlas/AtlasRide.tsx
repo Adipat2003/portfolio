@@ -38,6 +38,8 @@ type Mode = RiverfrontMode;
 type ChapterStopMap = Partial<Record<ChapterId, number>>;
 
 const HASH_FOR_MODE: Record<Mode, string> = { guide: "#atlas-ride", explore: "#atlas-explore", choose: "#atlas" };
+const TERMINAL_FOCUS_MIN_PROGRESS = 0.80;
+const TERMINAL_FOCUS_MAX_PROGRESS = 0.92;
 
 function modeFromHash(hash: string): Mode {
 	if (hash === "#atlas-ride") return "guide";
@@ -183,6 +185,8 @@ export default function AtlasRide() {
 		let lastScroll = window.scrollY;
 		let lastDirection = 0;
 		let touches = 0;
+		let lastExplicitScrollInput = Number.NEGATIVE_INFINITY;
+		let scrollbarDragging = false;
 
 		const extent = () => (layout ??= {
 			rideTop: ride.getBoundingClientRect().top + window.scrollY,
@@ -272,16 +276,44 @@ export default function AtlasRide() {
 			lastDirection = Math.sign(y - lastScroll);
 			lastScroll = y;
 			cancelSettle();
-			if (!jumped.current && parked.current !== null && Math.abs(offsetFor(parked.current) - y) > 1 &&
-				!(parked.current === route.phases && terminalAt(positionAt(scrollProgress())))) {
-				parked.current = null;
-				setArrived(null);
+			const position = positionAt(scrollProgress());
+			const terminalIsParked = parked.current === route.phases;
+			const shouldClearParked = !jumped.current && parked.current !== null &&
+				Math.abs(offsetFor(parked.current) - y) > 1 && !(terminalIsParked && terminalAt(position));
+			if (shouldClearParked) {
+				if (terminalIsParked) {
+					const progress = scrollProgress();
+					const explicitInput = scrollbarDragging || performance.now() - lastExplicitScrollInput < 400;
+					const programmaticControlScroll = !explicitInput && progress >= TERMINAL_FOCUS_MIN_PROGRESS &&
+						progress <= TERMINAL_FOCUS_MAX_PROGRESS;
+					if (!programmaticControlScroll) {
+						parked.current = null;
+						setArrived(null);
+					}
+				} else {
+					parked.current = null;
+					setArrived(null);
+				}
 			}
 			scheduleSettle();
 		};
 		const onInput = () => {
+			lastExplicitScrollInput = performance.now();
 			cancelSettle();
 			scheduleSettle();
+		};
+		const onPointerDown = (event: PointerEvent) => {
+			const root = document.documentElement;
+			const scrollbarWidth = window.innerWidth - root.clientWidth;
+			if (event.button === 0 && scrollbarWidth > 0 && event.clientX >= root.clientWidth) {
+				scrollbarDragging = true;
+				lastExplicitScrollInput = performance.now();
+			}
+		};
+		const onPointerUp = () => {
+			if (!scrollbarDragging) return;
+			scrollbarDragging = false;
+			lastExplicitScrollInput = performance.now();
 		};
 		const onTouch = (event: TouchEvent) => {
 			touches = event.touches.length;
@@ -299,6 +331,9 @@ export default function AtlasRide() {
 		window.addEventListener("touchend", onTouch, passive);
 		window.addEventListener("touchcancel", onTouch, passive);
 		window.addEventListener("keydown", onKey, { signal: listeners.signal });
+		window.addEventListener("pointerdown", onPointerDown, { capture: true, signal: listeners.signal });
+		window.addEventListener("pointerup", onPointerUp, { capture: true, signal: listeners.signal });
+		window.addEventListener("pointercancel", onPointerUp, { capture: true, signal: listeners.signal });
 		window.addEventListener("resize", resize, { signal: listeners.signal });
 		const observer = new ResizeObserver(() => { layout = undefined; schedule(); });
 		observer.observe(ride);
