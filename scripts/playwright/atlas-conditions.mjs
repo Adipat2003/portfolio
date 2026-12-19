@@ -249,7 +249,11 @@ try {
 
 	// The neighborhood chooser stays reachable from Map tools on desktop and
 	// phone, and selecting a distant area changes the map without leaving Explore.
-	for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+	for (const check of [
+		{ viewport: { width: 1280, height: 800 }, destination: "Wrigleyville" },
+		{ viewport: { width: 390, height: 844 }, destination: "Pullman" },
+	]) {
+		const { viewport, destination } = check;
 		await page.setViewportSize(viewport);
 		await page.locator(".ride").evaluate((ride) => {
 			const bounds = ride.getBoundingClientRect();
@@ -266,7 +270,7 @@ try {
 		assert.ok(goToBox && goToBox.y >= 0 && goToBox.y + goToBox.height <= viewport.height,
 			`Go to is reachable at ${viewport.width}x${viewport.height}: ${JSON.stringify(goToBox)}`);
 		const panBefore = await page.locator(".riverfront-canvas").getAttribute("data-pan");
-		await goTo.selectOption({ label: "Wrigleyville" });
+		await goTo.selectOption({ label: destination });
 		await page.waitForFunction((previous) => document.querySelector(".riverfront-canvas")?.dataset.pan !== previous, panBefore);
 		assert.equal(await page.locator(".willis-riverfront").getAttribute("data-mode"), "explore");
 		await summary.click();
