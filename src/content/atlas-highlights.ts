@@ -24,11 +24,12 @@ import { atlas } from "./load";
  *
  * Architecture marks read the building registry, so one record drives the
  * outline in the world view, the CTA stop bindings, the list and the Dispatch.
- * Each record carries its registry motion preset and its setbacks, so the
- * reveal follows the building's own physical feature: Willis walks the three
- * setback rings up the tower in turn, the Marina City pair reveals in the
- * preset's order, Aqua's perimeter sweeps, and the Wrigley group leads with
- * its clock tower. Reduced motion paints the final state with no reveal.
+ * Each record carries its registry reveal treatment and verified setbacks.
+ * Willis walks its setback rings up the tower, Marina City and the Wrigley
+ * group reveal in their sourced order, and Aqua sweeps its perimeter. The
+ * other matched buildings use restrained sequences of their fixed City
+ * footprint outline. Those map cues describe the footprint, not a facade.
+ * Reduced motion paints the final state with no reveal.
  *
  * Local metres are the river scene frame of src/lib/atlas-river-cta.ts: x east,
  * z south, one unit one metre, origin 41.8848 N, 87.6325 W. Headings are
@@ -50,8 +51,7 @@ export type HighlightMark =
 
 /**
  * How a mark draws when it arrives or is selected, carried over from the
- * building registry's motion preset keyed to each building's own physical
- * feature.
+ * building registry's sourced feature motion or fixed outline treatment.
  */
 export type HighlightMotion = AtlasBuildingMotion;
 

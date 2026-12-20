@@ -881,6 +881,8 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
 .riverfront-highlight[hidden]{display:none}
 .riverfront-highlight .highlight-shape{fill:none;stroke-linecap:round;stroke-linejoin:round;transition:stroke .12s ease,stroke-width .12s ease}
 .riverfront-highlight .highlight-hit{fill:none;stroke:transparent;stroke-width:22;pointer-events:all}
+.riverfront-highlight .highlight-label{display:none;fill:#fff4dc;font:700 11px/1.2 var(--sans);paint-order:stroke;stroke:#101b29;stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+.riverfront-highlight:is(:hover,:focus-visible,[aria-pressed="true"]) .highlight-label{display:initial}
 .highlight-restaurant .highlight-shape{stroke:#f0b878;stroke-dasharray:1 5}
 .highlight-seasonal .highlight-shape{stroke:#9ed7a4;stroke-dasharray:3 4}
 .highlight-public-space .highlight-shape{stroke:#8fc6ea;stroke-dasharray:9 4}

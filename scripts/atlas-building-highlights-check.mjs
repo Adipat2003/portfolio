@@ -26,8 +26,23 @@ const walkthrough = await import("../src/content/" + "atlas-walkthrough.ts");
 const atlas = JSON.parse(readFileSync(new URL("../content/atlas.json", import.meta.url), "utf8"));
 const index = JSON.parse(readFileSync(new URL("../content/atlas-building-name-index.json", import.meta.url), "utf8"));
 
-const MOTION_IDS = new Set(["outline-trace", "setback-trace", "towers-in-succession", "clock-tower", "balcony-sweep"]);
+const MOTION_IDS = new Set(["outline-trace", "outline-reverse", "outline-halves", "outline-long-edges", "outline-concave-corner", "setback-trace", "towers-in-succession", "clock-tower", "balcony-sweep"]);
 const MOTION_ORDERS = new Set(["west-to-east", "east-to-west", "north-to-south", "sequential"]);
+const FOOTPRINT_MOTIONS = new Map([
+	["hancock-center", "outline-halves"],
+	["aon-center", "outline-long-edges"],
+	["two-prudential-plaza", "outline-halves"],
+	["trump-international-hotel-and-tower", "outline-reverse"],
+	["cna-center", "outline-long-edges"],
+	["one-eleven", "outline-reverse"],
+	["wrigley-building-north-tower", "outline-halves"],
+	["tribune-tower", "outline-concave-corner"],
+	["chicago-board-of-trade", "outline-concave-corner"],
+	["monadnock-building", "outline-long-edges"],
+	["fisher-building", "outline-long-edges"],
+	["353-north-clark", "outline-reverse"],
+	["merchandise-mart", "outline-halves"],
+]);
 const CAP = 24;
 const MIN_AREA = 300;
 const CAMERA_BY_ID = {
@@ -73,7 +88,7 @@ for (const entry of entries) {
 		assert.match(entry.city.address, /\d/, "entry " + entry.id + " address carries no number");
 	}
 	assert.ok(MOTION_IDS.has(entry.motion.id), "entry " + entry.id + " uses unknown motion " + entry.motion.id);
-	assert.ok(entry.motion.reason.length > 0, "entry " + entry.id + " motion needs its physical reason");
+	assert.ok(entry.motion.reason.length > 0, "entry " + entry.id + " motion needs its feature or outline reason");
 	if (entry.motion.order) assert.ok(MOTION_ORDERS.has(entry.motion.order), "entry " + entry.id + " motion order unknown");
 	if (entry.motion.id === "towers-in-succession") assert.ok(entry.motion.staggerMs > 0, "entry " + entry.id + " succession needs a stagger");
 	else assert.equal(entry.motion.staggerMs, undefined, "entry " + entry.id + " stagger only belongs to succession");
@@ -204,6 +219,10 @@ for (const record of records) {
 for (const entry of entries) {
 	if (!entry.city || !entry.city.recordName) continue;
 	assert.ok(records.some((record) => record.bldgId === entry.city.bldgId), "entry " + entry.id + " is missing from the name index");
+}
+
+for (const [id, motion] of FOOTPRINT_MOTIONS) {
+	assert.equal(ATLAS_BUILDING_HIGHLIGHT_BY_ID[id]?.motion.id, motion, "entry " + id + " keeps its outline selection sequence");
 }
 
 console.log("atlas building highlights: " + entries.length + " entries, " + groups.size + " groups, " + records.length + " index records");
