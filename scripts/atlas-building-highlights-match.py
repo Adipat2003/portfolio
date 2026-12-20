@@ -244,6 +244,7 @@ SPECS = [
         "bldg": 351004,
         "match": {"dir": "N", "low": 350, "high": 350, "street": "WELLS"},
         "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
+        "feature": "A 3.7-million-square-foot design center and commercial building, spanning two city blocks and rising 25 stories.",
         "sources": [FOOTPRINTS_DATASET, MART],
     },
 ]
@@ -639,6 +640,8 @@ def write_registry(path, registry):
     lines.append("  /** Authored name as it stands in content/atlas.json and the walkthrough. */")
     lines.append("  name: string;")
     lines.append("  aliases?: readonly string[];")
+    lines.append("  /** Sourced concise place description when the Atlas landmark record has none. */")
+    lines.append("  feature?: string;")
     lines.append('  /** Grouped place id, e.g. "marina-city", "wrigley-building". */')
     lines.append("  group?: string;")
     lines.append("  city?: AtlasBuildingCityRef;")
@@ -667,6 +670,8 @@ def write_registry(path, registry):
         lines.append('    name: "%s",' % entry["name"])
         if spec.get("aliases"):
             lines.append('    aliases: [%s],' % ", ".join('"%s"' % alias for alias in spec["aliases"]))
+        if spec.get("feature"):
+            lines.append("    feature: " + quote(spec["feature"]) + ",")
         if spec.get("group"):
             lines.append('    group: "%s",' % spec["group"])
         city = '    city: { bldgId: %d, address: "%s"' % (entry["bldgId"], entry["address"])
