@@ -770,6 +770,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	gl.bufferSubData(gl.ARRAY_BUFFER, mesh.byteLength, landmarks);
 	type Layer = { buffer: WebGLBuffer; count: number; fadeStart: number };
 	const details = new Map<string, Layer>();
+	const foliage = new Map<string, Layer>();
 	let overview: Layer | undefined;
 	function upload(vertices: Float32Array): Layer | undefined {
 		const buffer = gl.createBuffer();
@@ -991,6 +992,12 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 				world.value("uDetailAlpha", detailAlpha(id));
 				paintLayer(detail.buffer, detail.count);
 			}
+			for (const [id, layer] of foliage) {
+				if (isReflection) continue;
+				world.value("uCityLayer", 2);
+				world.value("uDetailAlpha", detailAlpha(id));
+				paintLayer(layer.buffer, layer.count);
+			}
 			world.value("uCityLayer", 0);
 			world.value("uDetailAlpha", 1);
 			if (entities && !isReflection) {
@@ -1089,6 +1096,11 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 				gl.deleteBuffer(detail.buffer);
 				details.delete(id);
 			}
+			for (const [id, layer] of foliage) {
+				if (ids.includes(id)) continue;
+				gl.deleteBuffer(layer.buffer);
+				foliage.delete(id);
+			}
 		},
 		setEntities(engine: EntityEngine) {
 			entities = engine;
@@ -1116,9 +1128,20 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			details.set(id, layer);
 			return true;
 		},
+		addFoliage(id: string, mesh: Float32Array) {
+			if (foliage.has(id)) return true;
+			const layer = upload(mesh);
+			if (!layer) return false;
+			foliage.set(id, layer);
+			return true;
+		},
+		get foliageIds() { return [...foliage.keys()].sort(); },
+		get foliageByteSize() { return [...foliage.values()].reduce((total, layer) => total + layer.count * 32, 0); },
+		get foliageTriangleCount() { return [...foliage.values()].reduce((total, layer) => total + layer.count / 3, 0); },
 		get detailIds() { return [...details.keys()].sort(); },
 		dispose() {
 			for (const { buffer } of details.values()) gl.deleteBuffer(buffer);
+			for (const { buffer } of foliage.values()) gl.deleteBuffer(buffer);
 			if (overview) gl.deleteBuffer(overview.buffer);
 			gl.deleteProgram(skyPass.program);
 			gl.deleteProgram(world.program);

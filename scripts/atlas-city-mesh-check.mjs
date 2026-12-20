@@ -47,9 +47,8 @@ for (const mesh of [overview, ...tiles]) {
     assert(mesh.triangles <= 20_000, mesh.id);
     assert(mesh.buildings <= mesh.sourceBuildings && mesh.roads <= mesh.sourceRoadSegments, mesh.id);
     assert(mesh.buildingCells <= mesh.buildings && mesh.buildingCells > 0, mesh.id);
-    assert(mesh.treeInstances <= 128, `${mesh.id} exceeds its deterministic tree-instance cap`);
     assert.equal(mesh.treeTriangles, mesh.treeInstances * 8, `${mesh.id} tree geometry budget`);
-    assert(mesh.sourceTrees >= mesh.treeInstances, `${mesh.id} selected more trees than the source contains`);
+    assert.equal(mesh.sourceTrees, mesh.treeInstances, `${mesh.id} preserves every valid source tree`);
   }
   const materials = new Set();
   let foliageVertices = 0;
@@ -101,8 +100,30 @@ for (const mesh of [overview, ...tiles]) {
     }
     assert.deepEqual([...remaining].map(({ label }) => label), []);
   } else {
-    assert.equal(foliageVertices, mesh.treeInstances * 24, `${mesh.id} carries only its recorded tree instances as seasonal foliage`);
-    assert.equal(mesh.treeInstances > 0, mesh.sourceTrees > 0, `${mesh.id} tree source and baked foliage agree`);
+    assert.equal(foliageVertices, 0, `${mesh.id} keeps trees out of the road/building detail budget`);
+    assert.equal(Boolean(mesh.foliage), mesh.sourceTrees > 0, `${mesh.id} has a foliage asset exactly when source trees exist`);
+    if (mesh.foliage) {
+      const packedFoliage = read(`public/atlas-river/${mesh.foliage.id}.bin.gz`);
+      const unpackedFoliage = gunzipSync(packedFoliage);
+      assert.equal(packedFoliage.length, mesh.foliage.bytes, `${mesh.foliage.id} compressed size`);
+      assert(packedFoliage.length <= 850_000 && unpackedFoliage.length <= 2_000_000,
+        `${mesh.foliage.id} stays inside the compressed and decoded tile budgets`);
+      assert.equal(unpackedFoliage.length, 96 * mesh.foliage.triangles, `${mesh.foliage.id} packed triangles`);
+      assert.equal(mesh.foliage.triangles, mesh.treeInstances * 8, `${mesh.foliage.id} preserves every source tree`);
+      let treeVertices = 0;
+      for (let offset = 0; offset < unpackedFoliage.length; offset += 32) {
+        const x = unpackedFoliage.readFloatLE(offset);
+        const y = unpackedFoliage.readFloatLE(offset + 4);
+        const z = unpackedFoliage.readFloatLE(offset + 8);
+        assert(boundsContain(mesh.bounds, [x, z]) && boundsContain(overview.bounds, [x, z]) && Number.isFinite(y), mesh.foliage.id);
+        assert.equal(unpackedFoliage.readFloatLE(offset + 24), 5, `${mesh.foliage.id} uses the foliage material`);
+        treeVertices += 1;
+      }
+      assert.equal(treeVertices, mesh.treeInstances * 24, `${mesh.foliage.id} has eight triangles per tree`);
+    } else {
+      assert.equal(mesh.treeInstances, 0, `${mesh.id} has no sampled tree records without source trees`);
+      assert.equal(mesh.treeTriangles, 0, `${mesh.id} has no foliage triangles without source trees`);
+    }
   }
 }
-console.log(`${tiles.length} Chicago neighborhood meshes plus the overview verified, including seasonal foliage budgets`);
+console.log(`${tiles.length} Chicago neighborhood meshes plus full-density foliage assets verified`);
