@@ -402,6 +402,18 @@ try {
 		await askInput.fill("tell me about glanss");
 		await askDialog.getByRole("button", { name: "Ask", exact: true }).click();
 		await askDialog.getByRole("heading", { name: "Glanss", exact: true }).waitFor();
+		await askInput.fill("how do I contact Aditya");
+		await askDialog.getByRole("button", { name: "Ask", exact: true }).click();
+		const resumeLinks = askDialog.locator('.ask-result a[href^="/portfolio/resumes/"]');
+		await resumeLinks.first().waitFor();
+		assert.equal(await resumeLinks.count(), 2, "public résumé paths render as same-site links");
+		assert.ok((await resumeLinks.evaluateAll((links) => links.every((link) => !link.hasAttribute("target")))), "same-site résumé links stay in the portfolio origin");
+		assert.equal(await askDialog.locator('.ask-result a[href^="javascript:"]').count(), 0, "guide answers never make script URLs clickable");
+		const resumeResponse = page.waitForResponse((response) => response.url().endsWith("/portfolio/resumes/aditya-patel-full-stack.pdf"));
+		await resumeLinks.first().click();
+		assert.equal((await resumeResponse).status(), 200, "the résumé answer link opens the public PDF");
+		await page.goBack();
+		await page.waitForURL("**/portfolio/");
 		await page.keyboard.press("Escape");
 		await askDialog.waitFor({ state: "hidden" });
 		assert.equal(await askLauncher.evaluate((button) => document.activeElement === button), true, "Escape closes the guide and restores launcher focus");

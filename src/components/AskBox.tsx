@@ -82,9 +82,7 @@ function MatchBody({ match }: { match: Match }) {
   return (
     <div className="ask-result">
       <h3>{match.title}</h3>
-      <p>{match.body.split(/(https:\/\/[^\s]+)/g).map((part, index) => part.startsWith("https://")
-        ? <a key={`${part}-${index}`} href={part.replace(/[.;,]$/, "")} target="_blank" rel="noreferrer">{part.replace(/[.;,]$/, "")}</a>
-        : part)}</p>
+      <p>{linkedText(match.body)}</p>
     </div>
   );
 }
@@ -95,6 +93,23 @@ function matchSource(match: Match): string {
   if (match.kind === "figure") return `Impact figure: ${match.figure.source}`;
   if (match.kind === "example") return match.example.source;
   return match.source;
+}
+
+const ANSWER_LINK = /(https:\/\/[^\s]+|\/portfolio\/[A-Za-z0-9._~/-]+)/g;
+const SAFE_PORTFOLIO_PATH = /^\/portfolio\/(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9._~/-]+$/;
+
+function linkedText(text: string) {
+  return text.split(ANSWER_LINK).map((part, index) => {
+    const href = part.replace(/[.,;:!?]+$/, "");
+    const external = /^https:\/\//.test(part);
+    const internal = SAFE_PORTFOLIO_PATH.test(href);
+    if (!external && !internal) return part;
+    return (
+      <a key={`${href}-${index}`} href={href} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined}>
+        {href}
+      </a>
+    );
+  });
 }
 
 export default function AskBox({
