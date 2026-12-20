@@ -269,6 +269,7 @@ section{padding:76px 0}
 .terminal-card .answer{border-top:1px dashed rgba(255,255,255,.14);padding-top:10px}
 .terminal-card .answer .src{color:rgba(244,232,208,.6)}
 .terminal-card .booth-panel .answer{max-height:42vh;overflow:auto;overscroll-behavior:contain}
+.ride-overlay .chi-card.terminal-card{max-height:calc(100dvh - var(--ride-chrome-bottom,var(--bar-h,64px)) - 28px);overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#ad8250 #11151f}
 .terminal-card .terminal-continue{display:block;min-height:44px;width:calc(100% - 36px);margin:0 18px 16px;padding:10px 14px;border:1px solid rgba(255,182,66,.45);border-radius:8px;background:rgba(255,182,66,.11);color:#ffcf85;font:700 13px var(--sans);text-align:center;cursor:pointer}
 .terminal-card .terminal-continue:hover,.terminal-card .terminal-continue:focus-visible{background:rgba(255,182,66,.2);outline:2px solid #ffb642;outline-offset:2px}
 .ride-overlay .chi-card{animation:card-in .55s cubic-bezier(.22,.61,.36,1)}
@@ -726,7 +727,7 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
 .highlight-filter input{width:16px;height:16px}
 .highlight-count{margin:6px 0 4px;color:var(--ink-soft);font:11px var(--mono)}
 .highlight-list{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:34dvh;overflow:auto;overscroll-behavior:contain}
-.highlight-list button{display:grid;gap:2px;width:100%;text-align:left;padding:7px 9px;border:1px solid transparent;border-radius:6px;background:#0000;color:var(--ink);cursor:pointer}
+.highlight-list button{display:grid;gap:2px;width:100%;min-height:44px;text-align:left;padding:7px 9px;border:1px solid transparent;border-radius:6px;background:#0000;color:var(--ink);cursor:pointer}
 .highlight-list button:hover{border-color:var(--rule);background:var(--paper-2)}
 .highlight-list button[aria-pressed="true"]{border-color:#efcb87;background:var(--paper-2)}
 .highlight-list button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -734,6 +735,8 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
 .highlight-list-meta{color:var(--ink-soft);font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase}
 .highlight-list-lead{color:var(--ink-soft);font-size:12px}
 .highlight-detail{display:grid;gap:6px}
+.highlight-detail-category{margin:0;color:var(--ink-soft);font:600 10px/1.2 var(--mono);letter-spacing:.09em;text-transform:uppercase}
+.highlight-detail-lead{margin:0;color:var(--ink);font:600 13px/1.4 var(--sans)}
 .highlight-detail-cadence{color:var(--accent);font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
 .highlight-detail-listing,.highlight-detail-access,.highlight-detail-notice{font-size:14px;color:var(--ink-soft)}
 .highlight-detail-notice{border-left:2px solid var(--flag-red);padding-left:8px}
@@ -827,7 +830,7 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
   .riverfront-entry-actions button{padding-inline:5px;font-size:11px;white-space:nowrap}
 }
 
-.riverfront-canvas{outline:none;background:#263849}
+.riverfront-canvas{position:relative;z-index:0;outline:none;background:#263849}
 .riverfront-canvas:focus-visible{outline:2px solid var(--signal);outline-offset:-3px}
 .riverfront-cta{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
 .riverfront-cta path{fill:none;stroke-linecap:round;stroke-linejoin:round}
@@ -873,15 +876,15 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
 /* City-anchored highlight marks. The scene's paint loop positions them, so the
    marks stay tied to the city instead of to the screen, and each one is a
    focusable target with a wide invisible hit line. */
-.riverfront-highlights{position:absolute;inset:0;pointer-events:none}
+.riverfront-highlights{position:absolute;inset:0;z-index:2;pointer-events:none}
 .riverfront-highlight{cursor:pointer;opacity:0;transition:opacity .18s ease}
 .riverfront-highlight[hidden]{display:none}
 .riverfront-highlight .highlight-shape{fill:none;stroke-linecap:round;stroke-linejoin:round;transition:stroke .12s ease,stroke-width .12s ease}
 .riverfront-highlight .highlight-hit{fill:none;stroke:transparent;stroke-width:22;pointer-events:all}
-.highlight-restaurant .highlight-shape{stroke:#f0b878}
-.highlight-seasonal .highlight-shape{stroke:#9ed7a4}
-.highlight-public-space .highlight-shape{stroke:#8fc6ea}
-.highlight-architecture .highlight-shape{stroke:#ffe1a5}
+.highlight-restaurant .highlight-shape{stroke:#f0b878;stroke-dasharray:1 5}
+.highlight-seasonal .highlight-shape{stroke:#9ed7a4;stroke-dasharray:3 4}
+.highlight-public-space .highlight-shape{stroke:#8fc6ea;stroke-dasharray:9 4}
+.highlight-architecture .highlight-shape{stroke:#ffe1a5;stroke-width:1.8}
 /* A hover hint and a selected edge: flag blue reads 8.99:1 on --night, and the
    selected edge is the signal gold at 9.79:1, the strongest contrast in the
    scene. */
@@ -1020,11 +1023,11 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
 }
 .atlas-route-menu :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-.riverfront-discoveries{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+.riverfront-discoveries{position:absolute;inset:0;z-index:3;width:100%;height:100%;overflow:hidden;pointer-events:none}
 .riverfront-discovery{pointer-events:all;cursor:pointer;outline:none}
 .riverfront-discovery-star{fill:#f4c16b;stroke:#101620;stroke-width:1.6;paint-order:stroke}
 .riverfront-discovery-dot{fill:#fff4dc;stroke:#101620;stroke-width:1.2}
-.riverfront-discovery text{visibility:hidden;fill:#fff1d6;stroke:#111823;stroke-width:3px;paint-order:stroke;font:600 11px var(--sans);text-anchor:middle}
+.riverfront-discovery text{visibility:hidden;fill:#fff1d6;stroke:#111823;stroke-width:3px;paint-order:stroke;font:600 11px var(--sans);text-anchor:middle;pointer-events:none}
 .riverfront-discovery:is(:hover,:focus-visible,[aria-pressed="true"]) text{visibility:visible}
 .riverfront-discovery:focus-visible .riverfront-discovery-star{stroke:#fff;stroke-width:3}
 .riverfront-season-controls{display:flex;align-items:stretch;gap:6px;max-width:100%;margin:8px 0;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}
@@ -1041,6 +1044,7 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
 .riverfront-discovery-panel h2,.riverfront-discovery-guide h2{margin:0 0 6px;font:600 20px/1.15 var(--serif)}
 .riverfront-discovery-teaser{margin:0 0 8px;font:600 13px/1.35 var(--sans)}
 .riverfront-discovery-body,.riverfront-discovery-location{margin:0 0 8px;font:13px/1.45 var(--sans)}
+.riverfront-discovery-location-note{margin:-3px 0 8px;color:#655b4d;font:11px/1.35 var(--mono)}
 .riverfront-discovery-sources{margin:0 0 12px;padding-left:18px;font:12px/1.4 var(--mono)}
 .riverfront-discovery-close,.riverfront-discovery-guide-head button{min-height:44px;padding:6px 10px;color:#fdf8ec;background:#1b2733;border:1px solid var(--signal);border-radius:9px;font:600 11px/1 var(--mono)}
 .riverfront-discovery-guide-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -1066,5 +1070,5 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
   .riverfront-season{min-width:68px}
   .riverfront-season-theme{display:none}
 }
-@media(prefers-reduced-motion:reduce){.riverfront-discovery,.riverfront-season{scroll-behavior:auto;transition:none}}
+@media(prefers-reduced-motion:reduce){.riverfront-discovery,.riverfront-season{scroll-behavior:auto;transition:none}.riverfront-highlight,.riverfront-highlight .highlight-shape{transition:none}.riverfront-highlight[aria-pressed="true"] .highlight-shape{animation:none}}
 .willis-details[hidden]{display:none}

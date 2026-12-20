@@ -12,6 +12,8 @@ export default function AtlasFacade() {
           <p>Read the projects in the Dispatch, or see the work on GitHub.</p>
         </div>
         <nav className="atlas-end-actions" aria-label="After the Atlas">
+          <a href="/portfolio/#atlas">Return to the mode choice</a>
+          <a href="/portfolio/#atlas-explore">Explore Chicago</a>
           <a href="/portfolio/#dispatch" onClick={() => window.scrollTo({ top: 0, behavior: "instant" })}>Read the Dispatch</a>
           {site.contact?.github ? <a href={site.contact.github}>GitHub profile</a> : null}
         </nav>

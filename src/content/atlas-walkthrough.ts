@@ -168,10 +168,10 @@ export const NEXT_CHAPTER: ChapterId = "brn";
 
 /** The chooser on #atlas: a preview with two equal choices. */
 export const WALKTHROUGH_CHOOSER = {
-	heading: "Two ways into Chicago",
-	lede: "Choose a mode. You can switch from the route menu.",
-	ride: { label: "Ride the L", description: "Follow the train, one project at a time." },
-	explore: { label: "Explore Chicago", description: "Pan and zoom around the city." },
+	heading: "How would you like to see Chicago?",
+	lede: "Take a guided ride through the work, or step off the train and explore the city at your own pace.",
+	ride: { label: "Ride the L", description: "A stop-by-stop story, guided by the CTA network." },
+	explore: { label: "Explore Chicago", description: "Free roam with map, place, season, and time controls." },
 } as const;
 
 /**

@@ -77,6 +77,8 @@ export type AtlasBuildingHighlight = {
   /** Authored name as it stands in content/atlas.json and the walkthrough. */
   name: string;
   aliases?: readonly string[];
+  /** Sourced concise place description when the Atlas landmark record has none. */
+  feature?: string;
   /** Grouped place id, e.g. "marina-city", "wrigley-building". */
   group?: string;
   city?: AtlasBuildingCityRef;
@@ -495,6 +497,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
   {
     id: "merchandise-mart",
     name: "Merchandise Mart",
+    feature: "A 3.7-million-square-foot design center and commercial building, spanning two city blocks and rising 25 stories.",
     city: { bldgId: 351004, address: "350 N Wells St", recordName: "MERCHANDISE MART", yearBuilt: 1933, status: "ACTIVE" },
     outline: [
       [-326.4, -399.1],

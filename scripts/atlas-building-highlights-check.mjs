@@ -179,6 +179,9 @@ assert.ok(oneEleven.sources.some((source) => source.includes("relatedmidwest.com
 assert.ok(oneEleven.sources.some((source) => source.includes("skyscrapercenter.com")), "One Eleven cites the Skyscraper Center");
 const southWacker = entries.find((entry) => entry.city && entry.city.bldgId === 824755);
 assert.equal(southWacker, undefined, "the 111 South Wacker office tower is a different building");
+const mart = entries.find((entry) => entry.id === "merchandise-mart");
+assert.match(mart.feature, /3\.7-million-square-foot.*two city blocks.*25 stories/,
+	"the Mart carries its operator-sourced size and use description");
 
 // The clock tower attribution stays with the south tower, per the landmark record and the cited source.
 const wrigley = entries.filter((entry) => entry.group === "wrigley-building");

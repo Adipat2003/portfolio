@@ -46,32 +46,32 @@ DISCLOSURE = "The map mark sits at the approximate address position from the US 
 # Operator facts, each captured from the operator's own page while matching.
 OPERATORS = {
     "bavettes": dict(
-        lead="A steakhouse on Kinzie Street in River North.",
-        detail="The operator's own site names it a steakhouse, runs a Bar and Boeuf room at 218 W Kinzie St, and lists valet at 230 W Kinzie Street. The Chicago page carries a Welcome Back notice with reservations now available, and the About page publishes the hours, the valet door and a booking window that opens 21 days ahead at 9 AM.",
+        lead="French flair, steakhouse staples and classic cocktails on Kinzie Street.",
+        detail="The operator describes a stylish departure from a traditional steakhouse: French flair and fine dining without the formality, with steakhouse staples, classic cocktails and curated wines.",
         access="218 W Kinzie St, Chicago, IL 60654. Monday to Thursday 4pm to 10:30pm, Friday and Saturday 3pm to 11pm, Sunday 3pm to 10:30pm, with holiday hours published. Valet at 230 W Kinzie Street. 312-624-8154. Reservations open 21 days ahead at 9am.",
-        sources=["https://www.bavettessteakhouse.com/chicago/about"],
+        sources=["https://www.bavettessteakhouse.com/chicago/home", "https://www.bavettessteakhouse.com/chicago/about"],
     ),
     "indienne": dict(
         lead="Progressive Indian fine dining on Huron Street in River North.",
-        detail="The operator describes progressive Indian fine dining and presents the restaurant as Michelin starred. The pastry team makes cakes for celebrations on request.",
+        detail="The restaurant describes its approach as progressive Indian fine dining. Its pastry team also makes celebration cakes on request, with 48 hours' notice.",
         access="217 West Huron Street, Chicago, Illinois 60654. 312-291-9427.",
-        sources=["https://www.indiennechicago.com/information"],
+        sources=["https://www.indiennechicago.com/", "https://www.indiennechicago.com/information"],
     ),
     "armitage-alehouse": dict(
-        lead="A Lincoln Park pub pairing select ales with hearty pub fare and dishes rooted in India.",
-        detail="The menu offers select ales and cocktails, paired with hearty pub fare and dishes with their roots in India, which is the pairing to look for when ordering across the list.",
+        lead="Pub fare and dishes rooted in India meet ales and cocktails in Lincoln Park.",
+        detail="The operator describes select ales and cocktails alongside hearty pub fare and dishes rooted in India. Its wine list focuses on French and American bottles, including curry-friendly selections.",
         access="1000 W Armitage Ave, Chicago, IL. 773-270-6402. Reservations open 21 days ahead at 9am.",
         sources=["https://www.armitagealehouse.com/about"],
     ),
     "monteverde": dict(
-        lead="A West Loop restaurant and pastificio from chef Sarah Grueneberg.",
-        detail="The operator describes cooking with a traditional heart and a modern hand, food that is soulful, surprising and filled with storytelling. The chef cooked with her grandparents on their ranch in Victoria, Texas, and came to Chicago in 2005 to join Spiaggia.",
+        lead="A West Loop pastificio where handmade pasta is made behind the bar.",
+        detail="The operator describes a custom-built pastificio behind the bar where fresh pasta is made throughout the day. Its traditional balsamic vinegar ages in a series of wood barrels.",
         access="1020 West Madison Street, Chicago IL 60607. 312-888-3041, with reservations handled through the operator's reservations page.",
         sources=["https://monteverdechicago.com/about/"],
     ),
     "maxwells-trading": dict(
-        lead="A West Loop room built to unwind, eat, drink and listen to music.",
-        detail="The operator's own story describes Maxwells as the brainchild of Underscore Hospitality partners Josh Tilden and Erling Wu-Bower, opened as their ideal place to unwind, eat, drink and listen to music with family and friends.",
+        lead="A West Loop dining room above an urban farm.",
+        detail="The operator says partners Josh Tilden and Erling Wu-Bower opened Maxwells as their place to unwind, eat, drink and listen to music. Its menu blends Asian influences with deeply American traditions, using ingredients grown by The Roof Crop above the dining room.",
         access="1516 W Carroll Ave, Chicago, IL 60607. 312-896-4410. Tuesday to Thursday 4:30pm to 9pm, with later hours published for the rest of the week.",
         sources=["https://www.maxwellstrading.com/about"],
     ),
@@ -83,25 +83,25 @@ OPERATORS = {
     ),
     "pizzeria-portofino": dict(
         lead="Riverfront Italian dining on the Chicago Riverwalk at Clark Street.",
-        detail="The operator places the restaurant on the Chicago Riverwalk and runs it cash-free, with valet on James Tyree Way and boat docking for guests arriving by water.",
+        detail="The menu features hand-stretched pizzas, vegetable antipasti, charcoal-grilled seafood, coastal wines and spritzes. The restaurant also describes riverfront dining with patio seating and daily guest boat docking.",
         access="317 N Clark St, Chicago, IL. One block north of the Clark/Lake stop on the Blue Line. Cash-free. Valet on James Tyree Way. Boat docking offered.",
         sources=["https://www.pizzeriaportofino.com/"],
     ),
     "naia": dict(
-        lead="A Mediterranean restaurant in the 300 N LaSalle block in River North.",
-        detail="The operator describes a Mediterranean restaurant with boat docking for guests arriving by water, and publishes reservations up to 14 days ahead, released at midnight.",
+        lead="A River North menu that runs from mezze and raw bar to skewers and cocktails.",
+        detail="The operator's menu spans spreads, mezze, raw bar, skewers and house cocktails. Its location page links to boat docking on the nearby riverfront and the restaurant publishes reservations up to 14 days ahead.",
         access="300 N Lasalle, Chicago, IL 60654. Reservations open 14 days ahead at midnight. Boat docking offered.",
-        sources=["https://www.naiarestaurant.com/location/naia/"],
+        sources=["https://www.naiarestaurant.com/food-drink/", "https://www.naiarestaurant.com/location/naia/"],
     ),
     "gibsons-italia": dict(
         lead="A modern Italian steakhouse on Canal Street.",
-        detail="The operator describes a menu of refined Italian dishes and American steakhouse classics, which is the split to expect across the list.",
+        detail="The operator's menu pairs Italian dishes with American steakhouse classics, including seafood, risotto, vegetables and gold-extruded pasta alongside its beef selection.",
         access="233 N Canal St, Chicago, IL 60654.",
         sources=["https://gibsonsitalia.com/"],
     ),
     "roberts-pizza": dict(
-        lead="Artisan thin-crust pizza by the Ogden Slip in Streeterville.",
-        detail="The operator describes artisan thin-crust pizza in downtown Chicago, with entrances on both Illinois and McClurg along the Ogden Slip.",
+        lead="Brick-oven, thin-crust pizza beside the Ogden Slip.",
+        detail="The operator says its brick-oven dough reflects a twenty-year effort. The patio looks over the river, and entrances are on Illinois and McClurg.",
         access="465 N McClurg Ct, Chicago IL, along the Ogden Slip. Entrances on Illinois and McClurg. 312-265-1328.",
         sources=["https://robertspizza.com/"],
     ),
@@ -503,7 +503,9 @@ export const architectureHighlights: readonly AtlasHighlight[] = ATLAS_BUILDING_
   name: building.name,
   neighborhood: "Chicago",
   lead: "A City footprint outline at " + building.city?.address + ".",
-  detail: atlas.buildings.find((entry) => entry.name === building.name)?.feature
+  detail: "group" in building && building.group === "marina-city"
+    ? `The ${building.name.endsWith("(east)") ? "east" : "west"} tower in Marina City's corncob pair, wrapped in petal-shaped balcony bands.`
+    : ("feature" in building ? building.feature : undefined) ?? atlas.buildings.find((entry) => entry.name === building.name)?.feature
     ?? "The authored silhouette stands on the matched City footprint.",
   cadence: "standing scene",
   sources: building.sources,

@@ -381,8 +381,8 @@ try {
 		assert.equal(await choices.count(), 2, "the chooser offers exactly two doors");
 		const rideDoor = page.getByRole("button", { name: /Ride the L/ });
 		const exploreDoor = page.getByRole("button", { name: /Explore Chicago/ });
-		assert.ok(await rideDoor.getByText("Follow the train, one project at a time.").isVisible());
-		assert.ok(await exploreDoor.getByText("Pan and zoom around the city.").isVisible());
+		assert.ok(await rideDoor.getByText("A stop-by-stop story, guided by the CTA network.").isVisible());
+		assert.ok(await exploreDoor.getByText("Free roam with map, place, season, and time controls.").isVisible());
 		const doorBoxes = await choices.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().width));
 		assert.ok(Math.abs(doorBoxes[0] - doorBoxes[1]) <= 2, "the two choices are equal-sized on desktop");
 		assert.equal(await page.locator(".trip-strip").count(), 0, "the preview has no ride chrome before a choice");
@@ -700,6 +700,10 @@ try {
 		touchPage.on("pageerror", (error) => errors.push(error.message));
 		await touchPage.goto(new URL("#atlas-ride", baseUrl).href, { waitUntil: "domcontentloaded" });
 		await touchPage.locator(".station-panel .station-heading").waitFor();
+		await touchPage.waitForFunction(() => {
+			const canvas = document.querySelector(".riverfront-canvas");
+			return Boolean(canvas?.dataset.renderZoom) && Number(canvas?.dataset.entities ?? 0) > 0;
+		}, null, { polling: 200, timeout: 60000 });
 		const touchSession = await touchContext.newCDPSession(touchPage);
 		const swipe = async (distance) => {
 			await touchSession.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 7, x: 195, y: 460 }] });
