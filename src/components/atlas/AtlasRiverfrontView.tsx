@@ -7,9 +7,10 @@ import type { PointerEvent, RefObject } from "react";
 import { addWillisTower, moveOrbit, WILLIS_ORBIT_DEFAULT } from "@/content/willis-tower";
 import { addMarinaCity } from "@/lib/atlas-marina-city";
 import { mountRiverRenderer, riverCamera, riverEntryZoom, RIVER_MARINA, RIVER_WILLIS } from "@/lib/atlas-river-renderer";
-import { CITY_CAPTURE_ZOOM, CITY_CPU_TILES, CITY_DESCENT_ZOOM, CITY_DESTINATIONS, CITY_LABEL_ZOOM, CITY_MIN_ZOOM, CITY_OVERVIEW, nearbyCityDetails } from "@/lib/atlas-city";
+import { CITY_CAPTURE_ZOOM, CITY_CPU_TILES, CITY_DESCENT_ZOOM, CITY_DESTINATIONS, CITY_LABEL_ZOOM, CITY_MIN_ZOOM, CITY_OVERVIEW, cityFoliageAsset, nearbyCityDetails } from "@/lib/atlas-city";
 import type { CityDestination } from "@/lib/atlas-city";
 import type { getRiverEnvironment } from "@/lib/atlas-river-environment";
+import type { ChicagoSeason } from "@/content/atlas-seasons";
 import { projectRailcar } from "@/lib/atlas-railcar";
 import { createEntityEngine, entityRequests } from "@/lib/atlas-entities";
 import { atlasDiscoveries, type AtlasDiscovery } from "@/content/atlas-discoveries";
@@ -33,6 +34,7 @@ export type RiverfrontMode = "guide" | "explore" | "choose";
 type Props = {
 	orbit: TowerOrbit;
 	env: ReturnType<typeof getRiverEnvironment>;
+	season: ChicagoSeason;
 	place: RiverLandmark;
 	landmarkSelected?: boolean;
 	snow: number;
@@ -87,6 +89,11 @@ const REVEAL_VIEW = { yaw: 123, pitch: -4, zoom: .5 };
 
 const meshPromises = new Map<string, Promise<Float32Array>>();
 const tilePromises = new Map<string, Promise<Float32Array>>();
+const foliagePromises = new Map<string, Promise<Float32Array>>();
+const foliageCacheBytes = new Map<string, number>();
+const FOLIAGE_CPU_CACHE_BYTES = 6_000_000;
+const FOLIAGE_TILE_BYTES = 2_000_000;
+let foliageCacheTotalBytes = 0;
 const discoveryHighlightPairs: Readonly<Record<string, string>> = {
 	"spring-desusable-bridge": "seasonal-spring-desusable-bridge",
 	"spring-jackson-park-blossoms": "seasonal-spring-jackson-park-blossoms",
@@ -121,6 +128,47 @@ function loadMesh(id: string) {
 	});
 	cache.set(id, promise);
 	if (!permanent && cache.size > CITY_CPU_TILES) cache.delete(cache.keys().next().value!);
+	return promise;
+}
+
+function loadFoliage(id: string) {
+	const asset = cityFoliageAsset(id);
+	if (!asset) return Promise.resolve(new Float32Array());
+	const cached = foliagePromises.get(id);
+	if (cached) {
+		foliagePromises.delete(id);
+		foliagePromises.set(id, cached);
+		return cached;
+	}
+	const promise = fetch(`/portfolio/atlas-river/${asset.id}.bin.gz`).then(async (response) => {
+		if (!response.ok || !response.body || typeof DecompressionStream === "undefined") {
+			throw Error("City foliage mesh unavailable");
+		}
+		const bytes = await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+		if (bytes.byteLength !== asset.triangles * 96 || bytes.byteLength > FOLIAGE_TILE_BYTES || bytes.byteLength % 96) {
+			throw Error("Invalid city foliage mesh");
+		}
+		return new Float32Array(bytes);
+	}).then((mesh) => {
+		if (foliagePromises.get(id) === promise) {
+			foliageCacheBytes.set(id, mesh.byteLength);
+			foliageCacheTotalBytes += mesh.byteLength;
+			while (foliageCacheTotalBytes > FOLIAGE_CPU_CACHE_BYTES || foliagePromises.size > CITY_CPU_TILES) {
+				const victim = [...foliagePromises.keys()].find((key) => key !== id && foliageCacheBytes.has(key));
+				if (!victim) break;
+				foliageCacheTotalBytes -= foliageCacheBytes.get(victim)!;
+				foliageCacheBytes.delete(victim);
+				foliagePromises.delete(victim);
+			}
+		}
+		return mesh;
+	}).catch((error) => {
+		if (foliagePromises.get(id) === promise) foliagePromises.delete(id);
+		foliageCacheTotalBytes -= foliageCacheBytes.get(id) ?? 0;
+		foliageCacheBytes.delete(id);
+		throw error;
+	});
+	foliagePromises.set(id, promise);
 	return promise;
 }
 
@@ -182,6 +230,8 @@ export default function AtlasRiverfrontView(props: Props) {
 	const [selectedStop, setSelectedStop] = useState<string | null>(null);
 	const ctaFrame = useRef("");
 	const current = useRef(props);
+	const activeSeason = useRef(props.season);
+	activeSeason.current = props.season;
 	const entryFinished = useRef(!props.autoZoom);
 	const entryFactor = useRef(1);
 	const redraw = useRef<(() => void) | null>(null);
@@ -249,6 +299,10 @@ export default function AtlasRiverfrontView(props: Props) {
 		const layer = discoveryLayer.current;
 		if (!layer) return;
 		const width = element.clientWidth, height = element.clientHeight;
+		const layerRect = layer.getBoundingClientRect();
+		const panels = Array.from(layer.closest(".willis-riverfront")?.querySelectorAll(
+			".willis-details,.riverfront-discovery-panel,.riverfront-discovery-guide,details[open] > .riverfront-popover",
+		) ?? []).map((panel) => panel.getBoundingClientRect()).filter((rect) => rect.width > 0 && rect.height > 0);
 		layer.setAttribute("viewBox", `0 0 ${width} ${height}`);
 		const placed: Array<readonly [number, number]> = [];
 		for (const { discovery, point } of discoveryPoints) {
@@ -260,7 +314,9 @@ export default function AtlasRiverfrontView(props: Props) {
 			const onScreen = x >= 24 && x <= width - 24 && y >= 24 && y <= height - 24;
 			const inFront = camera.depthOf([point[0], 2, point[1]]) > 4;
 			const crowded = placed.some(([left, top]) => Math.hypot(left - x, top - y) < 38);
-			const visible = active || (current.current.mode === "explore" && view.zoom >= discovery.minimumZoom && onScreen && inFront && !crowded);
+			const underPanel = panels.some((rect) => rect.left <= layerRect.left + x && rect.right >= layerRect.left + x &&
+				rect.top <= layerRect.top + y && rect.bottom >= layerRect.top + y);
+			const visible = !underPanel && (active || (current.current.mode === "explore" && view.zoom >= discovery.minimumZoom && onScreen && inFront && !crowded));
 			marker.style.display = visible ? "" : "none";
 			marker.setAttribute("tabindex", visible ? "0" : "-1");
 			marker.setAttribute("aria-hidden", String(!visible));
@@ -452,6 +508,8 @@ export default function AtlasRiverfrontView(props: Props) {
 			const started = performance.now();
 			const pending = new Set<string>();
 			const failed = new Set<string>();
+			const pendingFoliage = new Set<string>();
+			const failedFoliage = new Set<string>();
 			let wanted: string[] = [];
 			let overviewRetry: ReturnType<typeof setTimeout> | undefined;
 			function loadOverview(retry = true) {
@@ -515,7 +573,7 @@ export default function AtlasRiverfrontView(props: Props) {
 				if (animating && ambientFrame !== undefined) ambientTime += Math.min(140, time - ambientFrame) / 1000;
 				ambientFrame = animating ? time : undefined;
 				const camera = renderer.draw(view, target,
-					env, scheduledColors, reduced.matches ? 0 : ambientTime, snow, cameraPan, cameraGuide, reduced.matches);
+					env, scheduledColors, reduced.matches ? 0 : ambientTime, snow, cameraPan, cameraGuide, reduced.matches, activeSeason.current);
 				updateDiscoveries(camera, element);
 				const entityState = renderer.entityState;
 				element.dataset.entities = String(entityState?.models ?? 0);
@@ -534,7 +592,12 @@ export default function AtlasRiverfrontView(props: Props) {
 				wanted = guided || element.dataset.cityOverview !== "ready" ? [] : destination
 					? nearbyCityDetails(destination.point[0], destination.point[1], Math.min(camera.distance, 4500))
 					: nearbyCityDetails(...camera.center, camera.distance);
-				renderer.keepDetails(wanted);
+				// The authored ride mesh already supplies its downtown buildings and
+				// legacy trees. Stream only separate full-source tree assets along the
+				// moving guide camera, without loading overlapping solid city meshes.
+				const wantedFoliage = guided ? nearbyCityDetails(...camera.center, camera.distance)
+					: element.dataset.cityOverview === "ready" ? wanted : [];
+				renderer.keepDetails(wanted, wantedFoliage);
 				const resident = renderer.detailIds;
 				for (const id of failed) if (!wanted.includes(id)) failed.delete(id);
 				for (const id of wanted) {
@@ -548,6 +611,29 @@ export default function AtlasRiverfrontView(props: Props) {
 						if (!stopped) schedule();
 					});
 				}
+				for (const id of failedFoliage) if (!wantedFoliage.includes(id)) failedFoliage.delete(id);
+				let foliageResident = renderer.foliageIds;
+				for (const id of wantedFoliage) {
+					if (!cityFoliageAsset(id) || foliageResident.includes(id) || pendingFoliage.has(id) || failedFoliage.has(id)) continue;
+					pendingFoliage.add(id);
+					loadFoliage(id).then((trees) => {
+						if (!stopped && wantedFoliage.includes(id) && !renderer.addFoliage(id, trees)) failedFoliage.add(id);
+					}).catch(() => failedFoliage.add(id)).finally(() => {
+						pendingFoliage.delete(id);
+						if (!stopped) schedule();
+					});
+				}
+				foliageResident = renderer.foliageIds;
+				if (foliageResident.length) element.dataset.foliageTiles = foliageResident.join(",");
+				else delete element.dataset.foliageTiles;
+				element.dataset.foliageBytes = String(renderer.foliageByteSize);
+				element.dataset.foliageTriangles = String(renderer.foliageTriangleCount);
+				element.dataset.foliagePending = String(pendingFoliage.size);
+				const foliageOpacity = renderer.foliageOpacity;
+				if (foliageOpacity.length) element.dataset.foliageOpacity = foliageOpacity.map(([id, alpha]) => `${id}:${alpha.toFixed(3)}`).join(",");
+				else delete element.dataset.foliageOpacity;
+				if (failedFoliage.size) element.dataset.foliageFailed = [...failedFoliage].sort().join(",");
+				else delete element.dataset.foliageFailed;
 				if (resident.length) element.dataset.neighborhoods = resident.join(",");
 				else delete element.dataset.neighborhoods;
 				element.dataset.cityCenter = camera.center.map((value) => value.toFixed(2)).join(",");
@@ -896,8 +982,8 @@ export default function AtlasRiverfrontView(props: Props) {
 			) : null}
 			<svg className="riverfront-discoveries" ref={discoveryLayer} role="group" aria-label="Seasonal Chicago discoveries">
 				{discoveryPoints.map(({ discovery }) => (
-					<g key={discovery.id} data-discovery={discovery.id} className="riverfront-discovery" role="button" tabIndex={-1}
-						aria-label={discovery.accessibleLabel} aria-hidden="true" aria-pressed={props.activeDiscovery?.id === discovery.id}
+					<g key={discovery.id} data-discovery={discovery.id} className="riverfront-discovery" role="button" tabIndex={0}
+						aria-label={discovery.accessibleLabel} aria-pressed={props.activeDiscovery?.id === discovery.id}
 						onClick={(event) => props.onSelectDiscovery?.(props.activeDiscovery?.id === discovery.id ? null : discovery, event.currentTarget)}
 						onKeyDown={(event) => {
 							if (event.key !== "Enter" && event.key !== " ") return;

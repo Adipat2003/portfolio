@@ -19,7 +19,10 @@ async function capture(page, name) {
   writeFileSync(path.join(shots, `${name}.jpg`), Buffer.from(data, 'base64'));
 }
 
-const browser = await chromium.launch({ headless: true, args: ['--enable-unsafe-swiftshader'] });
+const useChrome = process.env.ATLAS_ENGINE === 'chrome';
+const browser = await chromium.launch(useChrome
+  ? { channel: 'chrome', headless: true, args: ['--use-angle=metal'] }
+  : { headless: true, args: ['--enable-unsafe-swiftshader'] });
 const errors = [];
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
@@ -60,20 +63,89 @@ try {
     assert.equal(await page.locator(`[data-discovery="${id}"]:not([aria-hidden="true"])`).count(), 0, `${id} reuses its existing map landmark instead of adding a duplicate pin`);
   }
 
+  await page.getByLabel('Go to', { exact: true }).selectOption({ label: 'Downtown' });
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('.riverfront-canvas');
+    return canvas?.dataset.cityFlight === 'idle' && canvas.dataset.renderZoom === '1.0000';
+  });
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await page.waitForFunction(() => document.querySelector('.riverfront-canvas')?.dataset.renderZoom === '1.2000');
+
   // The seasons rail keeps every season on the map itself, so the check drives the
   // chips directly instead of opening a menu.
   const seasons = page.locator('.atlas-rail-group[data-group="season"] .atlas-rail-chip');
   assert.equal(await seasons.count(), 5, 'the rail carries current plus four seasons');
   const current = page.locator('.atlas-rail-group[data-group="season"] .atlas-rail-chip[data-condition="auto"]');
   assert.equal(await current.getAttribute('aria-pressed'), 'true', 'the current season starts active');
+  const seasonalVertices = { spring: 10368, summer: 3096, autumn: 4320, winter: 2592 };
   for (const season of ['spring', 'summer', 'autumn', 'winter']) {
     const button = page.locator(String.raw`.atlas-rail-group[data-group="season"] .atlas-rail-chip[data-condition="${season}"]`);
     await button.click();
     await page.waitForFunction((value) => document.querySelector('.willis-riverfront')?.dataset.season === value, season);
+    await page.waitForFunction(({ value, vertices }) => {
+      const canvas = document.querySelector('.riverfront-canvas');
+      return canvas?.dataset.seasonal === value && canvas.dataset.seasonalDraws === '1' &&
+        canvas.dataset.seasonalVertices === String(vertices);
+    }, { value: season, vertices: seasonalVertices[season] });
+    const weights = await canvas.getAttribute('data-seasonal-weights');
+    const ranges = (await canvas.getAttribute('data-seasonal-coverage')).split(',').map((entry) => entry.split(':')[1].split('-').map(Number));
+    const totalWeight = weights.split(',').reduce((sum, item) => sum + Number(item.split(':')[1]), 0);
+    assert.ok(Math.abs(totalWeight - 1) < .00001, season + ' coverage weights sum to one');
+    assert.equal(ranges.length, 1, season + ' covers the full pixel threshold without blending');
+    assert.equal(ranges[0][0], 0, season + ' coverage begins at the first threshold');
+    assert.equal(ranges[0][1], 1, season + ' coverage reaches the last threshold');
     assert.equal(await button.getAttribute('aria-pressed'), 'true', season + ' is active in place');
+    assert.equal(await canvas.getAttribute('data-seasonal-vertices'), String(seasonalVertices[season]), season + ' draws its complete six-placement source mesh');
+    await capture(page, `season-${season}`);
   }
   await current.click();
   assert.equal(await current.getAttribute('aria-pressed'), 'true', 'current returns to the live season');
+  await page.waitForFunction(() => document.querySelector('.riverfront-canvas')?.dataset.seasonalDraws === '1');
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const seasonButton = (name) => page.locator(`.atlas-rail-group[data-group="season"] .atlas-rail-chip[data-condition="${name}"]`);
+  await seasonButton('summer').click();
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('.riverfront-canvas');
+    return canvas?.dataset.seasonal === 'summer' && canvas.dataset.seasonalDraws === '1';
+  }, null, { polling: 'raf', timeout: 2000 });
+  await page.evaluate(() => {
+    const canvas = document.querySelector('.riverfront-canvas');
+    const autumn = document.querySelector('.atlas-rail-group[data-group="season"] .atlas-rail-chip[data-condition="autumn"]');
+    const observer = new MutationObserver(() => {
+      if (canvas?.dataset.seasonal !== 'spring') return;
+      observer.disconnect();
+      autumn?.click();
+    });
+    if (canvas) observer.observe(canvas, { attributes: true, attributeFilter: ['data-seasonal'] });
+  });
+  await seasonButton('spring').click();
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('.riverfront-canvas');
+    return canvas?.dataset.seasonal === 'autumn' && canvas.dataset.seasonalDraws === '3';
+  }, null, { polling: 'raf', timeout: 1000 });
+  const transitionWeights = await canvas.getAttribute('data-seasonal-weights');
+  const parsedWeights = transitionWeights.split(',').map((entry) => Number(entry.split(':')[1]));
+  assert.equal(parsedWeights.filter((weight) => weight > 0).length, 3, 'rapid switches preserve all three weighted source seasons');
+  assert.ok(Math.abs(parsedWeights.reduce((sum, weight) => sum + weight, 0) - 1) < .00001, 'rapid-switch weights remain normalized');
+  const transitionCoverage = (await canvas.getAttribute('data-seasonal-coverage')).split(',').map((entry) => {
+    const [name, range] = entry.split(':');
+    return { name, bounds: range.split('-').map(Number) };
+  });
+  assert.equal(transitionCoverage.length, 3, 'the rapid transition draws three disjoint seasonal coverage ranges');
+  assert.equal(transitionCoverage[0].bounds[0], 0);
+  for (let index = 1; index < transitionCoverage.length; index++) {
+    assert.equal(transitionCoverage[index].bounds[0], transitionCoverage[index - 1].bounds[1], 'season coverage ranges meet without gaps or overlap');
+  }
+  assert.equal(transitionCoverage.at(-1).bounds[1], 1, 'the last seasonal coverage range reaches one');
+  await capture(page, 'season-rapid-transition');
+  await page.waitForFunction(() => document.querySelector('.riverfront-canvas')?.dataset.seasonalDraws === '1', null, { timeout: 5000 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await seasonButton('winter').click();
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('.riverfront-canvas');
+    return canvas?.dataset.seasonal === 'winter' && canvas.dataset.seasonalDraws === '1';
+  });
 
   const fieldGuideButton = page.locator('.riverfront-details-toggle');
   await fieldGuideButton.click();
@@ -91,6 +163,7 @@ try {
   await panel.getByText('ZooLights', { exact: false }).first().waitFor();
   await panel.getByRole('link', { name: 'Lincoln Park Zoo ↗' }).waitFor();
   await page.locator(String.raw`.riverfront-discovery[aria-pressed="true"]`).waitFor();
+  await page.waitForFunction(() => document.activeElement?.classList.contains('riverfront-discovery-close'));
   await page.keyboard.press('Escape');
   assert.equal(await panel.count(), 0, "Escape closes the discovery card");
   await page.waitForFunction(() => document.activeElement?.classList.contains('riverfront-details-toggle'));

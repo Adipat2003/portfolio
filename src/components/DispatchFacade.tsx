@@ -1,7 +1,7 @@
 import PublicPlaces from "./chicago/PublicPlaces";
 import { site, featuredProjects, projects, publishedProjects } from "@/content/load";
 import FilterBar from "./FilterBar";
-import AskBox from "./AskBox";
+import AskPrompts from "./AskPrompts";
 import ChicagoSpots from "./chicago/ChicagoSpots";
 import RotatingEvents from "./chicago/RotatingEvents";
 import LandmarksList from "./chicago/LandmarksList";
@@ -156,11 +156,20 @@ export default function DispatchFacade() {
 
       <HighlightPlaces />
 
-      <AskBox
-        examples={site.ask_examples}
-        headingId="f1-ask"
-        heading="Ask about my work"
-      />
+      <section aria-labelledby="f1-ask">
+        <div className="wrap">
+          <div className="sec-head">
+            <div>
+              <span className="kicker">Ask the guide</span>
+              <h2 id="f1-ask">Ask about my work</h2>
+            </div>
+          </div>
+          <div className="ask-box">
+            <p>Choose a question, or use the persistent Ask the guide button to type your own.</p>
+            <AskPrompts examples={site.ask_examples} />
+          </div>
+        </div>
+      </section>
 
       <hr className="flag-rule" aria-hidden="true" />
       <footer className="wrap site-foot">

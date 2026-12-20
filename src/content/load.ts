@@ -1,6 +1,7 @@
 import rawSite from "../../content/site.json";
 import rawProjects from "../../content/projects.json";
 import railNetwork from "../../content/cta-network.json";
+export const ctaNetwork = railNetwork;
 import rawAtlas from "../../content/atlas.json";
 import rawSeasons from "../../content/seasons.json";
 import rawChicago from "../../content/chicago.json";

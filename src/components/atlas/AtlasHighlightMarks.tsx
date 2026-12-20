@@ -12,16 +12,17 @@ import type { AtlasHighlight, HighlightMark, LocalMetres } from "@/content/atlas
  * outline they were matched against. Architecture draws the building's own City
  * footprint outline from the building registry.
  *
- * A reveal follows the registry motion preset the record carries, so the motion
- * describes a physical feature that was verified rather than decoration. Reduced
- * motion paints the final state with no reveal at all, so a mark is never left
- * half drawn.
+ * A reveal follows the record's sourced building feature or its fixed City
+ * footprint outline. Footprint sequences never imply unverified facade detail
+ * or move the city geometry. Reduced motion paints the final state with no
+ * reveal at all, so a mark is never left half drawn.
  */
 
 export type HighlightShapeRef = {
   group: SVGGElement;
   shape: SVGPathElement;
   hit: SVGPathElement;
+  label: SVGTextElement;
   record: AtlasHighlight;
 };
 
@@ -272,14 +273,73 @@ function orderedGroup(record: AtlasHighlight, refs: HighlightShapeRefs): AtlasHi
   return members;
 }
 
-/** The plan one record plays: its mark traced, then the setbacks in turn. */
+/**
+ * Map-outline sequences use only the matched footprint vertices. They give
+ * each silhouette a different reading order while keeping every point fixed
+ * to the City footprint. These are selection cues, not façade animations.
+ */
+function outlineSteps(record: AtlasHighlight, mark: HighlightMark, offset: number): RevealStep[] {
+  const strokes = markStrokes(mark);
+  const motion = record.motion?.id;
+  if (motion === "outline-reverse") {
+    return [{ offset, duration: TRACE_MS, strokes: strokes.map((stroke) => ({ ...stroke, line: [...stroke.line].reverse() })), sweep: false }];
+  }
+  if (motion === "outline-halves") {
+    return strokes.flatMap((stroke) => {
+      const midpoint = 0.5;
+      return [
+        { offset, duration: TRACE_MS, strokes: [{ ...stroke, line: arcOf(stroke.line, 0, midpoint) }], sweep: false },
+        { offset: offset + 110, duration: TRACE_MS, strokes: [{ ...stroke, line: arcOf(stroke.line, midpoint, 1) }], sweep: false },
+      ];
+    });
+  }
+  if (motion === "outline-long-edges") {
+    return strokes.flatMap((stroke) => {
+      const edges = stroke.line.slice(1).map((end, index) => ({
+        index,
+        line: [stroke.line[index], end] as LocalMetres[],
+        length: Math.hypot(end[0] - stroke.line[index][0], end[1] - stroke.line[index][1]),
+      }));
+      const leading = [...edges].sort((a, b) => b.length - a.length).slice(0, 2);
+      const leadingIndices = new Set(leading.map((edge) => edge.index));
+      const rest = edges.filter((edge) => !leadingIndices.has(edge.index));
+      return [
+        { offset, duration: TRACE_MS, strokes: leading.map((edge) => ({ line: edge.line, height: stroke.height })), sweep: false },
+        { offset: offset + 110, duration: TRACE_MS, strokes: rest.map((edge) => ({ line: edge.line, height: stroke.height })), sweep: false },
+      ];
+    });
+  }
+  if (motion === "outline-concave-corner") {
+    return strokes.map((stroke) => {
+      const ring = stroke.line.slice(0, -1);
+      let twiceArea = 0;
+      for (let index = 0; index < ring.length; index += 1) {
+        const here = ring[index];
+        const next = ring[(index + 1) % ring.length];
+        twiceArea += here[0] * next[1] - next[0] * here[1];
+      }
+      const orientation = Math.sign(twiceArea) || 1;
+      const concave = ring.findIndex((point, index) => {
+        const previous = ring[(index + ring.length - 1) % ring.length];
+        const next = ring[(index + 1) % ring.length];
+        const turn = (point[0] - previous[0]) * (next[1] - point[1]) -
+          (point[1] - previous[1]) * (next[0] - point[0]);
+        return turn * orientation < -0.001;
+      });
+      const start = concave < 0 ? 0 : concave;
+      const ordered = [...ring.slice(start), ...ring.slice(0, start)];
+      return { offset, duration: TRACE_MS, strokes: [{ ...stroke, line: [...ordered, ordered[0]] }], sweep: false };
+    });
+  }
+  return [{ offset, duration: TRACE_MS, strokes, sweep: motion === "balcony-sweep" }];
+}
+
+/** The plan one record plays: its outline cue, then any sourced setbacks. */
 function planFor(record: AtlasHighlight, mark: HighlightMark, offset: number, emphasised: boolean, now: number): RevealPlan {
-  const steps: RevealStep[] = [{
-    offset,
-    duration: TRACE_MS,
-    strokes: markStrokes(mark),
-    sweep: record.motion?.id === "balcony-sweep",
-  }];
+  const footprintOnly = record.motion?.id.startsWith("outline-") && record.motion.id !== "outline-trace";
+  const steps = footprintOnly && !emphasised
+    ? [{ offset, duration: TRACE_MS, strokes: markStrokes(mark), sweep: false }]
+    : outlineSteps(record, mark, offset);
   if (emphasised) {
     for (const setback of record.setbacks ?? []) {
       steps.push({
@@ -392,6 +452,9 @@ export function updateHighlightShapes(frame: HighlightFrame) {
     // The mark decides its own visibility from its own points, so a bridge
     // deck that reaches into the frame draws even when its anchor sits outside.
     const painted = strokes.map((stroke) => stroke.line.map((point) => screen(point, stroke.height)));
+    const anchor = screen(record.anchor, height_metres);
+    ref.label.setAttribute("x", anchor[0].toFixed(1));
+    ref.label.setAttribute("y", (anchor[1] - 12).toFixed(1));
     const onScreen = painted.some((line) => line.some(([x, y]) =>
       camera.depthOf([record.anchor[0], height_metres, record.anchor[1]]) > 0 &&
       x > -80 && x < width + 80 && y > -60 && y < height + 60));
@@ -399,7 +462,6 @@ export function updateHighlightShapes(frame: HighlightFrame) {
       ref.group.setAttribute("hidden", "");
       continue;
     }
-    const anchor = screen(record.anchor, height_metres);
     // At city scale the marks stay sparse: the ones nearest the middle of the
     // screen draw, the cap grows with the zoom, and the selection always draws.
     // Close zoom lifts the cap entirely, so the rest of the city arrives
@@ -497,8 +559,9 @@ export default function AtlasHighlightMarks({
             }
             const shape = group.querySelector(".highlight-shape");
             const hit = group.querySelector(".highlight-hit");
-            if (shape instanceof SVGPathElement && hit instanceof SVGPathElement) {
-              refs.set(highlight.id, { group, shape, hit, record: highlight });
+            const label = group.querySelector(".highlight-label");
+            if (shape instanceof SVGPathElement && hit instanceof SVGPathElement && label instanceof SVGTextElement) {
+              refs.set(highlight.id, { group, shape, hit, label, record: highlight });
             }
           }}
           onClick={(event) => onSelect(highlight, event.currentTarget)}
@@ -511,6 +574,7 @@ export default function AtlasHighlightMarks({
         >
           <path className="highlight-shape" />
           <path className="highlight-hit" />
+          <text className="highlight-label" textAnchor="middle" aria-hidden="true">{highlight.name}</text>
         </g>
       ))}
     </svg>

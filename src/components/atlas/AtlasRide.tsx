@@ -26,7 +26,7 @@ import { NEXT_CHAPTER, type ChapterId } from "@/content/atlas-walkthrough";
 import { WELLS_STREET_BRIDGE } from "@/content/atlas-walkthrough";
 import { jumpInstantly, ridePhaseAtProgress, ridePhaseOffset, rideSkipOffset, rideSettleTarget, settleEase, springRide, RIDE_IDLE_MS, RIDE_SETTLE_MS } from "@/content/ride-navigation";
 import CtaLive from "@/components/atlas/CtaLive";
-import AskBox from "@/components/AskBox";
+import AskPrompts from "@/components/AskPrompts";
 import { site } from "@/content/load";
 import type { RiverPan } from "@/lib/atlas-river-renderer";
 import { CITY_MIN_ZOOM } from "@/lib/atlas-city";
@@ -457,7 +457,10 @@ export default function AtlasRide() {
 								<div className="ride-overlay terminal-overlay" role="status" aria-live="polite">
 									<div className="chi-card terminal-card" key="terminal">
 										<CtaLive />
-										<AskBox variant="panel" examples={site.ask_examples} headingId="ride-ask" heading="Ask the agent" />
+										<div className="ask-box terminal-ask-prompts">
+											<p className="sign">Ask the guide</p>
+											<AskPrompts examples={site.ask_examples} />
+										</div>
 										<div className="terminal-actions">
 											{chapter === "featured" ? (
 												<button type="button" className="terminal-next-chapter" onClick={() => selectChapter(NEXT_CHAPTER)}>

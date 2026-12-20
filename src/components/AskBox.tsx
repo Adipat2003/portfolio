@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { publishedProjects, site } from "@/content/load";
+import { useEffect, useRef, useState } from "react";
+import { ctaNetwork, publishedProjects, site } from "@/content/load";
 import { buildRetriever, NO_ANSWER, type Match } from "@/content/retrieval";
 import type { Figure } from "@/content/schema";
 
@@ -17,7 +17,7 @@ const SERVICE_URL = process.env.NEXT_PUBLIC_SERVICE_URL ?? "";
 
 // The retriever indexes exactly what the page renders, so an answer can never
 // come from a record the reader is not looking at.
-const { retrieve } = buildRetriever({ site, projects: publishedProjects });
+const { retrieve } = buildRetriever({ site, projects: publishedProjects, transit: ctaNetwork });
 
 /** A figure keeps its own hedging, so it is shown exactly as the record has it. */
 function FigureLine({ figure }: { figure: Figure }) {
@@ -82,7 +82,7 @@ function MatchBody({ match }: { match: Match }) {
   return (
     <div className="ask-result">
       <h3>{match.title}</h3>
-      <p>{match.body}</p>
+      <p>{linkedText(match.body)}</p>
     </div>
   );
 }
@@ -95,22 +95,42 @@ function matchSource(match: Match): string {
   return match.source;
 }
 
+const ANSWER_LINK = /(https:\/\/[^\s]+|\/portfolio\/[A-Za-z0-9._~/-]+)/g;
+const SAFE_PORTFOLIO_PATH = /^\/portfolio\/(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9._~/-]+$/;
+
+function linkedText(text: string) {
+  return text.split(ANSWER_LINK).map((part, index) => {
+    const href = part.replace(/[.,;:!?]+$/, "");
+    const external = /^https:\/\//.test(part);
+    const internal = SAFE_PORTFOLIO_PATH.test(href);
+    if (!external && !internal) return part;
+    return (
+      <a key={`${href}-${index}`} href={href} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined}>
+        {href}
+      </a>
+    );
+  });
+}
+
 export default function AskBox({
   examples,
   headingId,
   heading,
   variant = "section",
+  initialQuestion,
 }: {
   examples: AskExample[];
   headingId: string;
   heading: string;
   variant?: "section" | "panel";
+  initialQuestion?: { id: number; question: string } | null;
 }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Match[] | null>(null);
   const [polished, setPolished] = useState<{ answer: string; sources: string[] } | null>(null);
   const [pending, setPending] = useState(false);
   const [polishing, setPolishing] = useState(false);
+  const askedRequest = useRef<number | null>(null);
 
   function ask(question: string) {
     setQuery(question);
@@ -157,6 +177,12 @@ export default function AskBox({
     }
     setResults(retrieve(question));
   }
+
+  useEffect(() => {
+    if (!initialQuestion || askedRequest.current === initialQuestion.id) return;
+    askedRequest.current = initialQuestion.id;
+    ask(initialQuestion.question);
+  }, [initialQuestion?.id]);
 
   const answered = results !== null;
   const declined = answered && results.length === 0;

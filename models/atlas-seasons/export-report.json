@@ -1,0 +1,227 @@
+{
+  "tool": "sculta-3d",
+  "version": "sculta 0.4.7",
+  "elements": [
+    {
+      "source": "models/atlas-seasons/autumn-leaf-cluster.sculta",
+      "mesh": "models/atlas-seasons/autumn-leaf-cluster.obj",
+      "preview": "models/atlas-seasons/autumn-leaf-cluster.png",
+      "blueprint": "models/atlas-seasons/autumn-leaf-cluster.svg",
+      "parts": [
+        {
+          "name": "leafA",
+          "vertices": 26,
+          "faces": 32,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "leafB",
+          "vertices": 26,
+          "faces": 32,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "leafC",
+          "vertices": 26,
+          "faces": 32,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "leafD",
+          "vertices": 26,
+          "faces": 32,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "leafE",
+          "vertices": 26,
+          "faces": 32,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        }
+      ]
+    },
+    {
+      "source": "models/atlas-seasons/spring-blossom.sculta",
+      "mesh": "models/atlas-seasons/spring-blossom.obj",
+      "preview": "models/atlas-seasons/spring-blossom.png",
+      "blueprint": "models/atlas-seasons/spring-blossom.svg",
+      "parts": [
+        {
+          "name": "flowerA1",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "flowerA2",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "flowerA3",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "flowerB1",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "flowerB2",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "flowerB3",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "flowerC1",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "flowerC2",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "flowerC3",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "leafA",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "leafB",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "leafC",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "stemA",
+          "vertices": 14,
+          "faces": 9,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "stemB",
+          "vertices": 14,
+          "faces": 9,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "stemC",
+          "vertices": 14,
+          "faces": 9,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        }
+      ]
+    },
+    {
+      "source": "models/atlas-seasons/summer-river-greenery.sculta",
+      "mesh": "models/atlas-seasons/summer-river-greenery.obj",
+      "preview": "models/atlas-seasons/summer-river-greenery.png",
+      "blueprint": "models/atlas-seasons/summer-river-greenery.svg",
+      "parts": [
+        {
+          "name": "leafA",
+          "vertices": 26,
+          "faces": 32,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "leafB",
+          "vertices": 26,
+          "faces": 32,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "leafC",
+          "vertices": 26,
+          "faces": 32,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "stem",
+          "vertices": 16,
+          "faces": 10,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        }
+      ]
+    },
+    {
+      "source": "models/atlas-seasons/winter-snow-drift.sculta",
+      "mesh": "models/atlas-seasons/winter-snow-drift.obj",
+      "preview": "models/atlas-seasons/winter-snow-drift.png",
+      "blueprint": "models/atlas-seasons/winter-snow-drift.svg",
+      "parts": [
+        {
+          "name": "center",
+          "vertices": 26,
+          "faces": 32,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "left",
+          "vertices": 26,
+          "faces": 32,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "right",
+          "vertices": 26,
+          "faces": 32,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        }
+      ]
+    }
+  ]
+}

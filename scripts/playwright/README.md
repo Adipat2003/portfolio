@@ -69,6 +69,16 @@ fixed clear daylight, and the output reports the renderer and frame
 intervals for downtown and the pilot. Phone viewport numbers come from the
 browser and GPU running the check.
 
+Run the separate full-source foliage regression with:
+
+```sh
+BASE_URL=http://localhost:3107/portfolio/ npm exec --yes --package=playwright@1.64.1 -- node scripts/playwright/atlas-foliage.mjs
+```
+
+This checks phone-class GPU buffer size, full source-tree counts, rapid zoom,
+neighborhood buffer eviction, and a missing foliage asset while preserving the
+city renderer.
+
 Use the fixed Atlas compositions for visual comparisons and frame sampling:
 
 ```sh

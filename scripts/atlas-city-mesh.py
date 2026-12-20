@@ -32,8 +32,7 @@ detail_street_triangles = 2_500
 detail_arterial_triangles = 550
 detail_triangles = 20_000
 detail_bytes = 300_000
-detail_tree_instances = 128
-tree_cell = 140
+foliage_bytes = 850_000
 road_widths = {
     "motorway": 15, "trunk": 13, "primary": 11, "secondary": 9, "tertiary": 7,
     "residential": 5, "unclassified": 5, "living_street": 4, "pedestrian": 4,
@@ -182,20 +181,6 @@ def spread(items, cell_size, location):
         ranked.append((ranks[cell], item))
         ranks[cell] += 1
     return (item for _, item in sorted(ranked))
-
-
-def select_tree_instances(candidates):
-    """Choose a stable, spatially spread sample that fits the tile geometry budget."""
-    cells = {}
-    for tree in candidates:
-        osm_id, x, z = tree[:3]
-        cell = math.floor(x / tree_cell), math.floor(z / tree_cell)
-        rank = (osm_id * 2_654_435_761) & 0xFFFFFFFF
-        previous = cells.get(cell)
-        if previous is None or (rank, osm_id) < (previous[0], previous[1][0]):
-            cells[cell] = rank, tree
-    selected = sorted(cells.values(), key=lambda item: (item[0], item[1][0]))[:detail_tree_instances]
-    return [tree for _, tree in selected]
 
 
 def render_city_tree(mesh, x, z, height, width, ground, seed):
@@ -495,16 +480,23 @@ def main():
         counts["roads"] += main_roads
         connecting_roads, _ = roads(detail, spread(remaining, road_cell, street_center), ground, detail_arterial_triangles)
         local_roads, _ = roads(detail, spread(streets, road_cell, street_center), ground, detail_street_triangles)
-        selected_trees = select_tree_instances(trees)
-        for _, x, z, height, width, seed in selected_trees:
-            render_city_tree(detail, x, z, height, width, ground(x, z), seed)
+        foliage = bytearray()
+        for _, x, z, height, width, seed in trees:
+            render_city_tree(foliage, x, z, height, width, ground(x, z), seed)
         local_buildings, broad_buildings = structures(overview, detail, ground, buildings)
         counts["buildings"] += broad_buildings
         metrics = {"roads": local_roads + connecting_roads, "sourceRoadSegments": len(streets) + len(remaining),
                    "sourceBuildings": len(buildings), "sourceTrees": len(trees),
-                   "treeInstances": len(selected_trees), "treeTriangles": len(selected_trees) * 8,
+                   "treeInstances": len(trees), "treeTriangles": len(trees) * 8,
                    **local_buildings}
-        tiles.append(mesh_asset(name.split(".")[0], bounds, detail, metrics, detail_bytes, args.check))
+        tile = mesh_asset(name.split(".")[0], bounds, detail, metrics, detail_bytes, args.check)
+        if foliage:
+            foliage_id = f"{tile['id']}-foliage"
+            asset = mesh_asset(foliage_id, bounds, foliage, {"treeInstances": len(trees)}, foliage_bytes, args.check)
+            tile["foliage"] = {"id": foliage_id, "bytes": asset["bytes"], "triangles": asset["triangles"]}
+        else:
+            tile["foliage"] = None
+        tiles.append(tile)
     counts["runways"] = airport_runways(overview, ground)
     manifest = {"overview": mesh_asset("city-overview", world, overview, dict(counts), 850_000, args.check),
                 "tiles": tiles}
