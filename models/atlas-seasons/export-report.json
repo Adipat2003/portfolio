@@ -52,30 +52,107 @@
       "blueprint": "models/atlas-seasons/spring-blossom.svg",
       "parts": [
         {
-          "name": "petalA",
-          "vertices": 26,
-          "faces": 32,
+          "name": "flowerA1",
+          "vertices": 23,
+          "faces": 28,
           "watertight": "ok",
           "nonManifoldEdges": 0
         },
         {
-          "name": "petalB",
-          "vertices": 26,
-          "faces": 32,
+          "name": "flowerA2",
+          "vertices": 23,
+          "faces": 28,
           "watertight": "ok",
           "nonManifoldEdges": 0
         },
         {
-          "name": "petalC",
-          "vertices": 26,
-          "faces": 32,
+          "name": "flowerA3",
+          "vertices": 23,
+          "faces": 28,
           "watertight": "ok",
           "nonManifoldEdges": 0
         },
         {
-          "name": "stem",
-          "vertices": 24,
-          "faces": 18,
+          "name": "flowerB1",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "flowerB2",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "flowerB3",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "flowerC1",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "flowerC2",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "flowerC3",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "leafA",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "leafB",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "leafC",
+          "vertices": 23,
+          "faces": 28,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "stemA",
+          "vertices": 14,
+          "faces": 9,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "stemB",
+          "vertices": 14,
+          "faces": 9,
+          "watertight": "ok",
+          "nonManifoldEdges": 0
+        },
+        {
+          "name": "stemC",
+          "vertices": 14,
+          "faces": 9,
           "watertight": "ok",
           "nonManifoldEdges": 0
         }

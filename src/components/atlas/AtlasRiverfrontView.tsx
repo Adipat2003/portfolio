@@ -10,6 +10,7 @@ import { mountRiverRenderer, riverCamera, riverEntryZoom, RIVER_MARINA, RIVER_WI
 import { CITY_CAPTURE_ZOOM, CITY_CPU_TILES, CITY_DESCENT_ZOOM, CITY_DESTINATIONS, CITY_LABEL_ZOOM, CITY_MIN_ZOOM, CITY_OVERVIEW, nearbyCityDetails } from "@/lib/atlas-city";
 import type { CityDestination } from "@/lib/atlas-city";
 import type { getRiverEnvironment } from "@/lib/atlas-river-environment";
+import type { ChicagoSeason } from "@/content/atlas-seasons";
 import { projectRailcar } from "@/lib/atlas-railcar";
 import { createEntityEngine, entityRequests } from "@/lib/atlas-entities";
 import { atlasDiscoveries, type AtlasDiscovery } from "@/content/atlas-discoveries";
@@ -33,6 +34,7 @@ export type RiverfrontMode = "guide" | "explore" | "choose";
 type Props = {
 	orbit: TowerOrbit;
 	env: ReturnType<typeof getRiverEnvironment>;
+	season: ChicagoSeason;
 	place: RiverLandmark;
 	landmarkSelected?: boolean;
 	snow: number;
@@ -182,6 +184,8 @@ export default function AtlasRiverfrontView(props: Props) {
 	const [selectedStop, setSelectedStop] = useState<string | null>(null);
 	const ctaFrame = useRef("");
 	const current = useRef(props);
+	const activeSeason = useRef(props.season);
+	activeSeason.current = props.season;
 	const entryFinished = useRef(!props.autoZoom);
 	const entryFactor = useRef(1);
 	const redraw = useRef<(() => void) | null>(null);
@@ -515,7 +519,7 @@ export default function AtlasRiverfrontView(props: Props) {
 				if (animating && ambientFrame !== undefined) ambientTime += Math.min(140, time - ambientFrame) / 1000;
 				ambientFrame = animating ? time : undefined;
 				const camera = renderer.draw(view, target,
-					env, scheduledColors, reduced.matches ? 0 : ambientTime, snow, cameraPan, cameraGuide, reduced.matches);
+					env, scheduledColors, reduced.matches ? 0 : ambientTime, snow, cameraPan, cameraGuide, reduced.matches, activeSeason.current);
 				updateDiscoveries(camera, element);
 				const entityState = renderer.entityState;
 				element.dataset.entities = String(entityState?.models ?? 0);
