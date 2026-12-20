@@ -1,0 +1,6 @@
+# Summer riverfront greenery, repeated at six foliage centers in the bake.
+# Faces +Y, Z is up. Broad leaves stay low to preserve nearby map labels.
+stem = cylinder(.018,.42,segs=8) | move(0,0,.21)
+leafA = sphere(1,segs=8,rings=4) | scale(.11,.018,.055) | rot(0,0,28) | move(.10,0,.23)
+leafB = sphere(1,segs=8,rings=4) | scale(.11,.018,.055) | rot(0,0,-32) | move(-.08,.02,.31)
+leafC = sphere(1,segs=8,rings=4) | scale(.12,.03,.04) | move(.02,-.02,.39)

@@ -488,7 +488,7 @@ export default function WillisRiverfront({
 		<section className="willis-riverfront" aria-labelledby="willis-heading" data-renderer={renderer} data-mode={mode} data-guide-stop={guideStop?.id} data-time={time} data-weather={weather} data-season={season}>
 			{renderer === "fallback" ? <IllustratedRiverfront orbit={orbit} close={close} /> :
 				<div className="willis-vista riverfront-vista">
-					<AtlasRiverfrontView orbit={orbit} env={env} place={place} landmarkSelected={landmarkSelected} close={closeDetail} status={(status) => {
+					<AtlasRiverfrontView orbit={orbit} env={env} season={resolvedSeason} place={place} landmarkSelected={landmarkSelected} close={closeDetail} status={(status) => {
 							if (status === "ready") hasOpened.current = true;
 							else if (mode !== "guide") onFallback?.();
 							setRenderer(status);

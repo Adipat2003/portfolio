@@ -2,7 +2,8 @@ import { CITY_DETAIL_DISTANCE, CITY_EDGE_MARGIN, CITY_MIN_ZOOM, CITY_OVERVIEW, c
 import neighborhoods from "../../content/atlas-neighborhoods.json" with { type: "json" };
 import { riverLandmarks } from "../content/river-landmarks";
 import { riverSeasonThemes } from "../content/atlas-seasons";
-import type { RiverSeasonTheme } from "../content/atlas-seasons";
+import type { RiverSeasonTheme, ChicagoSeason as RiverSeason } from "../content/atlas-seasons";
+import { seasonalGeometry } from "./atlas-seasonal-geometry";
 import type { OrbitView } from "@/content/willis-tower";
 import type { getRiverEnvironment } from "./atlas-river-environment";
 import { ENTITY_CAST, ENTITY_STRIDE, type EntityEngine } from "./atlas-entities";
@@ -309,7 +310,7 @@ varying vec2 vStyle;
 uniform vec3 uEye, uMastLow, uMastHigh;
 uniform vec2 uResolution;
 uniform float uReflection, uNight, uVisibility, uWind, uTime, uWet, uSnow, uLeaf, uAutumn;
-uniform float uDetailAlpha, uCityLayer, uBaseVisible;
+uniform float uDetailAlpha, uCityLayer, uBaseVisible, uSeasonAlpha;
 uniform vec3 uFoliageSpring, uFoliageSummer, uFoliageAutumn, uBlossom;
 uniform float uBloom;
 uniform vec4 uDowntownBounds, uWestBounds, uSouthBounds, uCityBounds;
@@ -557,13 +558,21 @@ void main() {
 		vec3 fall = mix(uFoliageAutumn*.78,uFoliageAutumn*1.18,seed);
 		vec3 growing = mix(summer,spring,uBloom);
 		surface = mix(vec3(.36,.32,.28),mix(growing,fall,uAutumn),uLeaf);
-		float blossomPatch = step(.63,hash(floor(vPosition.xz*.21)+seed));
+		// Keep blossoms coherent per source tree. A position hash per fragment
+		// breaks the imported crown into a distracting checkerboard.
+		float blossomPatch = step(.70,hash(vec2(seed*7919.0,5.0)));
 		surface = mix(surface,uBlossom,uBloom*uLeaf*blossomPatch*.72);
 	}
 	if (mat == 6.0) {
 		surface = vec3(.62,.60,.53);
 		emit = mix(uMastLow,uMastHigh,smoothstep(449.0,524.0,vPosition.y))*uNight*.9;
 	}
+	if (mat == 39.0) surface = vec3(.96,.63,.78);
+	if (mat == 40.0) surface = vec3(.31,.57,.25);
+	if (mat == 41.0) surface = vec3(.91,.35,.10);
+	if (mat == 42.0) surface = vec3(.91,.96,1.0);
+	if (mat == 43.0) surface = vec3(.27,.17,.11);
+	if (mat == 44.0) surface = vec3(.42,.62,.30);
 	// Living entity materials carry their own dye so one draw call covers every
 	// part family in a scene.
 	if (mat == 27.0) surface = mix(vec3(.23,.26,.32),vec3(.55,.58,.63),seed);
@@ -579,7 +588,7 @@ void main() {
 	if (mat == 36.0) surface = mix(vec3(.85,.83,.77),vec3(.97,.96,.92),seed);
 	if (mat == 37.0) surface = mix(vec3(.68,.70,.74),vec3(.92,.93,.95),seed);
 	if (mat == 38.0) surface = vec3(.57,.59,.63);
-	float snow = uSnow*smoothstep(.40,.98,normal.y)*(mat == 6.0 ? 0.0 : .82);
+	float snow = uSnow*smoothstep(.40,.98,normal.y)*(mat == 6.0 || mat >= 39.0 ? 0.0 : .82);
 	if (snow > .001) {
 		float accumulation = roof > .5 || mat == 10.0 || mat == 12.0 ? .96 : mat == 23.0 ? .30 : .56;
 		float windScour = .76+.24*noise(vPosition.xz*.067);
@@ -591,12 +600,12 @@ void main() {
 	surface = mix(surface*(1.0-uWet*absorption),vec3(.89,.915,.94),snow);
 	float lowSun = (1.0-smoothstep(.10,.57,uSun.y))*(1.0-uClouds*.61);
 	vec3 sunTint = mix(vec3(1.0,.91,.76),vec3(1.0,.67,.40),lowSun);
-	vec3 color = surface*(ambient+sunTint*sunshine(vPosition,normal,lit)*.82)+emit;
+	vec3 color = mat >= 39.0 ? surface : surface*(ambient+sunTint*sunshine(vPosition,normal,lit)*.82)+emit;
 
-	vec3 shaded = coveredColor(mix(color,air,haze),mat);
+	vec3 shaded = mat >= 39.0 ? color : coveredColor(mix(color,air,haze),mat);
 	// Only the living entities carry a fractional material code, and only they
 	// dissolve into the haze beyond their detail distance.
-	gl_FragColor = vec4(mix(air,shaded,mat < 27.0 ? 1.0 : fade),1.0);
+	gl_FragColor = vec4(mix(air,shaded,mat < 27.0 || mat >= 39.0 ? 1.0 : fade),mat >= 39.0 ? uSeasonAlpha : 1.0);
 }
 `;
 
@@ -770,6 +779,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	gl.bufferSubData(gl.ARRAY_BUFFER, mesh.byteLength, landmarks);
 	type Layer = { buffer: WebGLBuffer; count: number; fadeStart: number };
 	const details = new Map<string, Layer>();
+	const seasonalLayers = new Map<string, Layer>();
 	let overview: Layer | undefined;
 	function upload(vertices: Float32Array): Layer | undefined {
 		const buffer = gl.createBuffer();
@@ -777,6 +787,10 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 		gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
 		gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
 		return { buffer, count: vertices.length / 8, fadeStart: performance.now() };
+	}
+	for (const item of seasonalGeometry) {
+		const layer = upload(new Float32Array(item.data));
+		if (layer) seasonalLayers.set(item.season, layer);
 	}
 	const birds = gl.createBuffer();
 	const flock = new Float32Array(gulls.length * 12 * 8);
@@ -812,8 +826,30 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, 1024, 1024);
 	gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shadowDepth);
 	let lastSun = "";
+	let currentSeason: RiverSeason = "summer";
+	let seasonChangedAt = 0;
+	let transitionFrom: Partial<Record<RiverSeason, number>> = { summer: 1 };
+	const seasonNames: readonly RiverSeason[] = ["spring", "summer", "autumn", "winter"];
+	function seasonWeights(now: number, reducedMotion: boolean): Partial<Record<RiverSeason, number>> {
+		if (reducedMotion) return { [currentSeason]: 1 };
+		const fraction = Math.max(0, Math.min(1, (now - seasonChangedAt) / 360));
+		const eased = fraction * fraction * (3 - 2 * fraction);
+		const weights: Partial<Record<RiverSeason, number>> = {};
+		for (const name of seasonNames) {
+			const from = transitionFrom[name] ?? 0;
+			const target = name === currentSeason ? 1 : 0;
+			const weight = from + (target - from) * eased;
+			if (weight > .001) weights[name] = weight;
+		}
+		return weights;
+	}
 
-	function draw(view: OrbitView, target: Vec, env: RiverEnvironment, palette: string[], time: number, snow: number, pan: RiverPan, guide?: RiverGuide, reducedMotion = false) {
+	function draw(view: OrbitView, target: Vec, env: RiverEnvironment, palette: string[], time: number, snow: number, pan: RiverPan, guide?: RiverGuide, reducedMotion = false, season: RiverSeason = "summer") {
+		if (season !== currentSeason) {
+			transitionFrom = seasonWeights(performance.now(), reducedMotion);
+			currentSeason = season;
+			seasonChangedAt = performance.now();
+		}
 		const theme = env.theme ?? riverSeasonThemes.summer;
 		const cssWidth = Math.max(1, canvas.clientWidth), cssHeight = Math.max(1, canvas.clientHeight);
 		const pixelRatio = Math.min(devicePixelRatio || 1, 2, 2560 / cssWidth, Math.sqrt(3_200_000 / (cssWidth * cssHeight)));
@@ -993,6 +1029,31 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			}
 			world.value("uCityLayer", 0);
 			world.value("uDetailAlpha", 1);
+			if (!isReflection) {
+				const weights = seasonWeights(performance.now(), reducedMotion);
+				gl.enable(gl.BLEND);
+				gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+				gl.enable(gl.DEPTH_TEST);
+				gl.depthMask(false);
+				let seasonalDraws = 0;
+				let seasonalVertices = 0;
+				for (const seasonName of seasonNames) {
+					const alpha = weights[seasonName] ?? 0;
+					const layer = seasonalLayers.get(seasonName);
+					if (!layer || alpha <= 0) continue;
+					world.value("uSeasonAlpha", alpha);
+					paintLayer(layer.buffer, layer.count);
+					seasonalDraws += 1;
+					seasonalVertices += layer.count;
+				}
+				gl.depthMask(true);
+				gl.enable(gl.DEPTH_TEST);
+				gl.disable(gl.BLEND);
+				world.value("uSeasonAlpha", 1);
+				canvas.dataset.seasonal = currentSeason;
+				canvas.dataset.seasonalDraws = String(seasonalDraws);
+				canvas.dataset.seasonalVertices = String(seasonalVertices);
+			}
 			if (entities && !isReflection) {
 				// The clouds follow the wind the sky and the waves already use.
 				const drift = [-windDirection[0], -windDirection[1]] as const;
@@ -1119,6 +1180,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 		get detailIds() { return [...details.keys()].sort(); },
 		dispose() {
 			for (const { buffer } of details.values()) gl.deleteBuffer(buffer);
+			for (const { buffer } of seasonalLayers.values()) gl.deleteBuffer(buffer);
 			if (overview) gl.deleteBuffer(overview.buffer);
 			gl.deleteProgram(skyPass.program);
 			gl.deleteProgram(world.program);
