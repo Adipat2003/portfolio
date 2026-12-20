@@ -12,10 +12,10 @@ import type { AtlasHighlight, HighlightMark, LocalMetres } from "@/content/atlas
  * outline they were matched against. Architecture draws the building's own City
  * footprint outline from the building registry.
  *
- * A reveal follows the registry motion preset the record carries, so the motion
- * describes a physical feature that was verified rather than decoration. Reduced
- * motion paints the final state with no reveal at all, so a mark is never left
- * half drawn.
+ * A reveal follows the record's sourced building feature or its fixed City
+ * footprint outline. Footprint sequences never imply unverified facade detail
+ * or move the city geometry. Reduced motion paints the final state with no
+ * reveal at all, so a mark is never left half drawn.
  */
 
 export type HighlightShapeRef = {
@@ -273,14 +273,73 @@ function orderedGroup(record: AtlasHighlight, refs: HighlightShapeRefs): AtlasHi
   return members;
 }
 
-/** The plan one record plays: its mark traced, then the setbacks in turn. */
+/**
+ * Map-outline sequences use only the matched footprint vertices. They give
+ * each silhouette a different reading order while keeping every point fixed
+ * to the City footprint. These are selection cues, not façade animations.
+ */
+function outlineSteps(record: AtlasHighlight, mark: HighlightMark, offset: number): RevealStep[] {
+  const strokes = markStrokes(mark);
+  const motion = record.motion?.id;
+  if (motion === "outline-reverse") {
+    return [{ offset, duration: TRACE_MS, strokes: strokes.map((stroke) => ({ ...stroke, line: [...stroke.line].reverse() })), sweep: false }];
+  }
+  if (motion === "outline-halves") {
+    return strokes.flatMap((stroke) => {
+      const midpoint = 0.5;
+      return [
+        { offset, duration: TRACE_MS, strokes: [{ ...stroke, line: arcOf(stroke.line, 0, midpoint) }], sweep: false },
+        { offset: offset + 110, duration: TRACE_MS, strokes: [{ ...stroke, line: arcOf(stroke.line, midpoint, 1) }], sweep: false },
+      ];
+    });
+  }
+  if (motion === "outline-long-edges") {
+    return strokes.flatMap((stroke) => {
+      const edges = stroke.line.slice(1).map((end, index) => ({
+        index,
+        line: [stroke.line[index], end] as LocalMetres[],
+        length: Math.hypot(end[0] - stroke.line[index][0], end[1] - stroke.line[index][1]),
+      }));
+      const leading = [...edges].sort((a, b) => b.length - a.length).slice(0, 2);
+      const leadingIndices = new Set(leading.map((edge) => edge.index));
+      const rest = edges.filter((edge) => !leadingIndices.has(edge.index));
+      return [
+        { offset, duration: TRACE_MS, strokes: leading.map((edge) => ({ line: edge.line, height: stroke.height })), sweep: false },
+        { offset: offset + 110, duration: TRACE_MS, strokes: rest.map((edge) => ({ line: edge.line, height: stroke.height })), sweep: false },
+      ];
+    });
+  }
+  if (motion === "outline-concave-corner") {
+    return strokes.map((stroke) => {
+      const ring = stroke.line.slice(0, -1);
+      let twiceArea = 0;
+      for (let index = 0; index < ring.length; index += 1) {
+        const here = ring[index];
+        const next = ring[(index + 1) % ring.length];
+        twiceArea += here[0] * next[1] - next[0] * here[1];
+      }
+      const orientation = Math.sign(twiceArea) || 1;
+      const concave = ring.findIndex((point, index) => {
+        const previous = ring[(index + ring.length - 1) % ring.length];
+        const next = ring[(index + 1) % ring.length];
+        const turn = (point[0] - previous[0]) * (next[1] - point[1]) -
+          (point[1] - previous[1]) * (next[0] - point[0]);
+        return turn * orientation < -0.001;
+      });
+      const start = concave < 0 ? 0 : concave;
+      const ordered = [...ring.slice(start), ...ring.slice(0, start)];
+      return { offset, duration: TRACE_MS, strokes: [{ ...stroke, line: [...ordered, ordered[0]] }], sweep: false };
+    });
+  }
+  return [{ offset, duration: TRACE_MS, strokes, sweep: motion === "balcony-sweep" }];
+}
+
+/** The plan one record plays: its outline cue, then any sourced setbacks. */
 function planFor(record: AtlasHighlight, mark: HighlightMark, offset: number, emphasised: boolean, now: number): RevealPlan {
-  const steps: RevealStep[] = [{
-    offset,
-    duration: TRACE_MS,
-    strokes: markStrokes(mark),
-    sweep: record.motion?.id === "balcony-sweep",
-  }];
+  const footprintOnly = record.motion?.id.startsWith("outline-") && record.motion.id !== "outline-trace";
+  const steps = footprintOnly && !emphasised
+    ? [{ offset, duration: TRACE_MS, strokes: markStrokes(mark), sweep: false }]
+    : outlineSteps(record, mark, offset);
   if (emphasised) {
     for (const setback of record.setbacks ?? []) {
       steps.push({

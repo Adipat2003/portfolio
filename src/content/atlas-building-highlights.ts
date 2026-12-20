@@ -48,8 +48,8 @@
  */
 
 export type AtlasBuildingMotion = {
-  id: "outline-trace" | "setback-trace" | "towers-in-succession" | "clock-tower" | "balcony-sweep";
-  /** The physical feature that reasons the effect. */
+  id: "outline-trace" | "outline-reverse" | "outline-halves" | "outline-long-edges" | "outline-concave-corner" | "setback-trace" | "towers-in-succession" | "clock-tower" | "balcony-sweep";
+  /** A verified building feature or a map-outline treatment. */
   reason: string;
   order?: "west-to-east" | "east-to-west" | "north-to-south" | "sequential";
   /** towers-in-succession only. */
@@ -180,7 +180,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
       [858.3, -1525.4],
     ],
     anchors: { ground: [790.8, 0, -1554.4] },
-    motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
+    motion: { id: "outline-halves", reason: "the matched City footprint is an irregular perimeter, so its two outline halves arrive in sequence without implying façade detail" },
     sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://875northmichiganavenue.com/"],
   },
   {
@@ -211,7 +211,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
       [935.0, -24.5],
     ],
     anchors: { ground: [911.8, 0, -53.7] },
-    motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
+    motion: { id: "outline-long-edges", reason: "the matched City footprint is a broad quadrilateral, so its two longest perimeter edges lead the map-outline reveal" },
     sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://www.aon.com/"],
   },
   {
@@ -225,7 +225,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
       [832.2, -96.4],
     ],
     anchors: { ground: [812.9, 0, -68.3] },
-    motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
+    motion: { id: "outline-halves", reason: "the matched City footprint is a compact quadrilateral, so its two outline halves arrive in sequence without implying façade detail" },
     sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/hz9b-7nh8"],
   },
   {
@@ -310,7 +310,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
       [463.2, -429.5],
     ],
     anchors: { ground: [503.5, 0, -452.7] },
-    motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
+    motion: { id: "outline-reverse", reason: "the matched City footprint has an angled perimeter, so selection retraces that outline from the opposite end" },
     sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://trumphotels.com/chicago"],
   },
   {
@@ -324,7 +324,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
       [589.7, 857.2],
     ],
     anchors: { ground: [569.6, 0, 822.6] },
-    motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
+    motion: { id: "outline-long-edges", reason: "the matched City footprint is a narrow quadrilateral, so its two longest perimeter edges lead the map-outline reveal" },
     sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/hz9b-7nh8"],
   },
   {
@@ -339,7 +339,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
       [67.6, -213.8],
     ],
     anchors: { ground: [93.2, 0, -193.6] },
-    motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
+    motion: { id: "outline-reverse", reason: "the matched City footprint is a compact quadrilateral, so selection retraces that outline from the opposite end" },
     sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://www.relatedmidwest.com/our-company/properties/oneeleven", "https://www.skyscrapercenter.com/building/oneeleven/14291"],
   },
   {
@@ -376,7 +376,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
       [666.6, -555.9],
     ],
     anchors: { ground: [637.7, 0, -563.5], camera: [431.90, 45.00, -761.80] },
-    motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
+    motion: { id: "outline-halves", reason: "the matched City footprint is a long perimeter, so its two outline halves arrive in sequence without implying façade detail" },
     sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/uct4-hrvh"],
   },
   {
@@ -398,7 +398,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
       [808.3, -606.5],
     ],
     anchors: { ground: [764.5, 0, -638.7], camera: [553.70, 52.00, -838.80] },
-    motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
+    motion: { id: "outline-concave-corner", reason: "the matched City footprint has an inset corner, so the map-outline reveal begins at that corner" },
     sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/uct4-hrvh", "https://www.tribunetower.com/"],
   },
   {
@@ -425,7 +425,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
       [45.1, 750.1],
     ],
     anchors: { ground: [18.9, 0, 811.6], camera: [2.00, 64.00, 750.00] },
-    motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
+    motion: { id: "outline-concave-corner", reason: "the matched City footprint has an inset corner, so the map-outline reveal begins at that corner" },
     sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/uct4-hrvh"],
   },
   {
@@ -441,7 +441,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
       [257.7, 868.9],
     ],
     anchors: { ground: [245.1, 0, 809.0] },
-    motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
+    motion: { id: "outline-long-edges", reason: "the matched City footprint is long and narrow, so its two longest perimeter edges lead the map-outline reveal" },
     sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/uct4-hrvh"],
   },
   {
@@ -455,7 +455,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
       [279.6, 819.6],
     ],
     anchors: { ground: [291.4, 0, 843.3] },
-    motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
+    motion: { id: "outline-long-edges", reason: "the matched City footprint is a narrow quadrilateral, so its two longest perimeter edges lead the map-outline reveal" },
     sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/uct4-hrvh"],
   },
   {
@@ -473,7 +473,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
       [142.4, -474.9],
     ],
     anchors: { ground: [185.2, 0, -450.7] },
-    motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
+    motion: { id: "outline-reverse", reason: "the matched City footprint has a stepped perimeter, so selection retraces that outline from the opposite end" },
     sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://data.cityofchicago.org/d/hz9b-7nh8"],
   },
   {
@@ -514,7 +514,7 @@ export const ATLAS_BUILDING_HIGHLIGHTS = [
       [-309.2, -363.6],
     ],
     anchors: { ground: [-235.7, 0, -415.3] },
-    motion: { id: "outline-trace", reason: "no verified sub-structure drives the effect, so the default footprint trace applies" },
+    motion: { id: "outline-halves", reason: "the matched City footprint spans a broad perimeter, so its two outline halves arrive in sequence without implying façade detail" },
     sources: ["https://data.cityofchicago.org/d/syp8-uezg", "https://themart.com/"],
   },
 ] as const;

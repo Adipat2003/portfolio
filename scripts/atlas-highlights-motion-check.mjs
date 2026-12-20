@@ -218,10 +218,35 @@ ok("the clock tower reveals before the north addition",
 	", north strokes " + strokesOf(shape("building-wrigley-building-north-tower", wrigleyRefs)).length);
 advance(500);
 const northLater = strokesOf(shape("building-wrigley-building-north-tower", wrigleyRefs));
-ok("the north addition step lands after the clock tower", northLater.length === 1 && northLater[0].length === 9,
-	"strokes " + northLater.length + ", points " + northLater[0].length);
+ok("the north addition follows the selected clock tower with its fixed outline", northLater.length === 1 && northLater[0].length === 9,
+	"strokes " + northLater.length + ", points " + (northLater[0]?.length ?? 0));
 
-// 6. A selected restaurant traces the storefront band it names, not the awning,
+// 6. The other thirteen matched footprints each use a restrained, fixed
+//    outline sequence. Their final projected vertices remain the City ring.
+const outlineOnly = allHighlights.filter((entry) => entry.category === "architecture" &&
+	!["setback-trace", "towers-in-succession", "clock-tower", "balcony-sweep"].includes(entry.motion?.id));
+ok("the remaining thirteen matched buildings have outline-based selections", outlineOnly.length === 13,
+	"records " + outlineOnly.length);
+const outlineCamera = {
+	project: ([x, _y, z]) => [0.5 + x / 4000, 0.5 + z / 4000],
+	depthOf: () => 1,
+	center: [0, 0],
+};
+for (const entry of outlineOnly) {
+	const refs = buildRefs(allHighlights);
+	const frame = { ...makeFrame(refs, outlineCamera, 0.5, entry.id, null), width: 4000, height: 4000 };
+	marks.updateHighlightShapes(frame);
+	advance(80);
+	const early = shape(entry.id, refs);
+	advance(900);
+	const final = strokesOf(shape(entry.id, refs)).flat();
+	const wanted = [...entry.mark.ring, entry.mark.ring[0]].map(([x, z]) => [Number(((0.5 + x / 4000) * 4000).toFixed(1)), Number(((0.5 + z / 4000) * 4000).toFixed(1))]);
+	const everyVertex = wanted.every(([x, y]) => final.some(([fx, fy]) => Math.hypot(x - fx, y - fy) < 0.2));
+	ok(entry.name + " animates its fixed matched outline", early.length > 0 && everyVertex,
+		"preset " + entry.motion?.id + ", vertices " + final.length + "/" + wanted.length);
+}
+
+// 7. A selected restaurant traces the storefront band it names, not the awning,
 //    and its mark stays at the approximate anchor the record carries.
 const bayRefs = buildRefs(allHighlights);
 const bayFrame = makeFrame(bayRefs, cameraAt(0.3), 0.3, "restaurant-bavettes", null);
