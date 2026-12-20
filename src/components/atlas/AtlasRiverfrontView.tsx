@@ -582,7 +582,12 @@ export default function AtlasRiverfrontView(props: Props) {
 				wanted = guided || element.dataset.cityOverview !== "ready" ? [] : destination
 					? nearbyCityDetails(destination.point[0], destination.point[1], Math.min(camera.distance, 4500))
 					: nearbyCityDetails(...camera.center, camera.distance);
-				renderer.keepDetails(wanted);
+				// The authored ride mesh already supplies its downtown buildings and
+				// legacy trees. Stream only separate full-source tree assets along the
+				// moving guide camera, without loading overlapping solid city meshes.
+				const wantedFoliage = guided ? nearbyCityDetails(...camera.center, camera.distance)
+					: element.dataset.cityOverview === "ready" ? wanted : [];
+				renderer.keepDetails(wanted, wantedFoliage);
 				const resident = renderer.detailIds;
 				for (const id of failed) if (!wanted.includes(id)) failed.delete(id);
 				for (const id of wanted) {
@@ -596,13 +601,13 @@ export default function AtlasRiverfrontView(props: Props) {
 						if (!stopped) schedule();
 					});
 				}
-				for (const id of failedFoliage) if (!wanted.includes(id)) failedFoliage.delete(id);
+				for (const id of failedFoliage) if (!wantedFoliage.includes(id)) failedFoliage.delete(id);
 				let foliageResident = renderer.foliageIds;
-				for (const id of wanted) {
+				for (const id of wantedFoliage) {
 					if (!cityFoliageAsset(id) || foliageResident.includes(id) || pendingFoliage.has(id) || failedFoliage.has(id)) continue;
 					pendingFoliage.add(id);
 					loadFoliage(id).then((trees) => {
-						if (!stopped && wanted.includes(id) && !renderer.addFoliage(id, trees)) failedFoliage.add(id);
+						if (!stopped && wantedFoliage.includes(id) && !renderer.addFoliage(id, trees)) failedFoliage.add(id);
 					}).catch(() => failedFoliage.add(id)).finally(() => {
 						pendingFoliage.delete(id);
 						if (!stopped) schedule();
@@ -614,6 +619,9 @@ export default function AtlasRiverfrontView(props: Props) {
 				element.dataset.foliageBytes = String(renderer.foliageByteSize);
 				element.dataset.foliageTriangles = String(renderer.foliageTriangleCount);
 				element.dataset.foliagePending = String(pendingFoliage.size);
+				const foliageOpacity = renderer.foliageOpacity;
+				if (foliageOpacity.length) element.dataset.foliageOpacity = foliageOpacity.map(([id, alpha]) => `${id}:${alpha.toFixed(3)}`).join(",");
+				else delete element.dataset.foliageOpacity;
 				if (failedFoliage.size) element.dataset.foliageFailed = [...failedFoliage].sort().join(",");
 				else delete element.dataset.foliageFailed;
 				if (resident.length) element.dataset.neighborhoods = resident.join(",");

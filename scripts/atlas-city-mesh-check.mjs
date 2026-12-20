@@ -5,6 +5,7 @@ import { gunzipSync } from "node:zlib";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url));
 const { overview, tiles } = JSON.parse(read("content/atlas-city-meshes.json"));
+const riverfront = gunzipSync(read("public/atlas-river/riverfront.bin.gz"));
 const { areas } = JSON.parse(read("content/chicago-building-grid.json"));
 const boundsContain = ([west, east, north, south], [x, z]) => x >= west && x <= east && z >= north && z <= south;
 const anchors = {
@@ -15,6 +16,20 @@ const anchors = {
 };
 assert.equal(tiles.length, 65);
 assert.equal(overview.runways, 8);
+let legacyTreeShapes = 0;
+for (let offset = 0; offset < riverfront.length; ) {
+  if (riverfront.readFloatLE(offset + 24) !== 5) {
+    offset += 32;
+    continue;
+  }
+  const seed = riverfront.readFloatLE(offset + 28);
+  let end = offset;
+  while (end < riverfront.length && riverfront.readFloatLE(end + 24) === 5 && riverfront.readFloatLE(end + 28) === seed) end += 32;
+  assert.equal(end - offset, 24 * 32, "each authored riverfront foliage batch keeps its complete tree shape");
+  legacyTreeShapes += 1;
+  offset = end;
+}
+assert.equal(legacyTreeShapes, 357, "the guided authored scene keeps its 357 legacy downtown tree shapes");
 assert.deepEqual(tiles.map(({ id }) => id), Object.keys(areas).sort().map((name) => name.split(".")[0]));
 for (const [name, point] of Object.entries(anchors)) {
   assert(tiles.some(({ bounds, roads, buildings }) => boundsContain(bounds, point) && roads && buildings), name);
@@ -126,4 +141,4 @@ for (const mesh of [overview, ...tiles]) {
     }
   }
 }
-console.log(`${tiles.length} Chicago neighborhood meshes plus full-density foliage assets verified`);
+console.log(`${tiles.length} Chicago neighborhood meshes plus full-density foliage assets verified; guided riverfront carries ${legacyTreeShapes} authored tree shapes`);

@@ -14,6 +14,10 @@ if (!baseUrl.pathname.endsWith("/")) baseUrl.pathname += "/";
 const treeCounts = new Map(meshes.tiles.map((tile) => [tile.id, tile.treeInstances]));
 const expectedTriangleCount = (ids) => ids.reduce((sum, id) => sum + (treeCounts.get(id) ?? 0) * 8, 0);
 const activeFoliage = (canvas) => canvas.evaluate((element) => (element.dataset.foliageTiles ?? "").split(",").filter(Boolean));
+const foliageAlphas = (canvas) => canvas.evaluate((element) => Object.fromEntries((element.dataset.foliageOpacity ?? "").split(",").filter(Boolean).map((entry) => {
+	const separator = entry.lastIndexOf(":");
+	return [entry.slice(0, separator), Number(entry.slice(separator + 1))];
+})));
 const foliageAssets = meshes.tiles.filter((tile) => tile.foliage).map((tile) => tile.foliage.id);
 
 async function enterExplore(page) {
@@ -26,6 +30,16 @@ async function enterExplore(page) {
 	return canvas;
 }
 
+async function enterGuide(page) {
+	await page.goto(new URL("#atlas", baseUrl).href, { waitUntil: "domcontentloaded" });
+	await page.waitForSelector(".atlas-choice", { timeout: 30000 });
+	await page.locator(".atlas-choice").first().click();
+	await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.mode === "guide", null, { timeout: 45000 });
+	const canvas = page.locator(".riverfront-canvas");
+	await page.locator(".station-panel .station-heading").waitFor();
+	return canvas;
+}
+
 async function chooseArea(page, name) {
 	await page.getByLabel("Go to").selectOption({ label: name });
 	await page.waitForTimeout(1300);
@@ -35,7 +49,28 @@ async function waitForFoliage(page) {
 	await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.foliagePending === "0", null, { timeout: 30000 });
 }
 
-const browser = await chromium.launch({ headless: true, args: ["--enable-unsafe-swiftshader"] });
+async function framePacing(page) {
+	return page.evaluate(async () => {
+		const intervals = [];
+		let previous = performance.now();
+		await new Promise((resolve) => {
+			const sample = (time) => {
+				intervals.push(time - previous);
+				previous = time;
+				if (intervals.length < 36) requestAnimationFrame(sample);
+				else resolve();
+			};
+			requestAnimationFrame(sample);
+		});
+		intervals.sort((a, b) => a - b);
+		return { medianMs: intervals[18], p95Ms: intervals[34], samples: intervals.length };
+	});
+}
+
+const useChrome = process.env.ATLAS_ENGINE === "chrome";
+const browser = await chromium.launch(useChrome
+	? { channel: "chrome", headless: true, args: ["--use-angle=metal"] }
+	: { headless: true, args: ["--enable-unsafe-swiftshader"] });
 try {
 	const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
 	const page = await context.newPage();
@@ -87,7 +122,111 @@ try {
 	assert.equal(await failingCanvas.getAttribute("data-city-overview"), "ready", "missing foliage does not tear down the city renderer");
 	assert.ok(!(await activeFoliage(failingCanvas)).includes("chicago-r09-c06"), "a failed foliage asset never creates a partial GPU buffer");
 	await failingContext.close();
-	console.log(`atlas-foliage: ${foliageAssets.length} full-density assets, 6 MB CPU LRU, phone buffers ${metrics.bytes} bytes, zoom, eviction, and missing-asset fallback passed`);
+
+	const noFoliageContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, reducedMotion: "no-preference" });
+	const noFoliagePage = await noFoliageContext.newPage();
+	await noFoliagePage.route("**/*-foliage.bin.gz", (route) => route.abort());
+	const noFoliageCanvas = await enterGuide(noFoliagePage);
+	await noFoliagePage.waitForFunction(() => {
+		const canvas = document.querySelector(".riverfront-canvas");
+		return canvas?.dataset.foliagePending === "0" && Boolean(canvas.dataset.foliageFailed);
+	}, null, { timeout: 45000 });
+	await noFoliagePage.waitForTimeout(500);
+	const noFoliagePacing = await framePacing(noFoliagePage);
+	assert.equal((await activeFoliage(noFoliageCanvas)).length, 0, "the controlled frame sample omits all OSM foliage buffers");
+	await noFoliageContext.close();
+
+	const guideContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, reducedMotion: "no-preference" });
+	const guidePage = await guideContext.newPage();
+	let delayedNorthboundTile = false;
+	await guidePage.route("**/chicago-r08-c07-foliage.bin.gz", async (route) => {
+		delayedNorthboundTile = true;
+		await new Promise((resolve) => setTimeout(resolve, 500));
+		await route.continue();
+	});
+	const guideCanvas = await enterGuide(guidePage);
+	const guideStages = [];
+	await guidePage.waitForFunction(() => {
+		const canvas = document.querySelector(".riverfront-canvas");
+		return canvas?.dataset.foliagePending === "0" && (canvas.dataset.foliageTiles ?? "").includes("chicago-r07-c07");
+	}, null, { timeout: 45000 });
+	await waitForFoliage(guidePage);
+	let guideIds = await activeFoliage(guideCanvas);
+	let guideMetrics = await guideCanvas.evaluate((element) => ({
+		bytes: Number(element.dataset.foliageBytes),
+		triangles: Number(element.dataset.foliageTriangles),
+		detailTiles: element.dataset.neighborhoods ?? "",
+	}));
+	assert.ok(guideIds.includes("chicago-r07-c07"), "the guided downtown view loads the full Loop foliage tile");
+	assert.ok(guideIds.includes("chicago-r07-c06"), "the guided downtown view loads its neighboring source foliage tile");
+	assert.equal(guideMetrics.triangles, expectedTriangleCount(guideIds), "guided buffers contain every source tree in each active foliage tile");
+	assert.equal(guideMetrics.bytes, guideMetrics.triangles * 96, "guided GPU memory matches full source foliage geometry");
+	assert.equal(guideMetrics.detailTiles, "", "guided foliage does not load building or road detail meshes");
+	assert.ok(guideMetrics.bytes <= 8_000_000, "guided phone buffers stay within the mobile GPU bound");
+	guideStages.push({ stop: await guidePage.locator(".station-panel .station-heading").innerText(), tiles: guideIds, ...guideMetrics });
+
+	await guidePage.getByRole("button", { name: "Jump to Jackson (Blue)" }).click();
+	await guidePage.waitForTimeout(800);
+	await waitForFoliage(guidePage);
+	guideIds = await activeFoliage(guideCanvas);
+	guideMetrics = await guideCanvas.evaluate((element) => ({
+		bytes: Number(element.dataset.foliageBytes),
+		triangles: Number(element.dataset.foliageTriangles),
+		detailTiles: element.dataset.neighborhoods ?? "",
+	}));
+	assert.ok(guideIds.includes("chicago-r06-c07"), "the guided Blue/Red route brings the north Loop source tile into view");
+	assert.equal(guideMetrics.triangles, expectedTriangleCount(guideIds), "guided route transitions keep complete tile foliage");
+	assert.equal(guideMetrics.detailTiles, "", "guided tile transitions still exclude building and road detail meshes");
+	assert.ok(guideMetrics.bytes <= 8_000_000, "the guided route remains within the mobile GPU bound");
+	guideStages.push({ stop: await guidePage.locator(".station-panel .station-heading").innerText(), tiles: guideIds, ...guideMetrics });
+
+	await guidePage.getByRole("button", { name: "Jump to Chicago (Red)" }).click();
+	await guidePage.waitForFunction(() => Number(document.querySelector(".riverfront-canvas")?.dataset.foliagePending ?? 0) > 0, null, { timeout: 15000 });
+	assert.ok(delayedNorthboundTile, "the next northbound source asset starts an asynchronous load during the real ride transition");
+	const loadingIds = await activeFoliage(guideCanvas);
+	assert.ok(loadingIds.length > 0 && !loadingIds.includes("chicago-r08-c07"), "resident foliage remains stable while the destination tile is delayed");
+	const loadingMetrics = await guideCanvas.evaluate((element) => ({
+		bytes: Number(element.dataset.foliageBytes),
+		triangles: Number(element.dataset.foliageTriangles),
+		detailTiles: element.dataset.neighborhoods ?? "",
+	}));
+	const loadingAlpha = await foliageAlphas(guideCanvas);
+	assert.equal(loadingMetrics.triangles, expectedTriangleCount(loadingIds), "a delayed asset never uploads partial guided foliage");
+	assert.equal(loadingMetrics.detailTiles, "", "the asynchronous guide path still renders foliage without solid neighborhood tiles");
+	assert.ok(Object.values(loadingAlpha).some((alpha) => alpha > .5), "existing nearby trees stay visible while the destination asset is pending");
+	guideStages.push({ stop: await guidePage.locator(".station-panel .station-heading").innerText(), pendingTile: "chicago-r08-c07", tiles: loadingIds, opacity: loadingAlpha });
+	await waitForFoliage(guidePage);
+	guideIds = await activeFoliage(guideCanvas);
+	const firstNorthboundAlpha = (await foliageAlphas(guideCanvas))["chicago-r08-c07"];
+	assert.ok(guideIds.includes("chicago-r08-c07"), "the northbound Red Line loads the next source foliage tile");
+	assert.ok(firstNorthboundAlpha >= 0 && firstNorthboundAlpha < 1, "new tree geometry starts under the renderer fade instead of appearing at full opacity");
+	await guidePage.waitForTimeout(400);
+	const settledNorthboundAlpha = (await foliageAlphas(guideCanvas))["chicago-r08-c07"];
+	assert.ok(settledNorthboundAlpha > firstNorthboundAlpha, "new source trees fade into view after asynchronous upload");
+	assert.ok(settledNorthboundAlpha < .5, "the tile's existing distance fade prevents a hard edge at its outer overlap");
+	await waitForFoliage(guidePage);
+	guideIds = await activeFoliage(guideCanvas);
+	guideMetrics = await guideCanvas.evaluate((element) => ({
+		bytes: Number(element.dataset.foliageBytes),
+		triangles: Number(element.dataset.foliageTriangles),
+		detailTiles: element.dataset.neighborhoods ?? "",
+	}));
+	assert.ok(guideIds.includes("chicago-r08-c07"), "the northbound Red Line loads the next source foliage tile");
+	assert.equal(guideMetrics.triangles, expectedTriangleCount(guideIds), "northbound guide buffers remain full density");
+	assert.equal(guideMetrics.detailTiles, "", "northbound guide foliage does not displace its authored building scene");
+	assert.ok(guideMetrics.bytes <= 8_000_000, "northbound guide buffers remain within the mobile GPU bound");
+	guideStages.push({ stop: await guidePage.locator(".station-panel .station-heading").innerText(), tiles: guideIds, opacity: await foliageAlphas(guideCanvas), newTileFade: [firstNorthboundAlpha, settledNorthboundAlpha], ...guideMetrics });
+	const gpu = await guideCanvas.evaluate((element) => {
+		const gl = element.getContext("webgl");
+		const extension = gl?.getExtension("WEBGL_debug_renderer_info");
+		return extension ? {
+			vendor: gl.getParameter(extension.UNMASKED_VENDOR_WEBGL),
+			renderer: gl.getParameter(extension.UNMASKED_RENDERER_WEBGL),
+		} : { renderer: "unavailable" };
+	});
+	const pacing = await framePacing(guidePage);
+	await guideContext.close();
+	console.log(`atlas-foliage: ${foliageAssets.length} full-density assets, 6 MB CPU LRU, free-roam buffers ${metrics.bytes} bytes; guided stages ${JSON.stringify(guideStages)}; renderer ${JSON.stringify(gpu)}; phone frame pacing without foliage ${JSON.stringify(noFoliagePacing)}, with foliage ${JSON.stringify(pacing)}; zoom, eviction, and missing-asset fallback passed`);
 } finally {
 	await browser.close();
 }

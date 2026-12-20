@@ -771,6 +771,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	type Layer = { buffer: WebGLBuffer; count: number; fadeStart: number };
 	const details = new Map<string, Layer>();
 	const foliage = new Map<string, Layer>();
+	const foliageAlphas = new Map<string, number>();
 	let overview: Layer | undefined;
 	function upload(vertices: Float32Array): Layer | undefined {
 		const buffer = gl.createBuffer();
@@ -815,6 +816,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	let lastSun = "";
 
 	function draw(view: OrbitView, target: Vec, env: RiverEnvironment, palette: string[], time: number, snow: number, pan: RiverPan, guide?: RiverGuide, reducedMotion = false) {
+		foliageAlphas.clear();
 		const theme = env.theme ?? riverSeasonThemes.summer;
 		const cssWidth = Math.max(1, canvas.clientWidth), cssHeight = Math.max(1, canvas.clientHeight);
 		const pixelRatio = Math.min(devicePixelRatio || 1, 2, 2560 / cssWidth, Math.sqrt(3_200_000 / (cssWidth * cssHeight)));
@@ -856,6 +858,12 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 		const detailAlpha = (id: string) => {
 			const detail = details.get(id);
 			return detail ? fadeIn(detail) * detailLevel * cityDetailOpacity(id, ...camera.center, camera.distance) : 0;
+		};
+		const foliageAlpha = (id: string) => {
+			const layer = foliage.get(id);
+			const alpha = layer ? fadeIn(layer) * detailLevel * cityDetailOpacity(id, ...camera.center, camera.distance) : 0;
+			foliageAlphas.set(id, alpha);
+			return alpha;
 		};
 		// A higher near plane keeps the terrain and street layers distinct when zoomed out.
 		const near = Math.max(2, camera.distance / (camera.distance > 3200 ? 110 : 500));
@@ -995,7 +1003,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			for (const [id, layer] of foliage) {
 				if (isReflection) continue;
 				world.value("uCityLayer", 2);
-				world.value("uDetailAlpha", detailAlpha(id));
+				world.value("uDetailAlpha", foliageAlpha(id));
 				paintLayer(layer.buffer, layer.count);
 			}
 			world.value("uCityLayer", 0);
@@ -1090,14 +1098,14 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			overview ??= upload(mesh);
 			return Boolean(overview);
 		},
-		keepDetails(ids: string[]) {
+		keepDetails(ids: string[], foliageIds: string[] = ids) {
 			for (const [id, detail] of details) {
 				if (ids.includes(id)) continue;
 				gl.deleteBuffer(detail.buffer);
 				details.delete(id);
 			}
 			for (const [id, layer] of foliage) {
-				if (ids.includes(id)) continue;
+				if (foliageIds.includes(id)) continue;
 				gl.deleteBuffer(layer.buffer);
 				foliage.delete(id);
 			}
@@ -1136,6 +1144,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			return true;
 		},
 		get foliageIds() { return [...foliage.keys()].sort(); },
+		get foliageOpacity() { return [...foliageAlphas].sort(([a], [b]) => a.localeCompare(b)); },
 		get foliageByteSize() { return [...foliage.values()].reduce((total, layer) => total + layer.count * 32, 0); },
 		get foliageTriangleCount() { return [...foliage.values()].reduce((total, layer) => total + layer.count / 3, 0); },
 		get detailIds() { return [...details.keys()].sort(); },
