@@ -3,6 +3,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import DispatchFacade from "./DispatchFacade";
 import { site } from "@/content/load";
+import AskLauncher from "./AskLauncher";
 
 const AtlasFacade = lazy(() => import("./AtlasFacade"));
 
@@ -75,6 +76,7 @@ export default function FacadeSwitch() {
         </div>
       </div>
       {facade === "dispatch" ? <DispatchFacade /> : <Suspense fallback={<div className="atlas-loading" role="status">Opening the Atlas…</div>}><AtlasFacade /></Suspense>}
+      <AskLauncher />
     </>
   );
 }

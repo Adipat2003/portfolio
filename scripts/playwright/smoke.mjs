@@ -68,6 +68,10 @@ function assertGeometry(geometry, label) {
 	);
 	assert.ok(geometry.card?.visible, `${label}: ride card is visible`);
 	assert.ok(geometry.overflow <= 0, `${label}: no horizontal page overflow`);
+	const overlaps = (a, b) => a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+	assert.ok(geometry.launcher, `${label}: guide launcher is visible`);
+	assert.ok(!overlaps(geometry.launcher, geometry.card), `${label}: guide launcher clears the ride card`);
+	assert.ok(!overlaps(geometry.launcher, geometry.strip), `${label}: guide launcher clears the trip strip`);
 }
 
 async function readGeometry(page) {
@@ -75,8 +79,8 @@ async function readGeometry(page) {
 		const bounds = (selector) => {
 			const element = document.querySelector(selector);
 			if (!element) return null;
-			const { top, bottom, height, width } = element.getBoundingClientRect();
-			return { top, bottom, height, width };
+			const { top, bottom, height, width, left, right } = element.getBoundingClientRect();
+			return { top, bottom, height, width, left, right };
 		};
 		const card = document.querySelector(".station-panel, .willis-details");
 		const cardBounds = card?.getBoundingClientRect();
@@ -86,8 +90,9 @@ async function readGeometry(page) {
 			city: bounds(".riverfront-canvas"),
 			strip: bounds(".trip-strip"),
 			header: bounds(".concept-bar"),
+			launcher: bounds(".ask-launcher"),
 			card: cardBounds
-				? { top: cardBounds.top, bottom: cardBounds.bottom, visible: cardBounds.top < innerHeight && cardBounds.bottom > 0 }
+				? { left: cardBounds.left, right: cardBounds.right, top: cardBounds.top, bottom: cardBounds.bottom, visible: cardBounds.top < innerHeight && cardBounds.bottom > 0 }
 				: null,
 			overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
 		};
@@ -280,6 +285,7 @@ try {
 		await noJsPage.waitForSelector("#view-dispatch");
 		assert.ok(await noJsPage.getByRole("heading", { level: 1 }).isVisible(), "the Dispatch renders without JavaScript");
 		assert.equal(await noJsPage.locator(".atlas-chooser").count(), 0, "the Atlas needs its script");
+		assert.equal(await noJsPage.locator('section[aria-labelledby="f1-ask"] .ask-row button').count(), 4, "the Dispatch guide prompts remain readable without JavaScript");
 		const dispatchOnlyLink = noJsPage.locator(".project-card a[href='/portfolio/projects/glanss/']");
 		assert.ok(await dispatchOnlyLink.isVisible(), "a project without an Atlas station renders in the index");
 		const dispatchOnlyDetail = await noJsContext.newPage();
@@ -371,11 +377,51 @@ try {
 		await page.locator(".atlas-chooser").waitFor();
 		await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.renderZoom);
 		assert.match(await page.title(), /The Atlas/);
-		await page.locator("#btn-dispatch").click();
+		await page.locator("#btn-dispatch").click({ noWaitAfter: true });
 		await page.waitForFunction(() => document.title.includes("The Dispatch"));
-		await page.locator("#btn-atlas").click();
+		await page.locator("#btn-atlas").click({ noWaitAfter: true });
 		await page.waitForFunction(() => document.title.includes("The Atlas"));
 		await page.locator(".atlas-chooser").waitFor();
+		await page.locator("#btn-dispatch").click({ noWaitAfter: true });
+		await page.waitForFunction(() => document.title.includes("The Dispatch"));
+		const askLauncher = page.getByRole("button", { name: "Ask the guide ?", exact: true });
+		assert.ok(await askLauncher.isVisible(), "the persistent guide launcher is visible in Dispatch");
+		await askLauncher.click();
+		const askDialog = page.getByRole("dialog", { name: "Ask about Aditya's work" });
+		const askInput = askDialog.getByRole("searchbox", { name: "Ask a question about Aditya's work" });
+		await askInput.waitFor();
+		assert.equal(await askInput.evaluate((input) => document.activeElement === input), true, "opening the guide moves focus to the question field");
+		assert.equal(await page.locator(".ask-input").count(), 1, "Dispatch routes guide prompts to one shared chat instance");
+		await page.keyboard.press("Shift+Tab");
+		assert.equal(await askDialog.getByRole("button", { name: "Close guide" }).evaluate((button) => document.activeElement === button), true, "the dialog keeps a visible close control in the focus order");
+		await page.keyboard.press("Shift+Tab");
+		assert.equal(await askDialog.locator('button:not([disabled]), input:not([disabled]), a[href]').last().evaluate((item) => document.activeElement === item), true, "Shift+Tab wraps within the guide dialog");
+		await page.keyboard.press("Tab");
+		assert.equal(await askDialog.getByRole("button", { name: "Close guide" }).evaluate((button) => document.activeElement === button), true, "Tab wraps within the guide dialog");
+		await page.keyboard.press("Tab");
+		await askInput.fill("tell me about glanss");
+		await askDialog.getByRole("button", { name: "Ask", exact: true }).click();
+		await askDialog.getByRole("heading", { name: "Glanss", exact: true }).waitFor();
+		await askInput.fill("how do I contact Aditya");
+		await askDialog.getByRole("button", { name: "Ask", exact: true }).click();
+		const resumeLinks = askDialog.locator('.ask-result a[href^="/portfolio/resumes/"]');
+		await resumeLinks.first().waitFor();
+		assert.equal(await resumeLinks.count(), 2, "public résumé paths render as same-site links");
+		assert.ok((await resumeLinks.evaluateAll((links) => links.every((link) => !link.hasAttribute("target")))), "same-site résumé links stay in the portfolio origin");
+		assert.equal(await askDialog.locator('.ask-result a[href^="javascript:"]').count(), 0, "guide answers never make script URLs clickable");
+		const resumeResponse = page.waitForResponse((response) => response.url().endsWith("/portfolio/resumes/aditya-patel-full-stack.pdf"));
+		await resumeLinks.first().click();
+		assert.equal((await resumeResponse).status(), 200, "the résumé answer link opens the public PDF");
+		await page.goBack();
+		await page.waitForURL("**/portfolio/");
+		await page.keyboard.press("Escape");
+		await askDialog.waitFor({ state: "hidden" });
+		assert.equal(await askLauncher.evaluate((button) => document.activeElement === button), true, "Escape closes the guide and restores launcher focus");
+		await page.keyboard.press("?");
+		await page.getByRole("dialog", { name: "Ask about Aditya's work" }).waitFor();
+		await page.keyboard.press("Escape");
+		await page.locator("#btn-atlas").click({ noWaitAfter: true });
+		await page.waitForFunction(() => document.title.includes("The Atlas"));
 		assert.equal(new URL(page.url()).hash, "#atlas");
 		const choices = page.locator(".atlas-choice");
 		assert.equal(await choices.count(), 2, "the chooser offers exactly two doors");
@@ -396,6 +442,7 @@ try {
 		await page.getByRole("button", { name: /Explore Chicago/ }).click();
 		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.mode === "explore");
 		assert.equal(new URL(page.url()).hash, "#atlas-explore", "choosing a door records its deep link");
+		assert.ok(await page.getByRole("button", { name: "Ask the guide ?", exact: true }).isVisible(), "the persistent guide launcher stays available in free roam");
 
 		// Free roam: the wheel zooms the map and the page does not scroll.
 		await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.renderZoom);
@@ -553,29 +600,23 @@ try {
 		await page.mouse.wheel(0, -130);
 		await page.waitForTimeout(1300);
 
-		// The terminal keeps the CTA board, the agent, and both exits.
+		// The terminal keeps the CTA board, shared guide prompts, and both exits.
 		await page.getByRole("button", { name: "Jump to The terminal" }).click();
 		await page.locator(".terminal-card").waitFor();
 		await checkTerminalBoard(page);
-		assert.ok(await page.getByText("Ask the agent").isVisible(), "the terminal keeps the agent experience");
+		assert.ok(await page.getByText("Ask the guide").isVisible(), "the terminal keeps shared guide prompts");
 		assert.ok(await page.getByRole("button", { name: "Finish the ride" }).isVisible(), "the terminal offers Finish the ride");
 		await page.getByRole("button", { name: /Next chapter/ }).waitFor();
 		assert.ok(await page.getByRole("button", { name: /Next chapter/ }).isVisible(), "the terminal links the next chapter");
 		const terminalChip = page.locator(".terminal-card .chip:not(.ask-submit)").first();
 		await terminalChip.click();
-			await page.waitForFunction(() => document.querySelector(".terminal-card .chip:not(.ask-submit)")?.getAttribute("aria-pressed") === "true");
-			// The answer re-renders as it streams, so re-attach before scrolling.
-			for (let attempt = 0; attempt < 3; attempt += 1) {
-				try {
-					await page.locator(".terminal-card .answer").first().scrollIntoViewIfNeeded({ timeout: 4000 });
-					break;
-				} catch (error) {
-					if (attempt === 2) throw error;
-				}
-			}
-			assert.ok(await page.locator(".terminal-card .ask-result").first().isVisible(), "the terminal answer renders from the portfolio records");
-			assert.ok(await page.locator(".terminal-card .answer .src").first().isVisible(), "the terminal answer keeps its source");
+		const terminalDialog = page.getByRole("dialog", { name: "Ask about Aditya's work" });
+		await terminalDialog.locator(".ask-result").first().waitFor();
+		assert.equal(await page.locator(".ask-input").count(), 1, "terminal prompts open the same shared chat instance");
+		assert.ok(await terminalDialog.locator(".ask-result").first().isVisible(), "the terminal chip answer renders from the shared portfolio guide");
+		assert.ok(await terminalDialog.locator(".answer .src").first().isVisible(), "the terminal answer keeps its source");
 		await capture(page, "terminal");
+		await page.getByRole("button", { name: "Close guide" }).click();
 		await page.getByRole("button", { name: /Next chapter/ }).click();
 		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.guideStop === "40730");
 		assert.equal((await page.locator(".trip-strip .trip-line").textContent()).trim(), "Brown Line", "the next chapter rides the Brown Line");
@@ -629,8 +670,8 @@ try {
 				const bounds = (selector) => {
 					const element = document.querySelector(selector);
 					if (!element) return null;
-					const { top, bottom, height, width } = element.getBoundingClientRect();
-					return { top, bottom, height, width };
+					const { top, bottom, height, width, left, right } = element.getBoundingClientRect();
+					return { top, bottom, height, width, left, right };
 				};
 				return {
 					viewport: { width: innerWidth, height: innerHeight },
@@ -638,7 +679,9 @@ try {
 					city: bounds(".riverfront-canvas"),
 					panel: bounds(".willis-details"),
 					header: bounds(".concept-bar"),
+					launcher: bounds(".ask-launcher"),
 					tools: bounds(".riverfront-disclosure summary"),
+					conditions: bounds(".atlas-conditions"),
 					overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
 				};
 			});
@@ -648,19 +691,23 @@ try {
 			assert.ok(geometry.panel.top >= geometry.header.bottom, `${viewport.name} explore: panel clears the measured header`);
 			assert.ok(geometry.tools.bottom <= geometry.viewport.height, `${viewport.name} explore: Map tools fits the viewport`);
 			assert.ok(geometry.overflow <= 0, `${viewport.name} explore: no horizontal overflow`);
+			const overlaps = (a, b) => a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+			assert.ok(!overlaps(geometry.launcher, geometry.panel), `${viewport.name} explore: launcher clears the panel`);
+			assert.ok(!overlaps(geometry.launcher, geometry.tools), `${viewport.name} explore: launcher clears Map tools`);
+			assert.ok(!overlaps(geometry.launcher, geometry.conditions), `${viewport.name} explore: launcher clears Atlas conditions`);
 			await capture(page, `matrix-explore-${viewport.width}x${viewport.height}`);
 			exploreMatrix.push({ viewport: `${viewport.width}x${viewport.height}`, panelTop: Math.round(geometry.panel.top), toolsBottom: Math.round(geometry.tools.bottom), overflow: geometry.overflow });
 		}
 
 		// The Dispatch: filters, the guide, a project page, and the way back.
 		await page.setViewportSize({ width: 1440, height: 900 });
-		await page.locator("#btn-dispatch").click();
+		await page.locator("#btn-dispatch").click({ noWaitAfter: true });
 		await page.waitForFunction(() => document.title.includes("The Dispatch"));
 		assert.equal(new URL(page.url()).hash, "");
-		await page.locator("#btn-atlas").click();
+		await page.locator("#btn-atlas").click({ noWaitAfter: true });
 		await page.waitForFunction(() => document.title.includes("The Atlas"));
 		assert.equal(new URL(page.url()).hash, "#atlas");
-		await page.locator("#btn-dispatch").click();
+		await page.locator("#btn-dispatch").click({ noWaitAfter: true });
 		await page.waitForFunction(() => document.title.includes("The Dispatch"));
 		const projectCount = await page.locator(".project-card").count();
 		const projectSearch = page.getByRole("searchbox", { name: "Find a project" });
@@ -676,8 +723,10 @@ try {
 		assert.match(await page.getByRole("status").first().innerText(), /[1-9]\d* of \d+ projects/i);
 		await page.getByRole("button", { name: "Clear filters" }).click();
 		await page.getByRole("button", { name: "How does the offline sync stay correct?" }).click();
-		await page.waitForFunction(() => document.querySelector(".answer")?.textContent?.includes("Single-writer fact logs"));
-		assert.ok(await page.locator("#view-dispatch .answer .src").first().isVisible(), "the guide answer keeps its source");
+		const dispatchGuideDialog = page.getByRole("dialog", { name: "Ask about Aditya's work" });
+		await dispatchGuideDialog.getByText(/Single-writer fact logs/).waitFor();
+		assert.ok(await dispatchGuideDialog.locator(".answer .src").first().isVisible(), "the Dispatch guide answer keeps its source");
+		await page.getByRole("button", { name: "Close guide" }).click();
 		await Promise.all([
 			page.waitForURL(/\/projects\/offline-sync-engine\/?$/),
 			page.locator(".dispatch-experience").getByRole("link", { name: "Offline sync for rail-yard inspections" }).click(),
