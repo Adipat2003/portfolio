@@ -249,6 +249,10 @@ export default function AtlasRiverfrontView(props: Props) {
 		const layer = discoveryLayer.current;
 		if (!layer) return;
 		const width = element.clientWidth, height = element.clientHeight;
+		const layerRect = layer.getBoundingClientRect();
+		const panels = Array.from(layer.closest(".willis-riverfront")?.querySelectorAll(
+			".willis-details,.riverfront-discovery-panel,.riverfront-discovery-guide,details[open] > .riverfront-popover",
+		) ?? []).map((panel) => panel.getBoundingClientRect()).filter((rect) => rect.width > 0 && rect.height > 0);
 		layer.setAttribute("viewBox", `0 0 ${width} ${height}`);
 		const placed: Array<readonly [number, number]> = [];
 		for (const { discovery, point } of discoveryPoints) {
@@ -260,7 +264,9 @@ export default function AtlasRiverfrontView(props: Props) {
 			const onScreen = x >= 24 && x <= width - 24 && y >= 24 && y <= height - 24;
 			const inFront = camera.depthOf([point[0], 2, point[1]]) > 4;
 			const crowded = placed.some(([left, top]) => Math.hypot(left - x, top - y) < 38);
-			const visible = active || (current.current.mode === "explore" && view.zoom >= discovery.minimumZoom && onScreen && inFront && !crowded);
+			const underPanel = panels.some((rect) => rect.left <= layerRect.left + x && rect.right >= layerRect.left + x &&
+				rect.top <= layerRect.top + y && rect.bottom >= layerRect.top + y);
+			const visible = !underPanel && (active || (current.current.mode === "explore" && view.zoom >= discovery.minimumZoom && onScreen && inFront && !crowded));
 			marker.style.display = visible ? "" : "none";
 			marker.setAttribute("tabindex", visible ? "0" : "-1");
 			marker.setAttribute("aria-hidden", String(!visible));
@@ -896,8 +902,8 @@ export default function AtlasRiverfrontView(props: Props) {
 			) : null}
 			<svg className="riverfront-discoveries" ref={discoveryLayer} role="group" aria-label="Seasonal Chicago discoveries">
 				{discoveryPoints.map(({ discovery }) => (
-					<g key={discovery.id} data-discovery={discovery.id} className="riverfront-discovery" role="button" tabIndex={-1}
-						aria-label={discovery.accessibleLabel} aria-hidden="true" aria-pressed={props.activeDiscovery?.id === discovery.id}
+					<g key={discovery.id} data-discovery={discovery.id} className="riverfront-discovery" role="button" tabIndex={0}
+						aria-label={discovery.accessibleLabel} aria-pressed={props.activeDiscovery?.id === discovery.id}
 						onClick={(event) => props.onSelectDiscovery?.(props.activeDiscovery?.id === discovery.id ? null : discovery, event.currentTarget)}
 						onKeyDown={(event) => {
 							if (event.key !== "Enter" && event.key !== " ") return;

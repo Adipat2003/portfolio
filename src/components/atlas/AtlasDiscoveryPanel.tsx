@@ -19,6 +19,7 @@ export default function AtlasDiscoveryPanel({ discovery, onClose }: { discovery:
       <p className="riverfront-discovery-teaser">{discovery.teaser}</p>
       <p className="riverfront-discovery-body">{discovery.body}</p>
       <p className="riverfront-discovery-location">{discovery.neighborhood}</p>
+      <p className="riverfront-discovery-location-note">Map position is approximate within this area.</p>
       <ul className="riverfront-discovery-sources">
         {discovery.sources.map((source) => (
           <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.title} ↗</a></li>

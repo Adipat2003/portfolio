@@ -113,6 +113,8 @@ try {
 	const sparseCategories = sparseIds.map((id) => id.split("-")[0]);
 	assert.equal(new Set(sparseCategories).size, sparse.drawn.length,
 		"the city scale holds one mark per category: " + sparseIds.join(", "));
+	assert.ok(sparseIds.some((id) => id.startsWith("seasonal-")),
+		"the city overview includes a seasonal mark when its anchor is in view");
 	assert.ok(sparse.drawn.length < sparse.revealed,
 		"the city scale stays sparse while close zoom reveals more: " + sparse.drawn.length + " of " + sparse.revealed);
 	const sparseCount = sparse.drawn.length;
@@ -125,25 +127,24 @@ try {
 	const close = await markState(desktop);
 	assert.ok(close.drawn.length > sparseCount,
 		"close zoom reveals more marks than the city scale: " + close.drawn.length + " over " + sparseCount);
-	const willis = close.drawn.find((mark) => mark.id === "building-willis-tower");
-	assert.ok(willis, "the Willis Tower outline draws at the close city scale");
+	const architectureAtClose = close.drawn.find((mark) => mark.id.startsWith("building-"));
+	assert.ok(architectureAtClose, "an architecture outline draws at the close city scale");
 	const awning = close.drawn.find((mark) => mark.id.startsWith("restaurant-"));
 	assert.ok(awning, "a restaurant awning draws at close zoom");
-	const seasonal = close.drawn.find((mark) => mark.id.startsWith("seasonal-"));
-	assert.ok(seasonal, "a seasonal mark draws at close zoom");
 	await capture(desktop, "highlights-explore-close");
 
-	// Stable anchors: the Willis outline keeps its record and its shape while
-	// the camera moves, so a selection never jumps between frames.
+	// Stable anchors: an architecture outline keeps its record and shape while
+	// the camera moves. Marks covered by the reading panel step aside.
 	const before = await markState(desktop);
-	const willisBefore = before.drawn.find((mark) => mark.id === "building-willis-tower");
+	const architectureId = architectureAtClose.id;
+	const architectureBefore = before.drawn.find((mark) => mark.id === architectureId);
 	await desktop.mouse.move(720, 450);
 	for (let step = 0; step < 3; step++) await desktop.mouse.wheel(0, 120);
 	await desktop.waitForTimeout(700);
 	const after = await markState(desktop);
-	const willisAfter = after.drawn.find((mark) => mark.id === "building-willis-tower");
-	assert.ok(willisAfter && willisAfter.path > 0, "the Willis outline survives the camera move");
-	assert.ok(willisAfter.id === willisBefore?.id, "the outline keeps its record id");
+	const architectureAfter = after.drawn.find((mark) => mark.id === architectureId);
+	assert.ok(architectureAfter && architectureAfter.path > 0, "the architecture outline survives the camera move");
+	assert.equal(architectureAfter.id, architectureBefore?.id, "the outline keeps its record id");
 	await capture(desktop, "highlights-explore-after-pan");
 
 	// 2. Selection, focus and Escape, on whichever mark the camera is showing.
@@ -151,6 +152,28 @@ try {
 	const target = visible.find((mark) => mark.id.startsWith("building-")) ?? visible[0];
 	assert.ok(target, "a building outline is on screen to select: " + JSON.stringify(visible.map((m) => m.id)));
 	const mark = desktop.locator('.riverfront-highlight[data-highlight="' + target.id + '"]');
+	const overlapDiscovery = desktop.locator('.riverfront-discovery[aria-hidden="false"]').first();
+	const hitOverlap = await desktop.evaluate(({ buildingId, discoveryId }) => {
+		const building = document.querySelector(`[data-highlight="${buildingId}"]`);
+		const hit = building?.querySelector(".highlight-hit");
+		const discovery = document.querySelector(`[data-discovery="${discoveryId}"]`);
+		const layer = discovery?.ownerSVGElement;
+		if (!hit || !discovery || !layer) return null;
+		const original = discovery.getAttribute("transform");
+		const length = hit.getTotalLength();
+		const mid = hit.getPointAtLength(length / 2);
+		const matrix = hit.getScreenCTM();
+		if (!matrix) return null;
+		const screen = (point) => new DOMPoint(point.x, point.y).matrixTransform(matrix);
+		const center = screen(mid);
+		const rect = layer.getBoundingClientRect();
+		discovery.setAttribute("transform", `translate(${center.x - rect.left} ${center.y - rect.top})`);
+		const seasonalHit = document.elementFromPoint(center.x, center.y)?.closest(".riverfront-discovery");
+		discovery.setAttribute("transform", original ?? "");
+		return { seasonal: seasonalHit?.getAttribute("data-discovery"), anchor: [center.x, center.y] };
+	}, { buildingId: target.id, discoveryId: await overlapDiscovery.getAttribute("data-discovery") });
+	assert.equal(hitOverlap?.seasonal, await overlapDiscovery.getAttribute("data-discovery"),
+		"a seasonal star remains visible and hit-testable at the architecture outline's anchor");
 	await mark.click({ timeout: 20000 });
 	await desktop.waitForFunction(() => Boolean(document.querySelector('.riverfront-highlight[aria-pressed="true"]')));
 	assert.equal(await mark.getAttribute("aria-pressed"), "true", "the selected outline reads as pressed");
@@ -163,6 +186,29 @@ try {
 	await desktop.waitForFunction(() => !document.querySelector('.riverfront-highlight[aria-pressed="true"]'));
 	assert.equal(await desktop.evaluate(() => document.activeElement?.getAttribute("data-highlight")),
 		target.id, "Escape returns focus to the mark that opened the card");
+	// Seasonal points remain independently operable over the city marks. Their
+	// The city star is a direct pointer target, and both records also have large
+	// list controls when their anchors coincide.
+	const discovery = desktop.locator('.riverfront-discovery[aria-hidden="false"]').first();
+	assert.equal(await discovery.getAttribute("tabindex"), "0", "seasonal points join the keyboard path");
+	assert.equal(await discovery.getAttribute("aria-hidden"), "false", "seasonal points are exposed by name");
+	await discovery.locator(".riverfront-discovery-star").click();
+	await desktop.waitForFunction((id) => document.querySelector(`[data-discovery="${id}"]`)?.getAttribute("aria-pressed") === "true", await discovery.getAttribute("data-discovery"));
+	await discovery.focus();
+	await desktop.keyboard.press("Enter");
+	await desktop.waitForFunction((id) => document.querySelector(`[data-discovery="${id}"]`)?.getAttribute("aria-pressed") === "false", await discovery.getAttribute("data-discovery"));
+	const closeDiscoveryButton = desktop.getByRole("button", { name: "Close discovery" });
+	if (await closeDiscoveryButton.isVisible().catch(() => false)) await closeDiscoveryButton.click();
+	const buildingName = (await mark.getAttribute("aria-label"))?.split(".")[0] ?? "";
+	const accessibleOutline = desktop.locator(".highlight-list button").filter({ hasText: buildingName }).first();
+	assert.ok(await accessibleOutline.evaluate((button) => button.getBoundingClientRect().height >= 44),
+		"the overlapping architecture mark has a generous list target");
+	await accessibleOutline.focus();
+	await desktop.keyboard.press("Enter");
+	await desktop.waitForFunction((id) => document.querySelector('.riverfront-highlight[aria-pressed="true"]')?.getAttribute("data-highlight") === id, target.id);
+	await desktop.getByRole("button", { name: "Close the selected place" }).focus();
+	await desktop.keyboard.press("Enter");
+	await desktop.waitForFunction(() => !document.querySelector('.riverfront-highlight[aria-pressed="true"]'));
 
 	// Same-block towers: the Marina City pair and the Wrigley pair group, and
 	// the drawn pair never stacks two outlines on one screen spot.
@@ -184,7 +230,7 @@ try {
 	const total = await list.getByRole("button").count();
 	assert.ok(total >= 18, "the list carries the registry: " + total);
 	const count = await desktop.locator(".highlight-count").textContent();
-	assert.match(count, new RegExp(total + " of " + total), "the list counts every place it carries");
+	assert.match(count, new RegExp("^" + total + " of \\d+ places on the map$"), "the list reports its visible records against the full map registry");
 	await desktop.getByRole("checkbox", { name: "Architecture" }).uncheck();
 	const withoutArchitecture = await list.getByRole("button").count();
 	assert.ok(withoutArchitecture === total - 18, "the category filter drops the architecture records");
@@ -278,6 +324,18 @@ try {
 	await phone.waitForTimeout(400);
 	const afterTouch = await markState(phone);
 	assert.ok(afterTouch.drawn.length >= 1, "the marks survive a touch on the canvas");
+	await phone.getByRole("button", { name: "Field guide" }).tap();
+	const phoneGuide = phone.getByRole("dialog", { name: "Seasonal Chicago discoveries" });
+	const phoneDiscoveryRow = phoneGuide.locator("li button").first();
+	assert.ok(await phoneDiscoveryRow.evaluate((button) => button.getBoundingClientRect().height >= 44),
+		"the phone field guide offers a touch-sized seasonal target when map marks overlap");
+	await phoneDiscoveryRow.tap();
+	await phone.getByRole("dialog").getByRole("button", { name: "Close discovery" }).tap();
+	const phoneOutline = phone.locator(".highlight-list button").filter({ hasText: buildingName }).first();
+	assert.ok(await phoneOutline.evaluate((button) => button.getBoundingClientRect().height >= 44),
+		"the phone place list offers a touch-sized architecture target at the same overlap");
+	await phoneOutline.tap();
+	await phone.waitForFunction((name) => document.querySelector('.willis-details h2')?.textContent?.includes(name), buildingName);
 	await capture(phone, "highlights-phone");
 	await phone.close();
 
@@ -301,8 +359,10 @@ try {
 	const section = dispatch.locator("#highlight-places-title");
 	await section.waitFor();
 	const groups = await dispatch.locator(".highlight-places-group h3").allTextContents();
-	assert.deepEqual(groups, ["Restaurants", "Seasonal Chicago", "Public spaces", "Architecture"],
-		"the Dispatch list carries every marked category");
+	assert.deepEqual(groups, ["Restaurants", "Public spaces", "Architecture"],
+		"the Dispatch list carries each public place category");
+	assert.ok(await dispatch.getByRole("heading", { name: "Seasonal discoveries and city notes" }).isVisible(),
+		"seasonal notes remain in the shared reading content");
 	const records = await dispatch.locator(".highlight-places-list li").count();
 	assert.ok(records >= 18, "the Dispatch list carries the same records: " + records);
 	assert.ok(await dispatch.locator(".highlight-places").getByText("Bavette").first().isVisible(),
