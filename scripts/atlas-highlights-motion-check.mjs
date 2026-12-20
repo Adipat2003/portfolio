@@ -74,7 +74,7 @@ const strokesOf = (path) => String(path ?? "")
 function buildRefs(records) {
 	const refs = new Map();
 	for (const record of records) {
-		refs.set(record.id, { group: new PaintSurface(), shape: new PaintSurface(), hit: new PaintSurface(), record });
+		refs.set(record.id, { group: new PaintSurface(), shape: new PaintSurface(), hit: new PaintSurface(), label: new PaintSurface(), record });
 	}
 	return refs;
 }
@@ -135,6 +135,11 @@ ok("the anchor stays the registry ground anchor",
 const selectedRefs = buildRefs(allHighlights);
 const selectedFrame = makeFrame(selectedRefs, cameraAt(0.5), 0.5, "building-willis-tower", null);
 marks.updateHighlightShapes(selectedFrame);
+const selectedLabel = selectedRefs.get("building-willis-tower").label;
+const willisScreen = project(record("building-willis-tower").anchor, 4);
+ok("the selected place label follows its projected mark anchor",
+	Math.abs(Number(selectedLabel.getAttribute("x")) - willisScreen[0]) < 0.2 &&
+	Math.abs(Number(selectedLabel.getAttribute("y")) - (willisScreen[1] - 12)) < 0.2);
 for (let step = 0; step < 8; step += 1) advance(200);
 const setbacks = strokesOf(shape("building-willis-tower", selectedRefs));
 ok("the selected Willis paints the footprint and three setback rings", setbacks.length === 4,

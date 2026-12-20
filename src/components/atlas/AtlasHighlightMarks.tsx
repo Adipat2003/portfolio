@@ -22,6 +22,7 @@ export type HighlightShapeRef = {
   group: SVGGElement;
   shape: SVGPathElement;
   hit: SVGPathElement;
+  label: SVGTextElement;
   record: AtlasHighlight;
 };
 
@@ -392,6 +393,9 @@ export function updateHighlightShapes(frame: HighlightFrame) {
     // The mark decides its own visibility from its own points, so a bridge
     // deck that reaches into the frame draws even when its anchor sits outside.
     const painted = strokes.map((stroke) => stroke.line.map((point) => screen(point, stroke.height)));
+    const anchor = screen(record.anchor, height_metres);
+    ref.label.setAttribute("x", anchor[0].toFixed(1));
+    ref.label.setAttribute("y", (anchor[1] - 12).toFixed(1));
     const onScreen = painted.some((line) => line.some(([x, y]) =>
       camera.depthOf([record.anchor[0], height_metres, record.anchor[1]]) > 0 &&
       x > -80 && x < width + 80 && y > -60 && y < height + 60));
@@ -399,7 +403,6 @@ export function updateHighlightShapes(frame: HighlightFrame) {
       ref.group.setAttribute("hidden", "");
       continue;
     }
-    const anchor = screen(record.anchor, height_metres);
     // At city scale the marks stay sparse: the ones nearest the middle of the
     // screen draw, the cap grows with the zoom, and the selection always draws.
     // Close zoom lifts the cap entirely, so the rest of the city arrives
@@ -497,8 +500,9 @@ export default function AtlasHighlightMarks({
             }
             const shape = group.querySelector(".highlight-shape");
             const hit = group.querySelector(".highlight-hit");
-            if (shape instanceof SVGPathElement && hit instanceof SVGPathElement) {
-              refs.set(highlight.id, { group, shape, hit, record: highlight });
+            const label = group.querySelector(".highlight-label");
+            if (shape instanceof SVGPathElement && hit instanceof SVGPathElement && label instanceof SVGTextElement) {
+              refs.set(highlight.id, { group, shape, hit, label, record: highlight });
             }
           }}
           onClick={(event) => onSelect(highlight, event.currentTarget)}
@@ -511,6 +515,7 @@ export default function AtlasHighlightMarks({
         >
           <path className="highlight-shape" />
           <path className="highlight-hit" />
+          <text className="highlight-label" textAnchor="middle" aria-hidden="true">{highlight.name}</text>
         </g>
       ))}
     </svg>

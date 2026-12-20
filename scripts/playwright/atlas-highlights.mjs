@@ -177,6 +177,8 @@ try {
 	await mark.click({ timeout: 20000 });
 	await desktop.waitForFunction(() => Boolean(document.querySelector('.riverfront-highlight[aria-pressed="true"]')));
 	assert.equal(await mark.getAttribute("aria-pressed"), "true", "the selected outline reads as pressed");
+	assert.notEqual(await mark.locator(".highlight-label").evaluate((label) => getComputedStyle(label).display), "none", "the selected map label appears beside its mark");
+	assert.ok((await mark.locator(".highlight-label").textContent())?.startsWith((await mark.getAttribute("aria-label"))?.split(".")[0] ?? ""), "the map label reuses the selected place name");
 	const selected = await page1(desktop);
 	assert.ok(selected.drawn.some((entry) => entry.id === target.id),
 		"the selected mark keeps its anchor at close zoom");
@@ -186,6 +188,7 @@ try {
 	await desktop.waitForFunction(() => !document.querySelector('.riverfront-highlight[aria-pressed="true"]'));
 	assert.equal(await desktop.evaluate(() => document.activeElement?.getAttribute("data-highlight")),
 		target.id, "Escape returns focus to the mark that opened the card");
+	assert.notEqual(await mark.locator(".highlight-label").evaluate((label) => getComputedStyle(label).display), "none", "the focused map label remains visible after Escape");
 	// Seasonal points remain independently operable over the city marks. Their
 	// The city star is a direct pointer target, and both records also have large
 	// list controls when their anchors coincide.
