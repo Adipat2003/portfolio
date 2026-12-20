@@ -36,6 +36,7 @@ export const CITY_DETAIL_DISTANCE = 5200;
 export const CITY_EDGE_MARGIN = 2600;
 const downtown = [-1380, 1460, -1470, 1580];
 const cityTiles = new Map([...neighborhoods, ...meshes.tiles].map(({ id, bounds }) => [id, bounds]));
+const foliageAssets = new Map(meshes.tiles.filter(({ foliage }) => foliage).map(({ id, foliage }) => [id, foliage]));
 const pilotIds = new Set(neighborhoods.map(({ id }) => id));
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
 
@@ -71,6 +72,11 @@ export function nearbyCityDetails(x: number, z: number, distance: number) {
 		const gap = distanceToBounds(x, z, bounds);
 		return gap > preload ? [] : [{ id, gap }];
 	}).sort((a, b) => a.gap - b.gap).slice(0, CITY_GPU_TILES).map(({ id }) => id);
+}
+
+/** A separate small renderer layer preserves every source tree without crowding detail geometry. */
+export function cityFoliageAsset(id: string) {
+	return foliageAssets.get(id) ?? null;
 }
 
 /** The adjacent detail meshes that close the opening downtown seams. */

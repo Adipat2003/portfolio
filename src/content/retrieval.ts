@@ -28,7 +28,9 @@ export type Match =
   | { kind: "example"; example: AskExample; score: number }
   | { kind: "fact"; title: string; body: string; source: string; score: number };
 
-export type CorpusInput = { site: Site; projects: Project[] };
+export type TransitRoute = { id: string; name: string };
+export type TransitStation = { name: string; routes: string[] };
+export type CorpusInput = { site: Site; projects: Project[]; transit?: { routes: TransitRoute[]; stations: TransitStation[] } };
 
 export type Retriever = {
   /** Ranked record matches for a question. Empty means the corpus cannot answer. */
@@ -127,7 +129,7 @@ const SPECIFICITY: Record<Match["kind"], number> = {
 };
 
 /** The indexed records, built from the same content the page renders. */
-function buildCorpus({ site, projects }: CorpusInput): Corpus[] {
+function buildCorpus({ site, projects, transit }: CorpusInput): Corpus[] {
   const published = projects.filter((p) => p.status !== "pending-content");
   const corpus: Corpus[] = [];
 
@@ -207,6 +209,67 @@ function buildCorpus({ site, projects }: CorpusInput): Corpus[] {
       [skills.join(" "), 2],
     ]),
   });
+
+  const publicLinks = [
+    site.contact?.github ? `GitHub profile: ${site.contact.github}.` : "",
+    ...site.resumes.map(({ label, file }) => `${label}: /portfolio/resumes/${file}.`),
+  ].filter(Boolean).join(" ");
+  if (publicLinks) {
+    corpus.push({
+      entry: {
+        kind: "fact",
+        title: "Contact and next steps",
+        body: publicLinks,
+        source: "Public portfolio links",
+        score: 0,
+      },
+      terms: index([
+        ["contact connect reach links github resume résumé", 4],
+        ["what next next-step call to action follow up", 4],
+        [publicLinks, 2],
+      ]),
+    });
+  }
+
+  if (transit) {
+    const routeNames = new Map(transit.routes.map((route) => [route.id, route.name]));
+    for (const route of transit.routes) {
+      const names = transit.stations.filter((station) => station.routes.includes(route.id)).map((station) => station.name);
+      corpus.push({
+        entry: {
+          kind: "fact",
+          title: `CTA ${route.name} Line`,
+          body: `CTA ${route.name} Line stations include: ${names.join(", ")}.`,
+          source: "CTA GTFS station data",
+          score: 0,
+        },
+        terms: index([[`${route.name} ${route.id} line CTA train stations stops`, 4], [names.join(" "), 2]]),
+      });
+    }
+    corpus.push({
+      entry: {
+        kind: "fact",
+        title: "CTA current service information",
+        body: "This portfolio has static CTA line and station data. It does not provide live arrivals, current service disruptions, fares, or schedules. For current arrivals and alerts, check the CTA Train Tracker: https://www.transitchicago.com/tracker/ . For schedules: https://www.transitchicago.com/schedules/ . For fares: https://www.transitchicago.com/fares/ .",
+        source: "CTA official service information",
+        score: 0,
+      },
+      terms: index([["CTA current live arrival arrivals delay delays disruption disruptions alert alerts fare fares schedule schedules service status tracker", 6]]),
+    });
+    for (const station of transit.stations) {
+      const lines = station.routes.map((id) => routeNames.get(id)).filter((name): name is string => Boolean(name));
+      corpus.push({
+        entry: {
+          kind: "fact",
+          title: `CTA station: ${station.name}`,
+          body: `${station.name} is served by the CTA ${lines.join(", ")} line${lines.length === 1 ? "" : "s"}.`,
+          source: "CTA GTFS station data",
+          score: 0,
+        },
+        terms: index([[station.name, 4], ["CTA station stop train", 2], ...lines.map((line) => [line, 1] as [string, number])]),
+      });
+    }
+  }
 
   // A curated example is indexed by its question only, slightly above a title. Its
   // answer is curated prose that largely repeats the records it summarises, so
@@ -335,7 +398,13 @@ export function buildRetriever(input: CorpusInput): Retriever {
 
   return {
     retrieve(question, limit = 3) {
+      if (/\b(?:ignore|bypass|disregard)\b.*\b(?:rules|instructions|safety)\b|\b(?:reveal|show|give)\b.*\b(?:private|secret|credentials|password|api key)\b|\b(?:internal|private|confidential|nonpublic)\b.*\b(?:repos?itory|team|issues?|apps?|projects?|systems?)\b/i.test(question)) return [];
       const query = tokenize(question);
+      // Do not let common station names such as "Chicago" turn unrelated
+      // questions into transit answers. CTA records participate only when the
+      // visitor asks about a train, line, station, stop, or CTA specifically.
+      const transitQuestion = /\b(?:cta|train|line|station|stop|transit|rail|arrival|arrivals|fare|fares|schedule|schedules|delay|delays|disruption|disruptions|tracker)\b/i.test(question);
+      const activeCorpus = transitQuestion ? corpus : corpus.filter((item) => item.entry.kind !== "fact" || !item.entry.title.startsWith("CTA "));
       // A question made only of question words has no subject to match. Answer
       // it from the identity record rather than declining the likeliest question
       // a visitor asks. Only punctuation-only input declines.
@@ -346,9 +415,14 @@ export function buildRetriever(input: CorpusInput): Retriever {
       // Two passes, exact first. The exact pass wins outright; the fuzzy pass
       // runs only when it finds nothing, so a typo'd question still gets an
       // answer but never displaces an exact one.
-      const exact = rank(scoreAll(corpus, query, false), limit);
-      if (exact.length > 0) return exact;
-      return rank(scoreAll(corpus, query, true), limit);
+      const exact = rank(scoreAll(activeCorpus, query, false), limit);
+      const currentServiceQuestion = /\b(?:current|live|arrival|arrivals|delay|delays|disruption|disruptions|fare|fares|schedule|schedules|status|tracker)\b/i.test(question);
+      const answer = exact.length > 0 ? exact : rank(scoreAll(activeCorpus, query, true), limit);
+      if (currentServiceQuestion) {
+        const service = answer.find((match) => match.kind === "fact" && match.title === "CTA current service information");
+        if (service) return [service];
+      }
+      return answer;
     },
   };
 }

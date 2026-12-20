@@ -29,6 +29,28 @@ import { allHighlights, type AtlasHighlight, type HighlightCategory, type LocalM
 import type { PanView, TowerOrbit } from "./WillisTowerOrbit";
 
 const skyline = atlas.buildings.filter((building) => building.name !== WILLIS_TOWER);
+const HIGHLIGHT_CATEGORY_LABEL: Record<AtlasHighlight["category"], string> = {
+	restaurant: "Restaurant note",
+	seasonal: "Seasonal note",
+	"public-space": "Public-space note",
+	architecture: "Architecture note",
+};
+function highlightSourceName(url: string) {
+	const host = new URL(url).hostname.replace(/^www\./, "");
+	const known: Record<string, string> = {
+		"geocoding.geo.census.gov": "US Census Geocoder",
+		"data.cityofchicago.org": "City of Chicago data",
+		"www.chicagoparkdistrict.com": "Chicago Park District",
+		"chicagoparkdistrict.com": "Chicago Park District",
+		"www.architecture.org": "Chicago Architecture Center",
+		"architecture.org": "Chicago Architecture Center",
+		"www.beli.com": "Beli",
+		"beli.com": "Beli",
+		"www.opentable.com": "OpenTable",
+		"opentable.com": "OpenTable",
+	};
+	return known[host] ?? host;
+}
 const willis = atlas.buildings.find((building) => building.name === WILLIS_TOWER)!;
 const lamps = [38, 122, 218, 328, 455, 572, 696, 812, 944, 1077, 1198, 1328, 1416];
 const ripples = Array.from({ length: 140 }, (_, i) => ({
@@ -488,7 +510,7 @@ export default function WillisRiverfront({
 		<section className="willis-riverfront" aria-labelledby="willis-heading" data-renderer={renderer} data-mode={mode} data-guide-stop={guideStop?.id} data-time={time} data-weather={weather} data-season={season}>
 			{renderer === "fallback" ? <IllustratedRiverfront orbit={orbit} close={close} /> :
 				<div className="willis-vista riverfront-vista">
-					<AtlasRiverfrontView orbit={orbit} env={env} place={place} landmarkSelected={landmarkSelected} close={closeDetail} status={(status) => {
+					<AtlasRiverfrontView orbit={orbit} env={env} season={resolvedSeason} place={place} landmarkSelected={landmarkSelected} close={closeDetail} status={(status) => {
 							if (status === "ready") hasOpened.current = true;
 							else if (mode !== "guide") onFallback?.();
 							setRenderer(status);
@@ -548,6 +570,8 @@ export default function WillisRiverfront({
 						) : <h1 id="willis-heading" tabIndex={-1}>Explore Chicago</h1>}
 						{selectedHighlightRecord ? (
 							<div className="highlight-detail">
+								<p className="highlight-detail-category">{HIGHLIGHT_CATEGORY_LABEL[selectedHighlightRecord.category]}</p>
+								<p className="highlight-detail-lead">{selectedHighlightRecord.lead}</p>
 								<p className="highlight-detail-cadence">{selectedHighlightRecord.cadence}{selectedHighlightRecord.neighborhood ? " · " + selectedHighlightRecord.neighborhood : ""}</p>
 								<p className="willis-feature">{selectedHighlightRecord.detail}</p>
 								{selectedHighlightRecord.listing ? <p className="highlight-detail-listing">{selectedHighlightRecord.listing}</p> : null}
@@ -555,7 +579,7 @@ export default function WillisRiverfront({
 								{selectedHighlightRecord.notice ? <p className="highlight-detail-notice">{selectedHighlightRecord.notice}</p> : null}
 								<p className="highlight-detail-sources">
 									{selectedHighlightRecord.sources.map((url, index) => (
-										<a key={url} href={url} target="_blank" rel="noreferrer">Source {index + 1}</a>
+										<a key={url} href={url} target="_blank" rel="noreferrer" aria-label={`Source ${index + 1}: ${highlightSourceName(url)}`}>{highlightSourceName(url)}</a>
 									))}
 								</p>
 							</div>

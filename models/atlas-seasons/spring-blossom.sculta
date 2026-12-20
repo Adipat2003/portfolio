@@ -1,0 +1,17 @@
+# Spring blossom grouping placed beside, not on top of, the source OSM trees.
+# Faces +Y, Z is up. Compact stems, leaves, and three flower heads share one bed.
+stemA = cylinder(.012,.24,segs=7) | move(-.08,0,.12)
+stemB = cylinder(.012,.30,segs=7) | move(.07,.01,.15)
+stemC = cylinder(.010,.22,segs=7) | move(.15,-.02,.11)
+leafA = sphere(1,segs=7,rings=4) | scale(.10,.026,.045) | rot(0,0,22) | move(-.14,0,.12)
+leafB = sphere(1,segs=7,rings=4) | scale(.11,.026,.045) | rot(0,0,-26) | move(.01,.02,.17)
+leafC = sphere(1,segs=7,rings=4) | scale(.09,.024,.04) | rot(0,0,41) | move(.19,-.01,.14)
+flowerA1 = sphere(1,segs=7,rings=4) | scale(.055,.045,.04) | move(-.08,0,.29)
+flowerA2 = sphere(1,segs=7,rings=4) | scale(.05,.043,.04) | rot(0,0,60) | move(-.14,.01,.28)
+flowerA3 = sphere(1,segs=7,rings=4) | scale(.05,.043,.04) | rot(0,0,120) | move(-.02,.01,.28)
+flowerB1 = sphere(1,segs=7,rings=4) | scale(.055,.045,.04) | move(.07,.01,.34)
+flowerB2 = sphere(1,segs=7,rings=4) | scale(.05,.043,.04) | rot(0,0,60) | move(.01,.02,.33)
+flowerB3 = sphere(1,segs=7,rings=4) | scale(.05,.043,.04) | rot(0,0,120) | move(.13,.02,.33)
+flowerC1 = sphere(1,segs=7,rings=4) | scale(.05,.042,.038) | move(.15,-.02,.27)
+flowerC2 = sphere(1,segs=7,rings=4) | scale(.046,.04,.038) | rot(0,0,60) | move(.10,-.01,.26)
+flowerC3 = sphere(1,segs=7,rings=4) | scale(.046,.04,.038) | rot(0,0,120) | move(.20,-.01,.26)

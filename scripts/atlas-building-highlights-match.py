@@ -64,7 +64,7 @@ CAMERA_MAX_DELTA = 400.0
 STREET_TYPES = {"ST": "St", "AVE": "Ave", "BLVD": "Blvd", "DR": "Dr", "PL": "Pl", "CT": "Ct"}
 DIRECTIONS = {"N": "N", "S": "S", "E": "E", "W": "W"}
 
-DEFAULT_REASON = "no verified sub-structure drives the effect, so the default footprint trace applies"
+DEFAULT_REASON = "no verified façade detail supports a building-specific claim, so the fixed City footprint remains the subject of the outline trace"
 
 SETBACK_REASON = ("the bundled tubes step back at the 50th, 66th and 90th floors, so the trace "
                   "walks the setback rings up the tower in turn")
@@ -101,7 +101,7 @@ SPECS = [
         "aliases": ["John Hancock Center", "875 North Michigan Avenue"],
         "bldg": 331204,
         "match": {"dir": "N", "low": 875, "high": 875, "street": "MICHIGAN"},
-        "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
+        "motion": {"id": "outline-halves", "reason": "the matched City footprint is an irregular perimeter, so its two outline halves arrive in sequence without implying façade detail"},
         "sources": [FOOTPRINTS_DATASET, HANCOCK],
     },
     {
@@ -110,7 +110,7 @@ SPECS = [
         "aliases": ["Aon Centre", "Amoco Building", "Standard Oil Building"],
         "bldg": 353242,
         "match": {"dir": "E", "low": 200, "high": 200, "street": "RANDOLPH"},
-        "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
+        "motion": {"id": "outline-long-edges", "reason": "the matched City footprint is a broad quadrilateral, so its two longest perimeter edges lead the map-outline reveal"},
         "sources": [FOOTPRINTS_DATASET, AON],
     },
     {
@@ -118,7 +118,7 @@ SPECS = [
         "name": "Two Prudential Plaza",
         "bldg": 815725,
         "match": {"dir": "N", "low": 180, "high": 180, "street": "STETSON"},
-        "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
+        "motion": {"id": "outline-halves", "reason": "the matched City footprint is a compact quadrilateral, so its two outline halves arrive in sequence without implying façade detail"},
         "sources": [FOOTPRINTS_DATASET, FOOTPRINTS_MAP_VIEW],
     },
     {
@@ -145,7 +145,7 @@ SPECS = [
         "aliases": ["Trump Tower"],
         "bldg": 834535,
         "match": {"dir": "N", "low": 401, "high": 413, "street": "WABASH"},
-        "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
+        "motion": {"id": "outline-reverse", "reason": "the matched City footprint has an angled perimeter, so selection retraces that outline from the opposite end"},
         "sources": [FOOTPRINTS_DATASET, TRUMP],
     },
     {
@@ -153,7 +153,7 @@ SPECS = [
         "name": "CNA Center",
         "bldg": 360907,
         "match": {"dir": "S", "low": 325, "high": 333, "street": "WABASH"},
-        "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
+        "motion": {"id": "outline-long-edges", "reason": "the matched City footprint is a narrow quadrilateral, so its two longest perimeter edges lead the map-outline reveal"},
         "sources": [FOOTPRINTS_DATASET, FOOTPRINTS_MAP_VIEW],
     },
     {
@@ -163,7 +163,7 @@ SPECS = [
         "bldg": 857901,
         "match": {"dir": "W", "low": 101, "high": 111, "street": "WACKER"},
         "statusNote": "stale: PROPOSED in the August 2015 snapshot while the residential tower opened in 2014 per the developer and the Skyscraper Center completion date",
-        "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
+        "motion": {"id": "outline-reverse", "reason": "the matched City footprint is a compact quadrilateral, so selection retraces that outline from the opposite end"},
         "sources": [FOOTPRINTS_DATASET, RELATED_MIDWEST, SKYSCRAPER_CENTER],
     },
     {
@@ -183,7 +183,7 @@ SPECS = [
         "bldg": 885681,
         "match": {"dir": "N", "low": 410, "high": 410, "street": "MICHIGAN"},
         "landmark": {"name": "Wrigley Building", "street": "MICHIGAN"},
-        "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
+        "motion": {"id": "outline-halves", "reason": "the matched City footprint is a long perimeter, so its two outline halves arrive in sequence without implying façade detail"},
         "sources": [FOOTPRINTS_DATASET, LANDMARKS_DATASET],
     },
     {
@@ -192,7 +192,7 @@ SPECS = [
         "bldg": 348741,
         "match": {"dir": "N", "low": 435, "high": 445, "street": "MICHIGAN"},
         "landmark": {"name": "Tribune Tower", "street": "MICHIGAN"},
-        "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
+        "motion": {"id": "outline-concave-corner", "reason": "the matched City footprint has an inset corner, so the map-outline reveal begins at that corner"},
         "sources": [FOOTPRINTS_DATASET, LANDMARKS_DATASET, TRIBUNE],
     },
     {
@@ -201,7 +201,7 @@ SPECS = [
         "bldg": 868402,
         "match": {"dir": "W", "low": 141, "high": 141, "street": "JACKSON"},
         "landmark": {"name": "Chicago Board of Trade Building", "street": "JACKSON"},
-        "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
+        "motion": {"id": "outline-concave-corner", "reason": "the matched City footprint has an inset corner, so the map-outline reveal begins at that corner"},
         "sources": [FOOTPRINTS_DATASET, LANDMARKS_DATASET],
     },
     {
@@ -210,7 +210,7 @@ SPECS = [
         "bldg": 360441,
         "match": {"dir": "W", "low": 53, "high": 53, "street": "JACKSON"},
         "landmark": {"name": "Monadnock Block", "street": "JACKSON"},
-        "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
+        "motion": {"id": "outline-long-edges", "reason": "the matched City footprint is long and narrow, so its two longest perimeter edges lead the map-outline reveal"},
         "sources": [FOOTPRINTS_DATASET, LANDMARKS_DATASET],
     },
     {
@@ -219,7 +219,7 @@ SPECS = [
         "bldg": 814824,
         "match": {"dir": "S", "low": 343, "high": 343, "street": "DEARBORN"},
         "landmark": {"name": "Fisher Building", "street": "DEARBORN"},
-        "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
+        "motion": {"id": "outline-long-edges", "reason": "the matched City footprint is a narrow quadrilateral, so its two longest perimeter edges lead the map-outline reveal"},
         "sources": [FOOTPRINTS_DATASET, LANDMARKS_DATASET],
     },
     {
@@ -227,7 +227,7 @@ SPECS = [
         "name": "353 North Clark",
         "bldg": 886000,
         "match": {"dir": "N", "low": 353, "high": 353, "street": "CLARK"},
-        "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
+        "motion": {"id": "outline-reverse", "reason": "the matched City footprint has a stepped perimeter, so selection retraces that outline from the opposite end"},
         "sources": [FOOTPRINTS_DATASET, FOOTPRINTS_MAP_VIEW],
     },
     {
@@ -243,7 +243,8 @@ SPECS = [
         "name": "Merchandise Mart",
         "bldg": 351004,
         "match": {"dir": "N", "low": 350, "high": 350, "street": "WELLS"},
-        "motion": {"id": "outline-trace", "reason": DEFAULT_REASON},
+        "motion": {"id": "outline-halves", "reason": "the matched City footprint spans a broad perimeter, so its two outline halves arrive in sequence without implying façade detail"},
+        "feature": "A 3.7-million-square-foot design center and commercial building, spanning two city blocks and rising 25 stories.",
         "sources": [FOOTPRINTS_DATASET, MART],
     },
 ]
@@ -610,8 +611,8 @@ def write_registry(path, registry):
     lines.append(" */")
     lines.append("")
     lines.append("export type AtlasBuildingMotion = {")
-    lines.append('  id: "outline-trace" | "setback-trace" | "towers-in-succession" | "clock-tower" | "balcony-sweep";')
-    lines.append("  /** The physical feature that reasons the effect. */")
+    lines.append('  id: "outline-trace" | "outline-reverse" | "outline-halves" | "outline-long-edges" | "outline-concave-corner" | "setback-trace" | "towers-in-succession" | "clock-tower" | "balcony-sweep";')
+    lines.append("  /** A verified building feature or a map-outline treatment. */")
     lines.append("  reason: string;")
     lines.append('  order?: "west-to-east" | "east-to-west" | "north-to-south" | "sequential";')
     lines.append("  /** towers-in-succession only. */")
@@ -639,6 +640,8 @@ def write_registry(path, registry):
     lines.append("  /** Authored name as it stands in content/atlas.json and the walkthrough. */")
     lines.append("  name: string;")
     lines.append("  aliases?: readonly string[];")
+    lines.append("  /** Sourced concise place description when the Atlas landmark record has none. */")
+    lines.append("  feature?: string;")
     lines.append('  /** Grouped place id, e.g. "marina-city", "wrigley-building". */')
     lines.append("  group?: string;")
     lines.append("  city?: AtlasBuildingCityRef;")
@@ -667,6 +670,8 @@ def write_registry(path, registry):
         lines.append('    name: "%s",' % entry["name"])
         if spec.get("aliases"):
             lines.append('    aliases: [%s],' % ", ".join('"%s"' % alias for alias in spec["aliases"]))
+        if spec.get("feature"):
+            lines.append("    feature: " + quote(spec["feature"]) + ",")
         if spec.get("group"):
             lines.append('    group: "%s",' % spec["group"])
         city = '    city: { bldgId: %d, address: "%s"' % (entry["bldgId"], entry["address"])
