@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { publishedProjects, site } from "@/content/load";
+import { useEffect, useRef, useState } from "react";
+import { ctaNetwork, publishedProjects, site } from "@/content/load";
 import { buildRetriever, NO_ANSWER, type Match } from "@/content/retrieval";
 import type { Figure } from "@/content/schema";
 
@@ -17,7 +17,7 @@ const SERVICE_URL = process.env.NEXT_PUBLIC_SERVICE_URL ?? "";
 
 // The retriever indexes exactly what the page renders, so an answer can never
 // come from a record the reader is not looking at.
-const { retrieve } = buildRetriever({ site, projects: publishedProjects });
+const { retrieve } = buildRetriever({ site, projects: publishedProjects, transit: ctaNetwork });
 
 /** A figure keeps its own hedging, so it is shown exactly as the record has it. */
 function FigureLine({ figure }: { figure: Figure }) {
@@ -82,7 +82,9 @@ function MatchBody({ match }: { match: Match }) {
   return (
     <div className="ask-result">
       <h3>{match.title}</h3>
-      <p>{match.body}</p>
+      <p>{match.body.split(/(https:\/\/[^\s]+)/g).map((part, index) => part.startsWith("https://")
+        ? <a key={`${part}-${index}`} href={part.replace(/[.;,]$/, "")} target="_blank" rel="noreferrer">{part.replace(/[.;,]$/, "")}</a>
+        : part)}</p>
     </div>
   );
 }
@@ -100,17 +102,20 @@ export default function AskBox({
   headingId,
   heading,
   variant = "section",
+  initialQuestion,
 }: {
   examples: AskExample[];
   headingId: string;
   heading: string;
   variant?: "section" | "panel";
+  initialQuestion?: { id: number; question: string } | null;
 }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Match[] | null>(null);
   const [polished, setPolished] = useState<{ answer: string; sources: string[] } | null>(null);
   const [pending, setPending] = useState(false);
   const [polishing, setPolishing] = useState(false);
+  const askedRequest = useRef<number | null>(null);
 
   function ask(question: string) {
     setQuery(question);
@@ -157,6 +162,12 @@ export default function AskBox({
     }
     setResults(retrieve(question));
   }
+
+  useEffect(() => {
+    if (!initialQuestion || askedRequest.current === initialQuestion.id) return;
+    askedRequest.current = initialQuestion.id;
+    ask(initialQuestion.question);
+  }, [initialQuestion?.id]);
 
   const answered = results !== null;
   const declined = answered && results.length === 0;
