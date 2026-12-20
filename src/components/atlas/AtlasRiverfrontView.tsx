@@ -7,7 +7,7 @@ import type { PointerEvent, RefObject } from "react";
 import { addWillisTower, moveOrbit, WILLIS_ORBIT_DEFAULT } from "@/content/willis-tower";
 import { addMarinaCity } from "@/lib/atlas-marina-city";
 import { mountRiverRenderer, riverCamera, riverEntryZoom, RIVER_MARINA, RIVER_WILLIS } from "@/lib/atlas-river-renderer";
-import { CITY_CAPTURE_ZOOM, CITY_CPU_TILES, CITY_DESCENT_ZOOM, CITY_DESTINATIONS, CITY_LABEL_ZOOM, CITY_MIN_ZOOM, CITY_OVERVIEW, nearbyCityDetails } from "@/lib/atlas-city";
+import { CITY_CAPTURE_ZOOM, CITY_CPU_TILES, CITY_DESCENT_ZOOM, CITY_DESTINATIONS, CITY_LABEL_ZOOM, CITY_MIN_ZOOM, CITY_OVERVIEW, cityFoliageAsset, nearbyCityDetails } from "@/lib/atlas-city";
 import type { CityDestination } from "@/lib/atlas-city";
 import type { getRiverEnvironment } from "@/lib/atlas-river-environment";
 import { projectRailcar } from "@/lib/atlas-railcar";
@@ -87,6 +87,11 @@ const REVEAL_VIEW = { yaw: 123, pitch: -4, zoom: .5 };
 
 const meshPromises = new Map<string, Promise<Float32Array>>();
 const tilePromises = new Map<string, Promise<Float32Array>>();
+const foliagePromises = new Map<string, Promise<Float32Array>>();
+const foliageCacheBytes = new Map<string, number>();
+const FOLIAGE_CPU_CACHE_BYTES = 6_000_000;
+const FOLIAGE_TILE_BYTES = 2_000_000;
+let foliageCacheTotalBytes = 0;
 const discoveryHighlightPairs: Readonly<Record<string, string>> = {
 	"spring-desusable-bridge": "seasonal-spring-desusable-bridge",
 	"spring-jackson-park-blossoms": "seasonal-spring-jackson-park-blossoms",
@@ -121,6 +126,47 @@ function loadMesh(id: string) {
 	});
 	cache.set(id, promise);
 	if (!permanent && cache.size > CITY_CPU_TILES) cache.delete(cache.keys().next().value!);
+	return promise;
+}
+
+function loadFoliage(id: string) {
+	const asset = cityFoliageAsset(id);
+	if (!asset) return Promise.resolve(new Float32Array());
+	const cached = foliagePromises.get(id);
+	if (cached) {
+		foliagePromises.delete(id);
+		foliagePromises.set(id, cached);
+		return cached;
+	}
+	const promise = fetch(`/portfolio/atlas-river/${asset.id}.bin.gz`).then(async (response) => {
+		if (!response.ok || !response.body || typeof DecompressionStream === "undefined") {
+			throw Error("City foliage mesh unavailable");
+		}
+		const bytes = await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+		if (bytes.byteLength !== asset.triangles * 96 || bytes.byteLength > FOLIAGE_TILE_BYTES || bytes.byteLength % 96) {
+			throw Error("Invalid city foliage mesh");
+		}
+		return new Float32Array(bytes);
+	}).then((mesh) => {
+		if (foliagePromises.get(id) === promise) {
+			foliageCacheBytes.set(id, mesh.byteLength);
+			foliageCacheTotalBytes += mesh.byteLength;
+			while (foliageCacheTotalBytes > FOLIAGE_CPU_CACHE_BYTES || foliagePromises.size > CITY_CPU_TILES) {
+				const victim = [...foliagePromises.keys()].find((key) => key !== id && foliageCacheBytes.has(key));
+				if (!victim) break;
+				foliageCacheTotalBytes -= foliageCacheBytes.get(victim)!;
+				foliageCacheBytes.delete(victim);
+				foliagePromises.delete(victim);
+			}
+		}
+		return mesh;
+	}).catch((error) => {
+		if (foliagePromises.get(id) === promise) foliagePromises.delete(id);
+		foliageCacheTotalBytes -= foliageCacheBytes.get(id) ?? 0;
+		foliageCacheBytes.delete(id);
+		throw error;
+	});
+	foliagePromises.set(id, promise);
 	return promise;
 }
 
@@ -452,6 +498,8 @@ export default function AtlasRiverfrontView(props: Props) {
 			const started = performance.now();
 			const pending = new Set<string>();
 			const failed = new Set<string>();
+			const pendingFoliage = new Set<string>();
+			const failedFoliage = new Set<string>();
 			let wanted: string[] = [];
 			let overviewRetry: ReturnType<typeof setTimeout> | undefined;
 			function loadOverview(retry = true) {
@@ -534,7 +582,12 @@ export default function AtlasRiverfrontView(props: Props) {
 				wanted = guided || element.dataset.cityOverview !== "ready" ? [] : destination
 					? nearbyCityDetails(destination.point[0], destination.point[1], Math.min(camera.distance, 4500))
 					: nearbyCityDetails(...camera.center, camera.distance);
-				renderer.keepDetails(wanted);
+				// The authored ride mesh already supplies its downtown buildings and
+				// legacy trees. Stream only separate full-source tree assets along the
+				// moving guide camera, without loading overlapping solid city meshes.
+				const wantedFoliage = guided ? nearbyCityDetails(...camera.center, camera.distance)
+					: element.dataset.cityOverview === "ready" ? wanted : [];
+				renderer.keepDetails(wanted, wantedFoliage);
 				const resident = renderer.detailIds;
 				for (const id of failed) if (!wanted.includes(id)) failed.delete(id);
 				for (const id of wanted) {
@@ -548,6 +601,29 @@ export default function AtlasRiverfrontView(props: Props) {
 						if (!stopped) schedule();
 					});
 				}
+				for (const id of failedFoliage) if (!wantedFoliage.includes(id)) failedFoliage.delete(id);
+				let foliageResident = renderer.foliageIds;
+				for (const id of wantedFoliage) {
+					if (!cityFoliageAsset(id) || foliageResident.includes(id) || pendingFoliage.has(id) || failedFoliage.has(id)) continue;
+					pendingFoliage.add(id);
+					loadFoliage(id).then((trees) => {
+						if (!stopped && wantedFoliage.includes(id) && !renderer.addFoliage(id, trees)) failedFoliage.add(id);
+					}).catch(() => failedFoliage.add(id)).finally(() => {
+						pendingFoliage.delete(id);
+						if (!stopped) schedule();
+					});
+				}
+				foliageResident = renderer.foliageIds;
+				if (foliageResident.length) element.dataset.foliageTiles = foliageResident.join(",");
+				else delete element.dataset.foliageTiles;
+				element.dataset.foliageBytes = String(renderer.foliageByteSize);
+				element.dataset.foliageTriangles = String(renderer.foliageTriangleCount);
+				element.dataset.foliagePending = String(pendingFoliage.size);
+				const foliageOpacity = renderer.foliageOpacity;
+				if (foliageOpacity.length) element.dataset.foliageOpacity = foliageOpacity.map(([id, alpha]) => `${id}:${alpha.toFixed(3)}`).join(",");
+				else delete element.dataset.foliageOpacity;
+				if (failedFoliage.size) element.dataset.foliageFailed = [...failedFoliage].sort().join(",");
+				else delete element.dataset.foliageFailed;
 				if (resident.length) element.dataset.neighborhoods = resident.join(",");
 				else delete element.dataset.neighborhoods;
 				element.dataset.cityCenter = camera.center.map((value) => value.toFixed(2)).join(",");

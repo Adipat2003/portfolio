@@ -22,18 +22,23 @@
         24655.0,
         28505.0
       ],
-      "bytes": 261105,
-      "triangles": 19999,
+      "bytes": 261139,
+      "triangles": 20000,
       "roads": 742,
       "sourceRoadSegments": 742,
       "sourceBuildings": 6210,
       "sourceTrees": 62,
-      "treeInstances": 4,
-      "treeTriangles": 32,
-      "buildings": 1433,
+      "treeInstances": 62,
+      "treeTriangles": 496,
+      "buildings": 1436,
       "residential": 311,
       "legacyInfill": 0,
-      "buildingCells": 725
+      "buildingCells": 725,
+      "foliage": {
+        "id": "chicago-r00-c06-foliage",
+        "bytes": 5632,
+        "triangles": 496
+      }
     },
     {
       "id": "chicago-r00-c07",
@@ -43,18 +48,23 @@
         24655.0,
         28505.0
       ],
-      "bytes": 252123,
-      "triangles": 19999,
+      "bytes": 252101,
+      "triangles": 19996,
       "roads": 683,
       "sourceRoadSegments": 683,
       "sourceBuildings": 8832,
       "sourceTrees": 83,
-      "treeInstances": 18,
-      "treeTriangles": 144,
-      "buildings": 1219,
+      "treeInstances": 83,
+      "treeTriangles": 664,
+      "buildings": 1231,
       "residential": 89,
       "legacyInfill": 0,
-      "buildingCells": 978
+      "buildingCells": 978,
+      "foliage": {
+        "id": "chicago-r00-c07-foliage",
+        "bytes": 7519,
+        "triangles": 664
+      }
     },
     {
       "id": "chicago-r00-c08",
@@ -64,18 +74,23 @@
         24655.0,
         28505.0
       ],
-      "bytes": 242741,
-      "triangles": 20000,
+      "bytes": 242603,
+      "triangles": 19993,
       "roads": 482,
       "sourceRoadSegments": 482,
       "sourceBuildings": 6642,
       "sourceTrees": 21,
-      "treeInstances": 5,
-      "treeTriangles": 40,
-      "buildings": 1538,
-      "residential": 697,
+      "treeInstances": 21,
+      "treeTriangles": 168,
+      "buildings": 1541,
+      "residential": 698,
       "legacyInfill": 0,
-      "buildingCells": 545
+      "buildingCells": 545,
+      "foliage": {
+        "id": "chicago-r00-c08-foliage",
+        "bytes": 1947,
+        "triangles": 168
+      }
     },
     {
       "id": "chicago-r00-c09",
@@ -85,18 +100,23 @@
         24655.0,
         28505.0
       ],
-      "bytes": 245910,
-      "triangles": 19999,
+      "bytes": 245779,
+      "triangles": 19991,
       "roads": 108,
       "sourceRoadSegments": 108,
       "sourceBuildings": 2964,
       "sourceTrees": 2,
-      "treeInstances": 1,
-      "treeTriangles": 8,
+      "treeInstances": 2,
+      "treeTriangles": 16,
       "buildings": 1349,
       "residential": 17,
       "legacyInfill": 0,
-      "buildingCells": 270
+      "buildingCells": 270,
+      "foliage": {
+        "id": "chicago-r00-c09-foliage",
+        "bytes": 265,
+        "triangles": 16
+      }
     },
     {
       "id": "chicago-r01-c04",
@@ -106,18 +126,23 @@
         20805.0,
         24655.0
       ],
-      "bytes": 262248,
-      "triangles": 19998,
+      "bytes": 262240,
+      "triangles": 19999,
       "roads": 695,
       "sourceRoadSegments": 695,
       "sourceBuildings": 6883,
       "sourceTrees": 3,
-      "treeInstances": 1,
-      "treeTriangles": 8,
+      "treeInstances": 3,
+      "treeTriangles": 24,
       "buildings": 1256,
-      "residential": 578,
+      "residential": 579,
       "legacyInfill": 0,
-      "buildingCells": 946
+      "buildingCells": 946,
+      "foliage": {
+        "id": "chicago-r01-c04-foliage",
+        "bytes": 363,
+        "triangles": 24
+      }
     },
     {
       "id": "chicago-r01-c05",
@@ -127,18 +152,23 @@
         20805.0,
         24655.0
       ],
-      "bytes": 259752,
-      "triangles": 20000,
+      "bytes": 259652,
+      "triangles": 19994,
       "roads": 713,
       "sourceRoadSegments": 713,
       "sourceBuildings": 14355,
       "sourceTrees": 8,
-      "treeInstances": 2,
-      "treeTriangles": 16,
-      "buildings": 1274,
-      "residential": 465,
+      "treeInstances": 8,
+      "treeTriangles": 64,
+      "buildings": 1275,
+      "residential": 466,
       "legacyInfill": 0,
-      "buildingCells": 1209
+      "buildingCells": 1209,
+      "foliage": {
+        "id": "chicago-r01-c05-foliage",
+        "bytes": 804,
+        "triangles": 64
+      }
     },
     {
       "id": "chicago-r01-c06",
@@ -159,7 +189,8 @@
       "buildings": 1164,
       "residential": 159,
       "legacyInfill": 0,
-      "buildingCells": 1164
+      "buildingCells": 1164,
+      "foliage": null
     },
     {
       "id": "chicago-r01-c07",
@@ -169,18 +200,23 @@
         20805.0,
         24655.0
       ],
-      "bytes": 255933,
-      "triangles": 19993,
+      "bytes": 255932,
+      "triangles": 19995,
       "roads": 641,
       "sourceRoadSegments": 641,
       "sourceBuildings": 13873,
       "sourceTrees": 17,
-      "treeInstances": 3,
-      "treeTriangles": 24,
-      "buildings": 1182,
+      "treeInstances": 17,
+      "treeTriangles": 136,
+      "buildings": 1184,
       "residential": 19,
       "legacyInfill": 0,
-      "buildingCells": 1039
+      "buildingCells": 1039,
+      "foliage": {
+        "id": "chicago-r01-c07-foliage",
+        "bytes": 1614,
+        "triangles": 136
+      }
     },
     {
       "id": "chicago-r01-c08",
@@ -201,7 +237,8 @@
       "buildings": 872,
       "residential": 0,
       "legacyInfill": 0,
-      "buildingCells": 220
+      "buildingCells": 220,
+      "foliage": null
     },
     {
       "id": "chicago-r01-c09",
@@ -222,7 +259,8 @@
       "buildings": 1479,
       "residential": 5,
       "legacyInfill": 0,
-      "buildingCells": 260
+      "buildingCells": 260,
+      "foliage": null
     },
     {
       "id": "chicago-r02-c05",
@@ -243,7 +281,8 @@
       "buildings": 1184,
       "residential": 387,
       "legacyInfill": 0,
-      "buildingCells": 1184
+      "buildingCells": 1184,
+      "foliage": null
     },
     {
       "id": "chicago-r02-c06",
@@ -253,18 +292,23 @@
         16955.0,
         20805.0
       ],
-      "bytes": 252266,
-      "triangles": 19998,
+      "bytes": 252153,
+      "triangles": 19995,
       "roads": 624,
       "sourceRoadSegments": 1044,
       "sourceBuildings": 24475,
       "sourceTrees": 27,
-      "treeInstances": 8,
-      "treeTriangles": 64,
-      "buildings": 978,
+      "treeInstances": 27,
+      "treeTriangles": 216,
+      "buildings": 982,
       "residential": 11,
       "legacyInfill": 0,
-      "buildingCells": 978
+      "buildingCells": 982,
+      "foliage": {
+        "id": "chicago-r02-c06-foliage",
+        "bytes": 2475,
+        "triangles": 216
+      }
     },
     {
       "id": "chicago-r02-c07",
@@ -274,18 +318,23 @@
         16955.0,
         20805.0
       ],
-      "bytes": 255245,
-      "triangles": 19991,
+      "bytes": 255273,
+      "triangles": 19998,
       "roads": 728,
       "sourceRoadSegments": 992,
       "sourceBuildings": 22292,
       "sourceTrees": 20,
-      "treeInstances": 6,
-      "treeTriangles": 48,
-      "buildings": 1086,
+      "treeInstances": 20,
+      "treeTriangles": 160,
+      "buildings": 1090,
       "residential": 55,
       "legacyInfill": 0,
-      "buildingCells": 1086
+      "buildingCells": 1090,
+      "foliage": {
+        "id": "chicago-r02-c07-foliage",
+        "bytes": 1860,
+        "triangles": 160
+      }
     },
     {
       "id": "chicago-r02-c08",
@@ -306,7 +355,8 @@
       "buildings": 1085,
       "residential": 35,
       "legacyInfill": 0,
-      "buildingCells": 970
+      "buildingCells": 970,
+      "foliage": null
     },
     {
       "id": "chicago-r02-c09",
@@ -316,18 +366,23 @@
         16955.0,
         20805.0
       ],
-      "bytes": 244639,
-      "triangles": 19998,
+      "bytes": 244565,
+      "triangles": 19995,
       "roads": 237,
       "sourceRoadSegments": 237,
       "sourceBuildings": 6824,
       "sourceTrees": 24,
-      "treeInstances": 4,
-      "treeTriangles": 32,
-      "buildings": 1302,
+      "treeInstances": 24,
+      "treeTriangles": 192,
+      "buildings": 1304,
       "residential": 1,
       "legacyInfill": 0,
-      "buildingCells": 434
+      "buildingCells": 434,
+      "foliage": {
+        "id": "chicago-r02-c09-foliage",
+        "bytes": 2241,
+        "triangles": 192
+      }
     },
     {
       "id": "chicago-r03-c04",
@@ -337,18 +392,23 @@
         13105.0,
         16955.0
       ],
-      "bytes": 257010,
-      "triangles": 19997,
+      "bytes": 257002,
+      "triangles": 19999,
       "roads": 709,
       "sourceRoadSegments": 709,
       "sourceBuildings": 13666,
       "sourceTrees": 1,
       "treeInstances": 1,
       "treeTriangles": 8,
-      "buildings": 1218,
-      "residential": 687,
+      "buildings": 1219,
+      "residential": 688,
       "legacyInfill": 0,
-      "buildingCells": 1218
+      "buildingCells": 1219,
+      "foliage": {
+        "id": "chicago-r03-c04-foliage",
+        "bytes": 162,
+        "triangles": 8
+      }
     },
     {
       "id": "chicago-r03-c05",
@@ -369,7 +429,8 @@
       "buildings": 1076,
       "residential": 67,
       "legacyInfill": 0,
-      "buildingCells": 1076
+      "buildingCells": 1076,
+      "foliage": null
     },
     {
       "id": "chicago-r03-c06",
@@ -379,18 +440,23 @@
         13105.0,
         16955.0
       ],
-      "bytes": 250275,
-      "triangles": 19998,
+      "bytes": 250265,
+      "triangles": 20000,
       "roads": 711,
       "sourceRoadSegments": 1090,
       "sourceBuildings": 25835,
       "sourceTrees": 17,
-      "treeInstances": 5,
-      "treeTriangles": 40,
-      "buildings": 927,
+      "treeInstances": 17,
+      "treeTriangles": 136,
+      "buildings": 930,
       "residential": 12,
       "legacyInfill": 0,
-      "buildingCells": 927
+      "buildingCells": 930,
+      "foliage": {
+        "id": "chicago-r03-c06-foliage",
+        "bytes": 1604,
+        "triangles": 136
+      }
     },
     {
       "id": "chicago-r03-c07",
@@ -411,7 +477,8 @@
       "buildings": 848,
       "residential": 13,
       "legacyInfill": 0,
-      "buildingCells": 848
+      "buildingCells": 848,
+      "foliage": null
     },
     {
       "id": "chicago-r03-c08",
@@ -421,18 +488,23 @@
         13105.0,
         16955.0
       ],
-      "bytes": 247553,
-      "triangles": 20000,
+      "bytes": 247498,
+      "triangles": 19998,
       "roads": 549,
       "sourceRoadSegments": 917,
       "sourceBuildings": 24602,
       "sourceTrees": 24,
-      "treeInstances": 3,
-      "treeTriangles": 24,
-      "buildings": 849,
+      "treeInstances": 24,
+      "treeTriangles": 192,
+      "buildings": 850,
       "residential": 30,
       "legacyInfill": 0,
-      "buildingCells": 849
+      "buildingCells": 850,
+      "foliage": {
+        "id": "chicago-r03-c08-foliage",
+        "bytes": 2176,
+        "triangles": 192
+      }
     },
     {
       "id": "chicago-r03-c09",
@@ -442,18 +514,23 @@
         13105.0,
         16955.0
       ],
-      "bytes": 63563,
-      "triangles": 5038,
+      "bytes": 61437,
+      "triangles": 4870,
       "roads": 34,
       "sourceRoadSegments": 34,
       "sourceBuildings": 392,
       "sourceTrees": 489,
-      "treeInstances": 21,
-      "treeTriangles": 168,
+      "treeInstances": 489,
+      "treeTriangles": 3912,
       "buildings": 383,
       "residential": 1,
       "legacyInfill": 0,
-      "buildingCells": 51
+      "buildingCells": 51,
+      "foliage": {
+        "id": "chicago-r03-c09-foliage",
+        "bytes": 42618,
+        "triangles": 3912
+      }
     },
     {
       "id": "chicago-r04-c03",
@@ -463,18 +540,23 @@
         9255.0,
         13105.0
       ],
-      "bytes": 260275,
-      "triangles": 19992,
+      "bytes": 260285,
+      "triangles": 19994,
       "roads": 804,
       "sourceRoadSegments": 804,
       "sourceBuildings": 19030,
       "sourceTrees": 3,
-      "treeInstances": 1,
-      "treeTriangles": 8,
-      "buildings": 1257,
+      "treeInstances": 3,
+      "treeTriangles": 24,
+      "buildings": 1258,
       "residential": 100,
       "legacyInfill": 0,
-      "buildingCells": 1167
+      "buildingCells": 1167,
+      "foliage": {
+        "id": "chicago-r04-c03-foliage",
+        "bytes": 357,
+        "triangles": 24
+      }
     },
     {
       "id": "chicago-r04-c04",
@@ -484,18 +566,23 @@
         9255.0,
         13105.0
       ],
-      "bytes": 257235,
-      "triangles": 20000,
+      "bytes": 257196,
+      "triangles": 19999,
       "roads": 769,
       "sourceRoadSegments": 769,
       "sourceBuildings": 22450,
       "sourceTrees": 151,
-      "treeInstances": 11,
-      "treeTriangles": 88,
-      "buildings": 1224,
+      "treeInstances": 151,
+      "treeTriangles": 1208,
+      "buildings": 1230,
       "residential": 18,
       "legacyInfill": 0,
-      "buildingCells": 1207
+      "buildingCells": 1207,
+      "foliage": {
+        "id": "chicago-r04-c04-foliage",
+        "bytes": 13056,
+        "triangles": 1208
+      }
     },
     {
       "id": "chicago-r04-c05",
@@ -505,18 +592,23 @@
         9255.0,
         13105.0
       ],
-      "bytes": 248085,
+      "bytes": 248058,
       "triangles": 19999,
       "roads": 621,
       "sourceRoadSegments": 764,
       "sourceBuildings": 37232,
       "sourceTrees": 6,
-      "treeInstances": 2,
-      "treeTriangles": 16,
-      "buildings": 982,
+      "treeInstances": 6,
+      "treeTriangles": 48,
+      "buildings": 983,
       "residential": 9,
       "legacyInfill": 0,
-      "buildingCells": 982
+      "buildingCells": 983,
+      "foliage": {
+        "id": "chicago-r04-c05-foliage",
+        "bytes": 620,
+        "triangles": 48
+      }
     },
     {
       "id": "chicago-r04-c06",
@@ -526,18 +618,23 @@
         9255.0,
         13105.0
       ],
-      "bytes": 250227,
-      "triangles": 19998,
+      "bytes": 250079,
+      "triangles": 19991,
       "roads": 656,
       "sourceRoadSegments": 916,
       "sourceBuildings": 17980,
       "sourceTrees": 42,
-      "treeInstances": 4,
-      "treeTriangles": 32,
-      "buildings": 1028,
+      "treeInstances": 42,
+      "treeTriangles": 336,
+      "buildings": 1029,
       "residential": 28,
       "legacyInfill": 0,
-      "buildingCells": 1028
+      "buildingCells": 1029,
+      "foliage": {
+        "id": "chicago-r04-c06-foliage",
+        "bytes": 3746,
+        "triangles": 336
+      }
     },
     {
       "id": "chicago-r04-c07",
@@ -547,18 +644,23 @@
         9255.0,
         13105.0
       ],
-      "bytes": 246473,
-      "triangles": 19998,
+      "bytes": 246374,
+      "triangles": 19994,
       "roads": 723,
       "sourceRoadSegments": 1142,
       "sourceBuildings": 10781,
       "sourceTrees": 251,
-      "treeInstances": 20,
-      "treeTriangles": 160,
-      "buildings": 754,
-      "residential": 135,
+      "treeInstances": 251,
+      "treeTriangles": 2008,
+      "buildings": 763,
+      "residential": 136,
       "legacyInfill": 0,
-      "buildingCells": 754
+      "buildingCells": 763,
+      "foliage": {
+        "id": "chicago-r04-c07-foliage",
+        "bytes": 21943,
+        "triangles": 2008
+      }
     },
     {
       "id": "chicago-r04-c08",
@@ -568,18 +670,23 @@
         9255.0,
         13105.0
       ],
-      "bytes": 246487,
-      "triangles": 19997,
+      "bytes": 246133,
+      "triangles": 19993,
       "roads": 566,
       "sourceRoadSegments": 566,
       "sourceBuildings": 2928,
       "sourceTrees": 1494,
-      "treeInstances": 71,
-      "treeTriangles": 568,
-      "buildings": 801,
-      "residential": 218,
+      "treeInstances": 1494,
+      "treeTriangles": 11952,
+      "buildings": 822,
+      "residential": 223,
       "legacyInfill": 0,
-      "buildingCells": 404
+      "buildingCells": 404,
+      "foliage": {
+        "id": "chicago-r04-c08-foliage",
+        "bytes": 132002,
+        "triangles": 11952
+      }
     },
     {
       "id": "chicago-r05-c04",
@@ -600,7 +707,8 @@
       "buildings": 1238,
       "residential": 263,
       "legacyInfill": 0,
-      "buildingCells": 895
+      "buildingCells": 895,
+      "foliage": null
     },
     {
       "id": "chicago-r05-c05",
@@ -610,18 +718,23 @@
         5405.0,
         9255.0
       ],
-      "bytes": 258505,
-      "triangles": 20000,
+      "bytes": 258441,
+      "triangles": 19997,
       "roads": 829,
       "sourceRoadSegments": 873,
       "sourceBuildings": 19167,
       "sourceTrees": 276,
-      "treeInstances": 9,
-      "treeTriangles": 72,
-      "buildings": 1155,
+      "treeInstances": 276,
+      "treeTriangles": 2208,
+      "buildings": 1158,
       "residential": 9,
       "legacyInfill": 0,
-      "buildingCells": 1151
+      "buildingCells": 1151,
+      "foliage": {
+        "id": "chicago-r05-c05-foliage",
+        "bytes": 23783,
+        "triangles": 2208
+      }
     },
     {
       "id": "chicago-r05-c06",
@@ -631,18 +744,23 @@
         5405.0,
         9255.0
       ],
-      "bytes": 255013,
-      "triangles": 20000,
+      "bytes": 254849,
+      "triangles": 19994,
       "roads": 782,
       "sourceRoadSegments": 875,
       "sourceBuildings": 20003,
       "sourceTrees": 122,
-      "treeInstances": 21,
-      "treeTriangles": 168,
-      "buildings": 1110,
+      "treeInstances": 122,
+      "treeTriangles": 976,
+      "buildings": 1122,
       "residential": 23,
       "legacyInfill": 0,
-      "buildingCells": 1110
+      "buildingCells": 1122,
+      "foliage": {
+        "id": "chicago-r05-c06-foliage",
+        "bytes": 10666,
+        "triangles": 976
+      }
     },
     {
       "id": "chicago-r05-c07",
@@ -652,18 +770,23 @@
         5405.0,
         9255.0
       ],
-      "bytes": 250433,
-      "triangles": 19995,
+      "bytes": 250162,
+      "triangles": 19991,
       "roads": 847,
       "sourceRoadSegments": 1265,
       "sourceBuildings": 9711,
       "sourceTrees": 380,
-      "treeInstances": 31,
-      "treeTriangles": 248,
-      "buildings": 815,
+      "treeInstances": 380,
+      "treeTriangles": 3040,
+      "buildings": 825,
       "residential": 196,
       "legacyInfill": 0,
-      "buildingCells": 815
+      "buildingCells": 825,
+      "foliage": {
+        "id": "chicago-r05-c07-foliage",
+        "bytes": 33543,
+        "triangles": 3040
+      }
     },
     {
       "id": "chicago-r05-c08",
@@ -684,7 +807,8 @@
       "buildings": 198,
       "residential": 93,
       "legacyInfill": 0,
-      "buildingCells": 40
+      "buildingCells": 40,
+      "foliage": null
     },
     {
       "id": "chicago-r06-c04",
@@ -694,18 +818,23 @@
         1555.0,
         5405.0
       ],
-      "bytes": 254459,
-      "triangles": 19999,
+      "bytes": 254364,
+      "triangles": 19997,
       "roads": 603,
       "sourceRoadSegments": 729,
       "sourceBuildings": 20708,
       "sourceTrees": 245,
-      "treeInstances": 24,
-      "treeTriangles": 192,
-      "buildings": 1224,
-      "residential": 113,
+      "treeInstances": 245,
+      "treeTriangles": 1960,
+      "buildings": 1240,
+      "residential": 127,
       "legacyInfill": 0,
-      "buildingCells": 1224
+      "buildingCells": 1240,
+      "foliage": {
+        "id": "chicago-r06-c04-foliage",
+        "bytes": 21130,
+        "triangles": 1960
+      }
     },
     {
       "id": "chicago-r06-c05",
@@ -715,18 +844,23 @@
         1555.0,
         5405.0
       ],
-      "bytes": 252669,
-      "triangles": 19997,
+      "bytes": 252642,
+      "triangles": 20000,
       "roads": 801,
       "sourceRoadSegments": 1344,
       "sourceBuildings": 21271,
       "sourceTrees": 148,
-      "treeInstances": 22,
-      "treeTriangles": 176,
-      "buildings": 955,
+      "treeInstances": 148,
+      "treeTriangles": 1184,
+      "buildings": 966,
       "residential": 22,
       "legacyInfill": 0,
-      "buildingCells": 955
+      "buildingCells": 966,
+      "foliage": {
+        "id": "chicago-r06-c05-foliage",
+        "bytes": 12946,
+        "triangles": 1184
+      }
     },
     {
       "id": "chicago-r06-c06",
@@ -736,18 +870,23 @@
         1555.0,
         5405.0
       ],
-      "bytes": 255813,
-      "triangles": 19998,
+      "bytes": 256066,
+      "triangles": 19995,
       "roads": 918,
       "sourceRoadSegments": 1781,
       "sourceBuildings": 15725,
       "sourceTrees": 455,
-      "treeInstances": 57,
-      "treeTriangles": 456,
-      "buildings": 1025,
-      "residential": 98,
+      "treeInstances": 455,
+      "treeTriangles": 3640,
+      "buildings": 1061,
+      "residential": 100,
       "legacyInfill": 8,
-      "buildingCells": 1025
+      "buildingCells": 1061,
+      "foliage": {
+        "id": "chicago-r06-c06-foliage",
+        "bytes": 39081,
+        "triangles": 3640
+      }
     },
     {
       "id": "chicago-r06-c07",
@@ -757,18 +896,23 @@
         1555.0,
         5405.0
       ],
-      "bytes": 254404,
-      "triangles": 19999,
+      "bytes": 254218,
+      "triangles": 19991,
       "roads": 645,
       "sourceRoadSegments": 645,
       "sourceBuildings": 4108,
       "sourceTrees": 1697,
-      "treeInstances": 48,
-      "treeTriangles": 384,
-      "buildings": 1262,
-      "residential": 306,
-      "legacyInfill": 1118,
-      "buildingCells": 480
+      "treeInstances": 1697,
+      "treeTriangles": 13576,
+      "buildings": 1287,
+      "residential": 323,
+      "legacyInfill": 1140,
+      "buildingCells": 480,
+      "foliage": {
+        "id": "chicago-r06-c07-foliage",
+        "bytes": 144114,
+        "triangles": 13576
+      }
     },
     {
       "id": "chicago-r07-c04",
@@ -778,18 +922,23 @@
         -2295.0,
         1555.0
       ],
-      "bytes": 250160,
-      "triangles": 20000,
+      "bytes": 250004,
+      "triangles": 19994,
       "roads": 630,
       "sourceRoadSegments": 1011,
       "sourceBuildings": 21522,
       "sourceTrees": 90,
-      "treeInstances": 19,
-      "treeTriangles": 152,
-      "buildings": 871,
+      "treeInstances": 90,
+      "treeTriangles": 720,
+      "buildings": 879,
       "residential": 60,
       "legacyInfill": 0,
-      "buildingCells": 871
+      "buildingCells": 879,
+      "foliage": {
+        "id": "chicago-r07-c04-foliage",
+        "bytes": 8015,
+        "triangles": 720
+      }
     },
     {
       "id": "chicago-r07-c05",
@@ -799,18 +948,23 @@
         -2295.0,
         1555.0
       ],
-      "bytes": 252493,
-      "triangles": 19999,
+      "bytes": 252366,
+      "triangles": 19992,
       "roads": 790,
       "sourceRoadSegments": 1415,
       "sourceBuildings": 18513,
       "sourceTrees": 154,
-      "treeInstances": 15,
-      "treeTriangles": 120,
-      "buildings": 935,
-      "residential": 164,
+      "treeInstances": 154,
+      "treeTriangles": 1232,
+      "buildings": 943,
+      "residential": 166,
       "legacyInfill": 0,
-      "buildingCells": 935
+      "buildingCells": 943,
+      "foliage": {
+        "id": "chicago-r07-c05-foliage",
+        "bytes": 13746,
+        "triangles": 1232
+      }
     },
     {
       "id": "chicago-r07-c06",
@@ -820,18 +974,23 @@
         -2295.0,
         1555.0
       ],
-      "bytes": 256747,
+      "bytes": 256707,
       "triangles": 19998,
       "roads": 536,
       "sourceRoadSegments": 536,
       "sourceBuildings": 13839,
       "sourceTrees": 54,
-      "treeInstances": 8,
-      "treeTriangles": 64,
-      "buildings": 1232,
-      "residential": 298,
-      "legacyInfill": 791,
-      "buildingCells": 1232
+      "treeInstances": 54,
+      "treeTriangles": 432,
+      "buildings": 1236,
+      "residential": 300,
+      "legacyInfill": 794,
+      "buildingCells": 1236,
+      "foliage": {
+        "id": "chicago-r07-c06-foliage",
+        "bytes": 4712,
+        "triangles": 432
+      }
     },
     {
       "id": "chicago-r07-c07",
@@ -841,18 +1000,23 @@
         -2295.0,
         1555.0
       ],
-      "bytes": 252511,
+      "bytes": 252612,
       "triangles": 19993,
       "roads": 619,
       "sourceRoadSegments": 619,
       "sourceBuildings": 1984,
       "sourceTrees": 1154,
-      "treeInstances": 55,
-      "treeTriangles": 440,
-      "buildings": 1071,
-      "residential": 202,
-      "legacyInfill": 693,
-      "buildingCells": 564
+      "treeInstances": 1154,
+      "treeTriangles": 9232,
+      "buildings": 1097,
+      "residential": 204,
+      "legacyInfill": 710,
+      "buildingCells": 564,
+      "foliage": {
+        "id": "chicago-r07-c07-foliage",
+        "bytes": 98939,
+        "triangles": 9232
+      }
     },
     {
       "id": "chicago-r08-c02",
@@ -862,18 +1026,23 @@
         -6145.0,
         -2295.0
       ],
-      "bytes": 259710,
-      "triangles": 19999,
+      "bytes": 259605,
+      "triangles": 19993,
       "roads": 668,
       "sourceRoadSegments": 695,
       "sourceBuildings": 8478,
       "sourceTrees": 33,
-      "treeInstances": 4,
-      "treeTriangles": 32,
-      "buildings": 1288,
+      "treeInstances": 33,
+      "treeTriangles": 264,
+      "buildings": 1290,
       "residential": 83,
       "legacyInfill": 0,
-      "buildingCells": 936
+      "buildingCells": 936,
+      "foliage": {
+        "id": "chicago-r08-c02-foliage",
+        "bytes": 3034,
+        "triangles": 264
+      }
     },
     {
       "id": "chicago-r08-c03",
@@ -883,18 +1052,23 @@
         -6145.0,
         -2295.0
       ],
-      "bytes": 251468,
-      "triangles": 19992,
+      "bytes": 251494,
+      "triangles": 19999,
       "roads": 554,
       "sourceRoadSegments": 800,
       "sourceBuildings": 29756,
       "sourceTrees": 117,
-      "treeInstances": 19,
-      "treeTriangles": 152,
-      "buildings": 1118,
-      "residential": 148,
+      "treeInstances": 117,
+      "treeTriangles": 936,
+      "buildings": 1130,
+      "residential": 150,
       "legacyInfill": 0,
-      "buildingCells": 1118
+      "buildingCells": 1130,
+      "foliage": {
+        "id": "chicago-r08-c03-foliage",
+        "bytes": 10452,
+        "triangles": 936
+      }
     },
     {
       "id": "chicago-r08-c04",
@@ -915,7 +1089,8 @@
       "buildings": 986,
       "residential": 17,
       "legacyInfill": 0,
-      "buildingCells": 986
+      "buildingCells": 986,
+      "foliage": null
     },
     {
       "id": "chicago-r08-c05",
@@ -925,18 +1100,23 @@
         -6145.0,
         -2295.0
       ],
-      "bytes": 251732,
-      "triangles": 19997,
+      "bytes": 251679,
+      "triangles": 20000,
       "roads": 686,
       "sourceRoadSegments": 1787,
       "sourceBuildings": 33506,
       "sourceTrees": 167,
-      "treeInstances": 11,
-      "treeTriangles": 88,
-      "buildings": 933,
+      "treeInstances": 167,
+      "treeTriangles": 1336,
+      "buildings": 937,
       "residential": 167,
       "legacyInfill": 0,
-      "buildingCells": 933
+      "buildingCells": 937,
+      "foliage": {
+        "id": "chicago-r08-c05-foliage",
+        "bytes": 14595,
+        "triangles": 1336
+      }
     },
     {
       "id": "chicago-r08-c06",
@@ -946,18 +1126,23 @@
         -6145.0,
         -2295.0
       ],
-      "bytes": 253408,
+      "bytes": 253601,
       "triangles": 19998,
       "roads": 758,
       "sourceRoadSegments": 1948,
       "sourceBuildings": 26067,
       "sourceTrees": 538,
-      "treeInstances": 49,
-      "treeTriangles": 392,
-      "buildings": 857,
-      "residential": 214,
+      "treeInstances": 538,
+      "treeTriangles": 4304,
+      "buildings": 883,
+      "residential": 219,
       "legacyInfill": 0,
-      "buildingCells": 857
+      "buildingCells": 883,
+      "foliage": {
+        "id": "chicago-r08-c06-foliage",
+        "bytes": 47946,
+        "triangles": 4304
+      }
     },
     {
       "id": "chicago-r08-c07",
@@ -967,18 +1152,23 @@
         -6145.0,
         -2295.0
       ],
-      "bytes": 255238,
-      "triangles": 19998,
+      "bytes": 255020,
+      "triangles": 19992,
       "roads": 473,
       "sourceRoadSegments": 473,
       "sourceBuildings": 1400,
       "sourceTrees": 370,
-      "treeInstances": 40,
-      "treeTriangles": 320,
-      "buildings": 1157,
-      "residential": 233,
+      "treeInstances": 370,
+      "treeTriangles": 2960,
+      "buildings": 1180,
+      "residential": 234,
       "legacyInfill": 0,
-      "buildingCells": 183
+      "buildingCells": 183,
+      "foliage": {
+        "id": "chicago-r08-c07-foliage",
+        "bytes": 32919,
+        "triangles": 2960
+      }
     },
     {
       "id": "chicago-r09-c00",
@@ -988,18 +1178,23 @@
         -9995.0,
         -6145.0
       ],
-      "bytes": 262572,
-      "triangles": 20000,
+      "bytes": 262437,
+      "triangles": 19993,
       "roads": 522,
       "sourceRoadSegments": 522,
       "sourceBuildings": 5054,
       "sourceTrees": 88,
-      "treeInstances": 9,
-      "treeTriangles": 72,
-      "buildings": 1377,
-      "residential": 109,
+      "treeInstances": 88,
+      "treeTriangles": 704,
+      "buildings": 1382,
+      "residential": 110,
       "legacyInfill": 0,
-      "buildingCells": 881
+      "buildingCells": 881,
+      "foliage": {
+        "id": "chicago-r09-c00-foliage",
+        "bytes": 7903,
+        "triangles": 704
+      }
     },
     {
       "id": "chicago-r09-c01",
@@ -1009,18 +1204,23 @@
         -9995.0,
         -6145.0
       ],
-      "bytes": 258766,
-      "triangles": 19994,
+      "bytes": 258626,
+      "triangles": 19992,
       "roads": 556,
       "sourceRoadSegments": 556,
       "sourceBuildings": 3999,
       "sourceTrees": 12,
-      "treeInstances": 4,
-      "treeTriangles": 32,
-      "buildings": 1485,
-      "residential": 393,
+      "treeInstances": 12,
+      "treeTriangles": 96,
+      "buildings": 1488,
+      "residential": 396,
       "legacyInfill": 0,
-      "buildingCells": 500
+      "buildingCells": 500,
+      "foliage": {
+        "id": "chicago-r09-c01-foliage",
+        "bytes": 1171,
+        "triangles": 96
+      }
     },
     {
       "id": "chicago-r09-c02",
@@ -1030,18 +1230,23 @@
         -9995.0,
         -6145.0
       ],
-      "bytes": 261460,
-      "triangles": 19994,
+      "bytes": 261474,
+      "triangles": 19998,
       "roads": 679,
       "sourceRoadSegments": 679,
       "sourceBuildings": 11773,
       "sourceTrees": 9,
-      "treeInstances": 1,
-      "treeTriangles": 8,
+      "treeInstances": 9,
+      "treeTriangles": 72,
       "buildings": 1313,
       "residential": 215,
       "legacyInfill": 0,
-      "buildingCells": 977
+      "buildingCells": 977,
+      "foliage": {
+        "id": "chicago-r09-c02-foliage",
+        "bytes": 887,
+        "triangles": 72
+      }
     },
     {
       "id": "chicago-r09-c03",
@@ -1051,18 +1256,23 @@
         -9995.0,
         -6145.0
       ],
-      "bytes": 252484,
-      "triangles": 19997,
+      "bytes": 252409,
+      "triangles": 19994,
       "roads": 628,
       "sourceRoadSegments": 740,
       "sourceBuildings": 31453,
       "sourceTrees": 1415,
-      "treeInstances": 61,
-      "treeTriangles": 488,
-      "buildings": 1144,
-      "residential": 86,
+      "treeInstances": 1415,
+      "treeTriangles": 11320,
+      "buildings": 1179,
+      "residential": 91,
       "legacyInfill": 0,
-      "buildingCells": 1144
+      "buildingCells": 1179,
+      "foliage": {
+        "id": "chicago-r09-c03-foliage",
+        "bytes": 125079,
+        "triangles": 11320
+      }
     },
     {
       "id": "chicago-r09-c04",
@@ -1072,18 +1282,23 @@
         -9995.0,
         -6145.0
       ],
-      "bytes": 254381,
-      "triangles": 19997,
+      "bytes": 254372,
+      "triangles": 19998,
       "roads": 623,
       "sourceRoadSegments": 1302,
       "sourceBuildings": 34229,
       "sourceTrees": 162,
-      "treeInstances": 17,
-      "treeTriangles": 136,
-      "buildings": 1011,
+      "treeInstances": 162,
+      "treeTriangles": 1296,
+      "buildings": 1022,
       "residential": 30,
       "legacyInfill": 0,
-      "buildingCells": 1011
+      "buildingCells": 1022,
+      "foliage": {
+        "id": "chicago-r09-c04-foliage",
+        "bytes": 14328,
+        "triangles": 1296
+      }
     },
     {
       "id": "chicago-r09-c05",
@@ -1093,18 +1308,23 @@
         -9995.0,
         -6145.0
       ],
-      "bytes": 249378,
-      "triangles": 19992,
+      "bytes": 249455,
+      "triangles": 19998,
       "roads": 648,
       "sourceRoadSegments": 1316,
       "sourceBuildings": 30592,
       "sourceTrees": 444,
-      "treeInstances": 41,
-      "treeTriangles": 328,
-      "buildings": 826,
-      "residential": 63,
+      "treeInstances": 444,
+      "treeTriangles": 3552,
+      "buildings": 845,
+      "residential": 64,
       "legacyInfill": 0,
-      "buildingCells": 826
+      "buildingCells": 845,
+      "foliage": {
+        "id": "chicago-r09-c05-foliage",
+        "bytes": 38922,
+        "triangles": 3552
+      }
     },
     {
       "id": "chicago-r09-c06",
@@ -1114,18 +1334,23 @@
         -9995.0,
         -6145.0
       ],
-      "bytes": 251309,
-      "triangles": 19998,
+      "bytes": 251253,
+      "triangles": 19991,
       "roads": 808,
       "sourceRoadSegments": 1309,
       "sourceBuildings": 21332,
       "sourceTrees": 2469,
-      "treeInstances": 128,
-      "treeTriangles": 1024,
-      "buildings": 792,
-      "residential": 223,
+      "treeInstances": 2469,
+      "treeTriangles": 19752,
+      "buildings": 844,
+      "residential": 229,
       "legacyInfill": 0,
-      "buildingCells": 792
+      "buildingCells": 844,
+      "foliage": {
+        "id": "chicago-r09-c06-foliage",
+        "bytes": 217051,
+        "triangles": 19752
+      }
     },
     {
       "id": "chicago-r09-c07",
@@ -1135,18 +1360,23 @@
         -9995.0,
         -6145.0
       ],
-      "bytes": 2975,
-      "triangles": 207,
+      "bytes": 2358,
+      "triangles": 159,
       "roads": 25,
       "sourceRoadSegments": 25,
       "sourceBuildings": 14,
       "sourceTrees": 133,
-      "treeInstances": 6,
-      "treeTriangles": 48,
+      "treeInstances": 133,
+      "treeTriangles": 1064,
       "buildings": 10,
       "residential": 0,
       "legacyInfill": 0,
-      "buildingCells": 7
+      "buildingCells": 7,
+      "foliage": {
+        "id": "chicago-r09-c07-foliage",
+        "bytes": 11755,
+        "triangles": 1064
+      }
     },
     {
       "id": "chicago-r10-c00",
@@ -1167,7 +1397,8 @@
       "buildings": 600,
       "residential": 0,
       "legacyInfill": 0,
-      "buildingCells": 463
+      "buildingCells": 463,
+      "foliage": null
     },
     {
       "id": "chicago-r10-c01",
@@ -1177,18 +1408,23 @@
         -13845.0,
         -9995.0
       ],
-      "bytes": 257706,
-      "triangles": 19994,
+      "bytes": 257313,
+      "triangles": 19998,
       "roads": 1105,
       "sourceRoadSegments": 1105,
       "sourceBuildings": 1508,
       "sourceTrees": 878,
-      "treeInstances": 59,
-      "treeTriangles": 472,
-      "buildings": 1357,
+      "treeInstances": 878,
+      "treeTriangles": 7024,
+      "buildings": 1404,
       "residential": 379,
       "legacyInfill": 0,
-      "buildingCells": 415
+      "buildingCells": 415,
+      "foliage": {
+        "id": "chicago-r10-c01-foliage",
+        "bytes": 77676,
+        "triangles": 7024
+      }
     },
     {
       "id": "chicago-r10-c02",
@@ -1198,18 +1434,23 @@
         -13845.0,
         -9995.0
       ],
-      "bytes": 261125,
+      "bytes": 261054,
       "triangles": 20000,
       "roads": 946,
       "sourceRoadSegments": 1434,
       "sourceBuildings": 8817,
       "sourceTrees": 7,
-      "treeInstances": 2,
-      "treeTriangles": 16,
-      "buildings": 1137,
+      "treeInstances": 7,
+      "treeTriangles": 56,
+      "buildings": 1138,
       "residential": 109,
       "legacyInfill": 0,
-      "buildingCells": 1083
+      "buildingCells": 1083,
+      "foliage": {
+        "id": "chicago-r10-c02-foliage",
+        "bytes": 731,
+        "triangles": 56
+      }
     },
     {
       "id": "chicago-r10-c03",
@@ -1219,18 +1460,23 @@
         -13845.0,
         -9995.0
       ],
-      "bytes": 256813,
-      "triangles": 20000,
+      "bytes": 256882,
+      "triangles": 19994,
       "roads": 776,
       "sourceRoadSegments": 1140,
       "sourceBuildings": 24533,
       "sourceTrees": 1056,
-      "treeInstances": 60,
-      "treeTriangles": 480,
-      "buildings": 1009,
+      "treeInstances": 1056,
+      "treeTriangles": 8448,
+      "buildings": 1042,
       "residential": 52,
       "legacyInfill": 0,
-      "buildingCells": 1009
+      "buildingCells": 1042,
+      "foliage": {
+        "id": "chicago-r10-c03-foliage",
+        "bytes": 92011,
+        "triangles": 8448
+      }
     },
     {
       "id": "chicago-r10-c04",
@@ -1240,18 +1486,23 @@
         -13845.0,
         -9995.0
       ],
-      "bytes": 257547,
-      "triangles": 19999,
+      "bytes": 257637,
+      "triangles": 20000,
       "roads": 834,
       "sourceRoadSegments": 1122,
       "sourceBuildings": 15442,
       "sourceTrees": 1750,
-      "treeInstances": 81,
-      "treeTriangles": 648,
-      "buildings": 996,
-      "residential": 223,
+      "treeInstances": 1750,
+      "treeTriangles": 14000,
+      "buildings": 1045,
+      "residential": 234,
       "legacyInfill": 0,
-      "buildingCells": 995
+      "buildingCells": 1045,
+      "foliage": {
+        "id": "chicago-r10-c04-foliage",
+        "bytes": 151527,
+        "triangles": 14000
+      }
     },
     {
       "id": "chicago-r10-c05",
@@ -1261,18 +1512,23 @@
         -13845.0,
         -9995.0
       ],
-      "bytes": 250434,
-      "triangles": 19998,
+      "bytes": 250386,
+      "triangles": 20000,
       "roads": 708,
       "sourceRoadSegments": 905,
       "sourceBuildings": 18852,
       "sourceTrees": 104,
-      "treeInstances": 12,
-      "treeTriangles": 96,
-      "buildings": 864,
-      "residential": 79,
+      "treeInstances": 104,
+      "treeTriangles": 832,
+      "buildings": 869,
+      "residential": 80,
       "legacyInfill": 0,
-      "buildingCells": 864
+      "buildingCells": 869,
+      "foliage": {
+        "id": "chicago-r10-c05-foliage",
+        "bytes": 9165,
+        "triangles": 832
+      }
     },
     {
       "id": "chicago-r10-c06",
@@ -1282,18 +1538,23 @@
         -13845.0,
         -9995.0
       ],
-      "bytes": 250808,
+      "bytes": 250966,
       "triangles": 19999,
       "roads": 997,
       "sourceRoadSegments": 1046,
       "sourceBuildings": 12413,
       "sourceTrees": 2005,
-      "treeInstances": 106,
-      "treeTriangles": 848,
-      "buildings": 786,
-      "residential": 141,
+      "treeInstances": 2005,
+      "treeTriangles": 16040,
+      "buildings": 824,
+      "residential": 145,
       "legacyInfill": 0,
-      "buildingCells": 786
+      "buildingCells": 824,
+      "foliage": {
+        "id": "chicago-r10-c06-foliage",
+        "bytes": 176783,
+        "triangles": 16040
+      }
     },
     {
       "id": "chicago-r11-c03",
@@ -1303,18 +1564,23 @@
         -17695.0,
         -13845.0
       ],
-      "bytes": 256928,
-      "triangles": 19992,
+      "bytes": 256997,
+      "triangles": 19997,
       "roads": 854,
       "sourceRoadSegments": 1041,
       "sourceBuildings": 13074,
       "sourceTrees": 383,
-      "treeInstances": 33,
-      "treeTriangles": 264,
-      "buildings": 1159,
-      "residential": 321,
+      "treeInstances": 383,
+      "treeTriangles": 3064,
+      "buildings": 1182,
+      "residential": 337,
       "legacyInfill": 0,
-      "buildingCells": 1159
+      "buildingCells": 1182,
+      "foliage": {
+        "id": "chicago-r11-c03-foliage",
+        "bytes": 33020,
+        "triangles": 3064
+      }
     },
     {
       "id": "chicago-r11-c04",
@@ -1324,18 +1590,23 @@
         -17695.0,
         -13845.0
       ],
-      "bytes": 252168,
-      "triangles": 19997,
+      "bytes": 252194,
+      "triangles": 19996,
       "roads": 723,
       "sourceRoadSegments": 1430,
       "sourceBuildings": 7789,
       "sourceTrees": 401,
-      "treeInstances": 24,
-      "treeTriangles": 192,
-      "buildings": 1179,
-      "residential": 395,
+      "treeInstances": 401,
+      "treeTriangles": 3208,
+      "buildings": 1193,
+      "residential": 398,
       "legacyInfill": 0,
-      "buildingCells": 1128
+      "buildingCells": 1128,
+      "foliage": {
+        "id": "chicago-r11-c04-foliage",
+        "bytes": 34601,
+        "triangles": 3208
+      }
     },
     {
       "id": "chicago-r11-c05",
@@ -1345,18 +1616,23 @@
         -17695.0,
         -13845.0
       ],
-      "bytes": 253902,
-      "triangles": 19994,
+      "bytes": 253836,
+      "triangles": 19997,
       "roads": 743,
       "sourceRoadSegments": 913,
       "sourceBuildings": 10732,
       "sourceTrees": 119,
-      "treeInstances": 16,
-      "treeTriangles": 128,
-      "buildings": 1147,
-      "residential": 366,
+      "treeInstances": 119,
+      "treeTriangles": 952,
+      "buildings": 1158,
+      "residential": 375,
       "legacyInfill": 0,
-      "buildingCells": 1147
+      "buildingCells": 1158,
+      "foliage": {
+        "id": "chicago-r11-c05-foliage",
+        "bytes": 10471,
+        "triangles": 952
+      }
     },
     {
       "id": "chicago-r11-c06",
@@ -1366,18 +1642,23 @@
         -17695.0,
         -13845.0
       ],
-      "bytes": 252372,
-      "triangles": 19997,
+      "bytes": 252284,
+      "triangles": 19991,
       "roads": 365,
       "sourceRoadSegments": 365,
       "sourceBuildings": 4462,
       "sourceTrees": 11,
-      "treeInstances": 2,
-      "treeTriangles": 16,
-      "buildings": 1047,
+      "treeInstances": 11,
+      "treeTriangles": 88,
+      "buildings": 1048,
       "residential": 248,
       "legacyInfill": 0,
-      "buildingCells": 602
+      "buildingCells": 602,
+      "foliage": {
+        "id": "chicago-r11-c06-foliage",
+        "bytes": 1043,
+        "triangles": 88
+      }
     }
   ]
 }
