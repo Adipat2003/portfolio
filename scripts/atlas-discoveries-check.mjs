@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
-import { atlasDiscoveries, discoveryById, discoveriesForSeason, seasonOrder, seasonalDiscoveries } from "../src/content/atlas-discoveries.ts";
+import { atlasDiscoveries, discoveryById } from "../src/content/atlas-discoveries.ts";
 import { coordinateFromRiverPoint, projectedCityBounds, riverPointFromCoordinate } from "../src/lib/atlas-geo.ts";
 
 const seasons = ["summer", "spring", "autumn", "winter"];
+const seasonOrder = ["spring", "summer", "autumn", "winter"];
+const seasonalDiscoveries = (season) => atlasDiscoveries.filter((record) => record.season === season);
+const discoveriesForSeason = (season) => atlasDiscoveries.filter((record) => record.season === season || record.season === "shared");
 const bounds = projectedCityBounds();
 
 function validateDiscoveryRecord(record, index) {

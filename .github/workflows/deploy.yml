@@ -39,6 +39,12 @@ jobs:
           node scripts/atlas-city-loading-check.mjs
           node scripts/atlas-discoveries-check.mjs
           node scripts/atlas-river-environment-check.mjs
+          node scripts/atlas-entities-check.mjs
+          node scripts/atlas-seasonal-geometry.mjs --check
+          node scripts/atlas-map-highlight-check.mjs
+          node scripts/atlas-map-train-check.mjs
+          node scripts/atlas-night-palette-check.mjs
+          node --test tests/*.test.mjs
           node scripts/ask-check.mjs
           node scripts/chicago-check.mjs
           node scripts/art-export.mjs --check

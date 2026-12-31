@@ -1,7 +1,7 @@
 import type { AtlasDiscovery } from "@/content/atlas-discoveries";
 import { useEffect, useRef } from "react";
 
-/** The seasonal detail card. Selection is reversible and focus returns on close. */
+/** The detail card. Selection is reversible and focus returns on close. */
 export default function AtlasDiscoveryPanel({ discovery, onClose }: { discovery: AtlasDiscovery | null; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -14,7 +14,6 @@ export default function AtlasDiscoveryPanel({ discovery, onClose }: { discovery:
     <section className="riverfront-discovery-panel" role="dialog" aria-modal="false" aria-labelledby="riverfront-discovery-title" onKeyDown={(event) => {
       if (event.key === "Escape") { event.preventDefault(); onClose(); }
     }}>
-      <p className="riverfront-discovery-season">{discovery.season} note</p>
       <h2 id="riverfront-discovery-title">{discovery.title}</h2>
       <p className="riverfront-discovery-teaser">{discovery.teaser}</p>
       <p className="riverfront-discovery-body">{discovery.body}</p>

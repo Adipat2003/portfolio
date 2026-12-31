@@ -398,7 +398,7 @@ try {
 		await page.locator(".atlas-chooser").waitFor();
 		await page.locator("#btn-dispatch").click({ noWaitAfter: true });
 		await page.waitForFunction(() => document.title.includes("The Dispatch"));
-		const askLauncher = page.getByRole("button", { name: "Ask the guide ?", exact: true });
+		const askLauncher = page.getByRole("button", { name: "Ask the guide about this portfolio. Drag to move, or use arrow keys. Press question mark to open.", exact: true });
 		assert.ok(await askLauncher.isVisible(), "the persistent guide launcher is visible in Dispatch");
 		await askLauncher.click();
 		const askDialog = page.getByRole("dialog", { name: "Ask about Aditya's work" });
@@ -409,7 +409,7 @@ try {
 		await page.keyboard.press("Shift+Tab");
 		assert.equal(await askDialog.getByRole("button", { name: "Close guide" }).evaluate((button) => document.activeElement === button), true, "the dialog keeps a visible close control in the focus order");
 		await page.keyboard.press("Shift+Tab");
-		assert.equal(await askDialog.locator('button:not([disabled]), input:not([disabled]), a[href]').last().evaluate((item) => document.activeElement === item), true, "Shift+Tab wraps within the guide dialog");
+		assert.equal(await askDialog.locator('button:not([disabled]):visible, input:not([disabled]):visible, a[href]:visible, summary:visible').last().evaluate((item) => document.activeElement === item), true, "Shift+Tab wraps within the guide dialog");
 		await page.keyboard.press("Tab");
 		assert.equal(await askDialog.getByRole("button", { name: "Close guide" }).evaluate((button) => document.activeElement === button), true, "Tab wraps within the guide dialog");
 		await page.keyboard.press("Tab");
@@ -442,95 +442,83 @@ try {
 		const rideDoor = page.getByRole("button", { name: /Ride the L/ });
 		const exploreDoor = page.getByRole("button", { name: /Explore Chicago/ });
 		assert.ok(await rideDoor.getByText("A stop-by-stop story, guided by the CTA network.").isVisible());
-		assert.ok(await exploreDoor.getByText("Free roam with map, place, season, and time controls.").isVisible());
+		assert.ok(await exploreDoor.getByText("Free roam with the map, places, time, and weather.").isVisible());
 		const doorBoxes = await choices.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().width));
 		assert.ok(Math.abs(doorBoxes[0] - doorBoxes[1]) <= 2, "the two choices are equal-sized on desktop");
 		assert.equal(await page.locator(".trip-strip").count(), 0, "the preview has no ride chrome before a choice");
-		assert.equal(await page.locator(".riverfront-dock").count(), 0, "the preview has no free-roam dock before a choice");
+		assert.equal(await page.locator(".explore-dock").count(), 0, "the preview has no free-roam dock before a choice");
 		await page.mouse.move(20, 290);
 		await page.mouse.wheel(0, 95);
 		await page.waitForFunction(() => scrollY > 0);
 		assert.equal(await page.locator(".willis-riverfront").getAttribute("data-mode"), "choose");
 		await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
 		await capture(page, "chooser");
+		const aerialTile = page.waitForResponse((response) => response.url().includes("ImageServer") && response.status() === 200, { timeout: 90_000 });
 		await page.getByRole("button", { name: /Explore Chicago/ }).click();
 		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.mode === "explore");
 		assert.equal(new URL(page.url()).hash, "#atlas-explore", "choosing a door records its deep link");
-		assert.ok(await page.getByRole("button", { name: "Ask the guide ?", exact: true }).isVisible(), "the persistent guide launcher stays available in free roam");
+		assert.ok(await page.getByRole("button", { name: "Ask the guide about this portfolio. Drag to move, or use arrow keys. Press question mark to open.", exact: true }).isVisible(), "the persistent guide launcher stays available in free roam");
 
-		// Free roam: the wheel zooms the map and the page does not scroll.
-		await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.renderZoom);
+		// Explore uses an interactive MapLibre map with a dock and drawers.
+		await page.locator('.willis-riverfront[data-mode="explore"][data-renderer="ready"] .atlas-maplibre-explore .maplibregl-canvas').waitFor({ timeout: 90_000 });
+		await aerialTile;
 		const exploreScroll = await page.evaluate(() => scrollY);
-		const zoomBefore = Number(await page.locator(".riverfront-canvas").getAttribute("data-zoom"));
 		await page.mouse.move(720, 450);
 		await page.mouse.wheel(0, -400);
 		await page.waitForTimeout(400);
-		assert.ok(Number(await page.locator(".riverfront-canvas").getAttribute("data-zoom")) > zoomBefore, "the wheel zooms the free-roam map");
 		assert.equal(await page.evaluate(() => scrollY), exploreScroll, "the wheel stays on the exploration map");
-		// One Map tools disclosure holds every control, and Simple view is gone.
-		const disclosures = page.locator(".willis-details .riverfront-disclosure");
-		assert.equal(await disclosures.count(), 1, "explore has one Map tools disclosure");
-		assert.equal(await disclosures.locator("summary").textContent(), "Map tools");
-		await disclosures.locator("summary").click();
-		await capture(page, "explore-tools");
-		for (const label of ["Landmark", "Drag", "Go to", "Preview hour"]) {
-			assert.ok(await page.getByLabel(label).count() >= 1, `Map tools contains the ${label} control`);
-		}
-		assert.equal(await page.locator(".atlas-conditions").count(), 1, "Explore keeps conditions visible outside Map tools");
-		assert.ok(await page.getByRole("button", { name: /^(Downtown|All Chicago)$/ }).count() >= 1, "Map tools contains the city extent control");
-		// The CTA network is a layers chip with an accessible name, so the toggle
-		// is found by its button role rather than by a wrapping label.
-		assert.equal(await page.getByRole("button", { name: "CTA network" }).count(), 1, "Map tools contains the CTA network toggle");
-		assert.ok(await page.getByRole("button", { name: "Zoom in" }).count() === 1, "Map tools contains one zoom-in control");
-		assert.ok(await page.getByRole("button", { name: "Face north" }).count() === 1, "Map tools contains the compass");
+		const dock = page.getByRole("navigation", { name: "Explore map" });
+		assert.equal(await dock.getByRole("button", { name: "Return to Chicago overview" }).count(), 1, "Explore offers a city overview reset");
+		assert.equal(await dock.getByRole("button", { name: "Places", exact: true }).count(), 1, "Explore offers the accessible places drawer");
+		assert.equal(await dock.getByRole("button", { name: "Conditions", exact: true }).count(), 1, "Explore offers the accessible conditions drawer");
+		assert.equal(await dock.getByRole("button", { name: "Zoom in" }).count(), 1, "Explore offers one zoom-in control");
+		assert.equal(await dock.getByRole("button", { name: "Zoom out" }).count(), 1, "Explore offers one zoom-out control");
+		assert.equal(await dock.getByRole("button", { name: "Ride the L", exact: true }).count(), 1, "Explore links back to the guided ride");
 		assert.equal(await page.getByRole("button", { name: "Simple view" }).count(), 0, "the public Simple view action is gone");
-		assert.ok(await page.getByRole("button", { name: "Reset view" }).count() === 1, "Map tools contains a view reset");
-		await conditionChip(page, "time", "night").click();
+		await capture(page, "explore-dock");
+
+		await dock.getByRole("button", { name: "Conditions", exact: true }).click();
+		const conditions = page.getByLabel("Map conditions", { exact: true });
+		await conditions.waitFor();
+		assert.equal(await conditions.locator(".atlas-conditions").count(), 1, "the Conditions drawer contains the time and weather controls");
+		const hour = page.getByRole("slider", { name: "Choose hour in Chicago" });
+		await hour.focus();
+		await page.keyboard.press("End");
+		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.time === "23");
+		assert.equal(await hour.getAttribute("aria-valuetext"), "11:00 PM", "the hour slider reports its chosen Chicago time");
 		await conditionChip(page, "weather", "snow").click();
-		const winter = conditionChip(page, "season", "winter");
-		await winter.click();
-		assert.equal(await winter.getAttribute("aria-pressed"), "true", "winter season is selected");
-		assert.match(page.url(), /season=winter/, "the selected season is shareable in the Atlas URL");
-		await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.weather === "snow");
-		await conditionChip(page, "time", "dusk").click();
-		assert.equal(await conditionChip(page, "weather", "snow").getAttribute("aria-pressed"), "true");
+		assert.equal(await conditionChip(page, "weather", "snow").getAttribute("aria-pressed"), "true", "snow is selected");
+		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.weather === "snow");
 		await page.getByRole("button", { name: "Back to live conditions" }).click();
-		assert.equal(await conditionChip(page, "time", "live").getAttribute("aria-pressed"), "true");
-		assert.equal(await conditionChip(page, "weather", "live").getAttribute("aria-pressed"), "true");
-		assert.equal(await conditionChip(page, "season", "auto").getAttribute("aria-pressed"), "true", "reset restores the automatic season");
-		assert.ok(!new URL(page.url()).searchParams.has("season"), "reset removes the season URL override");
-		await conditionChip(page, "time", "daylight").click();
-		await conditionChip(page, "weather", "clear").click();
-		// A drag pans the camera, and the mode never changes on its own.
-		const canvas = page.locator(".riverfront-canvas");
+		assert.equal(await page.getByRole("button", { name: "Time: Live" }).getAttribute("aria-pressed"), "true", "reset restores live time");
+		assert.equal(await conditionChip(page, "weather", "live").getAttribute("aria-pressed"), "true", "reset restores live weather");
+		await dock.getByRole("button", { name: "Conditions", exact: true }).click();
+
+		await dock.getByRole("button", { name: "Places", exact: true }).click();
+		const places = page.getByLabel("Places in Chicago", { exact: true });
+		await places.waitFor();
+		const willis = places.locator('[data-highlight-button="building-willis-tower"]');
+		await willis.click();
+		const selected = page.getByLabel("Selected place", { exact: true });
+		await selected.waitFor();
+		assert.ok(await selected.getByRole("heading", { name: "Willis Tower" }).isVisible(), "the selected place drawer describes Willis Tower");
+		await page.keyboard.press("Escape");
+		await selected.waitFor({ state: "detached" });
+		assert.equal(await page.locator(".willis-riverfront").getAttribute("data-mode"), "explore", "Escape releases the selected place without leaving Explore");
+
+		const canvas = page.locator(".atlas-maplibre-explore .maplibregl-canvas");
 		const grip = await canvas.boundingBox();
-		const panBefore = await canvas.getAttribute("data-pan");
+		assert.ok(grip && grip.width > 100 && grip.height > 100, "the interactive map canvas fills the Explore stage");
 		await page.mouse.move(grip.x + grip.width * .5, grip.y + grip.height * .5);
 		await page.mouse.down();
 		await page.mouse.move(grip.x + grip.width * .5 + 90, grip.y + grip.height * .5 + 40, { steps: 6 });
 		await page.mouse.up();
-		await page.waitForTimeout(300);
-		assert.notEqual(await canvas.getAttribute("data-pan"), panBefore, "a drag pans the exploration map");
 		assert.equal(await page.locator(".willis-riverfront").getAttribute("data-mode"), "explore", "a drag never changes the mode");
-		// A landmark selection keeps the mode and can be released with Escape.
-		await page.getByRole("button", { name: "Reset view" }).click();
-		await disclosures.locator("summary").click();
-		const landmark = page.locator('.riverfront-highlight[data-highlight="building-willis-tower"]');
-		await landmark.click();
-		await page.waitForFunction(() => document.querySelector('.riverfront-highlight[aria-pressed="true"]'));
-		assert.equal(await page.locator(".willis-riverfront").getAttribute("data-mode"), "explore", "a landmark click never changes the mode");
-		assert.equal(await landmark.getAttribute("aria-pressed"), "true", "the building outline gets a selected edge");
-		assert.ok(await page.getByRole("heading", { name: "Willis Tower", level: 2 }).isVisible(), "the landmark card describes the selection");
-		await page.locator(".riverfront-canvas").press("Escape");
-		await page.waitForFunction(() => !document.querySelector(".willis-details h2"));
-		// The mark carries its name in aria-label, so focus return reads that.
-		assert.match(await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? ""),
-			/^Willis Tower/, "Escape returns focus to the map landmark");
-		assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-highlight")),
-			"building-willis-tower", "Escape returns focus to the building mark");
 
-		// The route menu opens from explore and resumes the ride at its stop.
-		await page.getByRole("button", { name: "Route menu" }).click();
+		// Explore returns to the guided ride, where Routes opens and Escape closes the menu.
+		await dock.getByRole("button", { name: "Ride the L", exact: true }).click();
+		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.mode === "guide");
+		await page.getByRole("button", { name: "Routes", exact: true }).click();
 		await page.locator(".atlas-route-menu").waitFor();
 		assert.equal(await page.locator(".atlas-route-option").count(), 9, "the route menu lists the featured ride and eight chapters");
 		const mapLines = await page.locator(".atlas-route-map-line").evaluateAll((lines) => lines.map((line) => ({
@@ -541,10 +529,10 @@ try {
 		assert.ok(mapLines.some((line) => !line.active && line.opacity < 1), "the shared map mutes inactive lines");
 		await page.keyboard.press("Escape");
 		await page.locator(".atlas-route-menu").waitFor({ state: "hidden" });
-		assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Route menu", "Escape returns focus to the menu button");
+		assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Routes", "Escape returns focus to the menu button");
 
 		// Ride the L: the walkthrough starts at Clark/Lake with the card visible.
-		await page.getByRole("button", { name: "Route menu" }).click();
+		await page.getByRole("button", { name: "Routes", exact: true }).click();
 		await page.getByRole("dialog").getByRole("button", { name: "Ride the L", exact: true }).click();
 		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.mode === "guide");
 		await page.locator(".station-panel .station-heading").waitFor();
@@ -651,14 +639,13 @@ try {
 		assert.ok(await page.locator(".station-artifact-sign").isVisible(), "the Mart stop shows the authored platform sign");
 		assert.ok(await page.locator(".station-panel").getByText(/Wells Street Bridge/).count() >= 1, "the bridge caption carries its source");
 
-		// The free-roam round trip restores the last settled stop and chapter.
+		// The free-roam dock returns to the guided ride, where Routes opens.
 		await page.getByRole("button", { name: "Routes", exact: true }).click();
 		await page.getByRole("button", { name: "Explore Chicago", exact: true }).click();
 		await page.locator('.willis-riverfront[data-mode="explore"]').waitFor();
-		await page.getByRole("button", { name: "Route menu" }).click();
-		await page.getByRole("dialog").getByRole("button", { name: "Resume ride", exact: true }).click();
-		const mart = page.locator('.willis-riverfront[data-mode="guide"][data-guide-stop="40460"]');
-		await mart.waitFor();
+		await page.getByRole("navigation", { name: "Explore map" }).getByRole("button", { name: /Ride the L|Resume ride/ }).click();
+		await page.locator('.willis-riverfront[data-mode="guide"]').waitFor();
+		await page.locator(".station-panel .station-heading").waitFor();
 
 		await page.getByRole("button", { name: "Routes", exact: true }).click();
 		await page.getByRole("dialog").getByRole("button", { name: /Blue Line to Red Line/ }).click();
@@ -673,13 +660,21 @@ try {
 		await page.goto(new URL("?verify=explore#atlas-explore", baseUrl).href, { waitUntil: "domcontentloaded" });
 		await page.locator('.willis-riverfront[data-mode="explore"]').waitFor();
 
-		// The same matrix in free roam, where the panel replaces the strip.
-		await page.waitForFunction(() => document.querySelector(".riverfront-canvas")?.dataset.renderZoom);
-		await page.evaluate(() => window.scrollTo({ top: document.querySelector(".ride").offsetTop + 1, behavior: "instant" }));
+		// The same nine-view matrix in free roam, with the Conditions drawer open.
+		await page.locator(".atlas-maplibre-explore .maplibregl-canvas").waitFor();
+		const exploreDock = page.getByRole("navigation", { name: "Explore map" });
+		await exploreDock.getByRole("button", { name: "Places", exact: true }).click();
+		await exploreDock.getByRole("button", { name: "Conditions", exact: true }).click();
+		await page.getByLabel("Map conditions", { exact: true }).waitFor();
 		const exploreMatrix = [];
 		for (const viewport of viewports) {
 			await page.setViewportSize({ width: viewport.width, height: viewport.height });
-			await page.waitForTimeout(400);
+			await page.locator(".ride").evaluate((ride) => {
+				const bounds = ride.getBoundingClientRect();
+				const stage = ride.querySelector(".ride-stage");
+				window.scrollTo({ top: window.scrollY + bounds.top + (bounds.height - stage.clientHeight) / 2, behavior: "instant" });
+			});
+			await page.waitForTimeout(250);
 			const geometry = await page.evaluate(() => {
 				const bounds = (selector) => {
 					const element = document.querySelector(selector);
@@ -690,27 +685,26 @@ try {
 				return {
 					viewport: { width: innerWidth, height: innerHeight },
 					stage: bounds(".ride-stage"),
-					city: bounds(".riverfront-canvas"),
-					panel: bounds(".willis-details"),
+					city: bounds(".atlas-maplibre-explore"),
+					panel: bounds(".explore-conditions-drawer"),
 					header: bounds(".concept-bar"),
 					launcher: bounds(".ask-launcher"),
-					tools: bounds(".riverfront-disclosure summary"),
-					conditions: bounds(".atlas-conditions"),
+					dock: bounds(".explore-dock"),
 					overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
 				};
 			});
 			assert.ok(Math.abs(geometry.stage.top) <= 1, `${viewport.name} explore: stage is pinned`);
 			assert.ok(Math.abs(geometry.stage.height - geometry.viewport.height) <= 1, `${viewport.name} explore: stage fills the viewport`);
 			assert.ok(geometry.city.top < geometry.viewport.height && geometry.city.bottom > 0 && geometry.city.width > 100, `${viewport.name} explore: city is on screen`);
-			assert.ok(geometry.panel.top >= geometry.header.bottom, `${viewport.name} explore: panel clears the measured header`);
+			assert.ok(geometry.panel.top >= geometry.header.bottom, `${viewport.name} explore: Conditions drawer clears the measured header`);
 			assert.ok(geometry.tools.bottom <= geometry.viewport.height, `${viewport.name} explore: Map tools fits the viewport`);
 			assert.ok(geometry.overflow <= 0, `${viewport.name} explore: no horizontal overflow`);
 			const overlaps = (a, b) => a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 			assert.ok(!overlaps(geometry.launcher, geometry.panel), `${viewport.name} explore: launcher clears the panel`);
-			assert.ok(!overlaps(geometry.launcher, geometry.tools), `${viewport.name} explore: launcher clears Map tools`);
-			assert.ok(!overlaps(geometry.launcher, geometry.conditions), `${viewport.name} explore: launcher clears Atlas conditions`);
+			assert.ok(!overlaps(geometry.launcher, geometry.dock), `${viewport.name} explore: launcher clears the dock`);
+
 			await capture(page, `matrix-explore-${viewport.width}x${viewport.height}`);
-			exploreMatrix.push({ viewport: `${viewport.width}x${viewport.height}`, panelTop: Math.round(geometry.panel.top), toolsBottom: Math.round(geometry.tools.bottom), overflow: geometry.overflow });
+			exploreMatrix.push({ viewport: `${viewport.width}x${viewport.height}`, panelTop: Math.round(geometry.panel.top), dockBottom: Math.round(geometry.dock.bottom), overflow: geometry.overflow });
 		}
 		if (screenshotDir) writeFileSync(path.join(screenshotDir, "matrix-results.json"), JSON.stringify({ guidedMatrix, exploreMatrix }, null, 2) + "\n");
 

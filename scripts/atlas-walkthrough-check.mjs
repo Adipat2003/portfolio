@@ -21,6 +21,7 @@ const { chapterRoutes, featuredRoute, legInfoOn, guidedTrainOn, RAIL_CAR_LENGTH 
 const { riverCtaRoutes } = await import("../src/lib/atlas-river-cta.ts");
 const { RIVER_SCENE_BOUNDS } = await import("../src/lib/atlas-river-cta.ts");
 const { CHAPTERS, JACKSON_TRANSFER, WELLS_STREET_BRIDGE } = await import("../src/content/atlas-walkthrough.ts");
+const ctaNetwork = JSON.parse(readFileSync(new URL("../content/cta-network.json", import.meta.url), "utf8"));
 imports.deregister();
 
 // The renderer overlay rounds its trace to whole metres; the route model keeps
@@ -102,6 +103,12 @@ assert.ok(brown.stopIds.includes(WELLS_STREET_BRIDGE.from) && brown.stopIds.incl
 
 assert.equal(CHAPTERS.length, 8, "eight line chapters beside the featured ride");
 assert.ok(RAIL_CAR_LENGTH > 0);
+
+const ctaStations = new Map(ctaNetwork.stations.map((station) => [station.id, station]));
+for (const stop of featuredRoute.stops.filter((entry) => !entry.terminal)) {
+	assert.equal(ctaStations.get(stop.id)?.name, stop.name, `guided stop ${stop.name} uses its CTA station id`);
+}
+assert.equal(ctaStations.get("40330")?.name, "Grand (Red)", "Grand (Red) focuses CTA station 40330");
 
 console.log("atlas-walkthrough-check: PASS (every chapter rides a connected CTA shape, transfer and reveal stops verified)");
 console.log(JSON.stringify(report, null, 2));

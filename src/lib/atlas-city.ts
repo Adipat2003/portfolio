@@ -1,11 +1,22 @@
 import meshes from "../../content/atlas-city-meshes.json" with { type: "json" };
 import neighborhoods from "../../content/atlas-neighborhoods.json" with { type: "json" };
+import coverage from "../../content/chicago-building-coverage.json" with { type: "json" };
+import { riverPointFromCoordinate } from "./atlas-geo";
 
 export const CITY_MIN_ZOOM = .012;
 export const CITY_DESCENT_ZOOM = .5;
 export const CITY_LABEL_ZOOM = .076;
 export const CITY_CAPTURE_ZOOM = .027;
 export const CITY_OVERVIEW = meshes.overview;
+const coverageRing = coverage.geometry.coordinates[0].map(([longitude, latitude]) => riverPointFromCoordinate({ longitude, latitude }));
+export const CITY_COVERAGE_BOUNDS = [
+	Math.min(...coverageRing.map(([east]) => east)), Math.max(...coverageRing.map(([east]) => east)),
+	Math.min(...coverageRing.map(([, south]) => south)), Math.max(...coverageRing.map(([, south]) => south)),
+] as const;
+export const CITY_MAP_BOUNDS = [
+	Math.min(CITY_OVERVIEW.bounds[0], CITY_COVERAGE_BOUNDS[0]), Math.max(CITY_OVERVIEW.bounds[1], CITY_COVERAGE_BOUNDS[1]),
+	Math.min(CITY_OVERVIEW.bounds[2], CITY_COVERAGE_BOUNDS[2]), Math.max(CITY_OVERVIEW.bounds[3], CITY_COVERAGE_BOUNDS[3]),
+] as const;
 // District anchors use CTA stations, the Humboldt and South Shore park landmarks, and the NPS Pullman visitor center.
 export const CITY_DESTINATIONS = [
 	{ name: "Downtown", point: [0, 0] },
@@ -47,7 +58,7 @@ export function clampCityPoint(east: number, south: number): [number, number] {
 }
 
 export function cityOverviewCenter(): [number, number] {
-	const [west, east, north, south] = CITY_OVERVIEW.bounds;
+	const [west, east, north, south] = CITY_MAP_BOUNDS;
 	return [(west + east) / 2, (north + south) / 2];
 }
 

@@ -872,6 +872,582 @@
      }
     }
    ]
+  },
+  {
+   "model": "kayak",
+   "source": "scripts/build-atlas-kayak.py",
+   "obj": "models/atlas-entities/kayak.obj",
+   "preview": "models/atlas-entities/kayak.png",
+   "blueprint": "models/atlas-entities/kayak.svg",
+   "parts": [
+    {
+     "name": "hull",
+     "vertices": 64,
+     "faces": 124,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 1.832292,
+     "bounds": {
+      "low": [
+       -0.9,
+       -2.48,
+       0.02
+      ],
+      "high": [
+       0.9,
+       2.48,
+       0.42
+      ]
+     }
+    },
+    {
+     "name": "trim",
+     "vertices": 154,
+     "faces": 308,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.019972,
+     "bounds": {
+      "low": [
+       -0.355,
+       -2.205,
+       0.305
+      ],
+      "high": [
+       0.355,
+       2.185,
+       0.452308
+      ]
+     }
+    },
+    {
+     "name": "paddle",
+     "vertices": 68,
+     "faces": 124,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.024263,
+     "bounds": {
+      "low": [
+       -1.16,
+       -0.52,
+       0.525
+      ],
+      "high": [
+       1.16,
+       0.52,
+       0.615
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "model": "cyclist",
+   "source": "scripts/build-atlas-urban-life.py",
+   "obj": "models/atlas-entities/cyclist.obj",
+   "preview": "models/atlas-entities/cyclist.png",
+   "blueprint": "models/atlas-entities/cyclist.svg",
+   "parts": [
+    {
+     "name": "frontWheel",
+     "vertices": 32,
+     "faces": 64,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.009851,
+     "bounds": {
+      "low": [
+       -0.045,
+       0.295,
+       -0.015
+      ],
+      "high": [
+       0.045,
+       1.245,
+       0.935
+      ]
+     }
+    },
+    {
+     "name": "rearWheel",
+     "vertices": 32,
+     "faces": 64,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.009851,
+     "bounds": {
+      "low": [
+       -0.045,
+       -1.245,
+       -0.015
+      ],
+      "high": [
+       0.045,
+       -0.295,
+       0.935
+      ]
+     }
+    },
+    {
+     "name": "frame",
+     "vertices": 80,
+     "faces": 128,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.022575,
+     "bounds": {
+      "low": [
+       -0.042798,
+       -0.771384,
+       0.423599
+      ],
+      "high": [
+       0.042798,
+       0.508273,
+       1.065
+      ]
+     }
+    },
+    {
+     "name": "torso",
+     "vertices": 26,
+     "faces": 48,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.079441,
+     "bounds": {
+      "low": [
+       -0.23,
+       -0.49,
+       0.93
+      ],
+      "high": [
+       0.23,
+       0.09,
+       1.67
+      ]
+     }
+    },
+    {
+     "name": "head",
+     "vertices": 52,
+     "faces": 96,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.029968,
+     "bounds": {
+      "low": [
+       -0.19,
+       -0.22,
+       1.56
+      ],
+      "high": [
+       0.19,
+       0.18,
+       1.975
+      ]
+     }
+    },
+    {
+     "name": "armL",
+     "vertices": 20,
+     "faces": 32,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.00746,
+     "bounds": {
+      "low": [
+       -0.32382,
+       -0.229982,
+       0.976831
+      ],
+      "high": [
+       -0.124357,
+       0.453327,
+       1.539856
+      ]
+     }
+    },
+    {
+     "name": "armR",
+     "vertices": 20,
+     "faces": 32,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.00746,
+     "bounds": {
+      "low": [
+       0.124357,
+       -0.229982,
+       0.976831
+      ],
+      "high": [
+       0.32382,
+       0.453327,
+       1.539856
+      ]
+     }
+    },
+    {
+     "name": "legL",
+     "vertices": 20,
+     "faces": 32,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.009018,
+     "bounds": {
+      "low": [
+       -0.277365,
+       -0.397866,
+       0.484058
+      ],
+      "high": [
+       -0.054724,
+       0.25922,
+       1.05387
+      ]
+     }
+    },
+    {
+     "name": "legR",
+     "vertices": 20,
+     "faces": 32,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.00815,
+     "bounds": {
+      "low": [
+       0.056859,
+       -0.611655,
+       0.494978
+      ],
+      "high": [
+       0.277463,
+       -0.257814,
+       1.048902
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "model": "river-taxi",
+   "source": "scripts/build-atlas-urban-life.py",
+   "obj": "models/atlas-entities/river-taxi.obj",
+   "preview": "models/atlas-entities/river-taxi.png",
+   "blueprint": "models/atlas-entities/river-taxi.svg",
+   "parts": [
+    {
+     "name": "hull",
+     "vertices": 48,
+     "faces": 92,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 3.944118,
+     "bounds": {
+      "low": [
+       -0.95,
+       -3.0,
+       0.04
+      ],
+      "high": [
+       0.95,
+       3.0,
+       0.64
+      ]
+     }
+    },
+    {
+     "name": "cabin",
+     "vertices": 16,
+     "faces": 24,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 2.00704,
+     "bounds": {
+      "low": [
+       -0.64,
+       -0.73,
+       0.34
+      ],
+      "high": [
+       0.64,
+       0.99,
+       1.41
+      ]
+     }
+    },
+    {
+     "name": "trim",
+     "vertices": 40,
+     "faces": 60,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.058346,
+     "bounds": {
+      "low": [
+       -0.61,
+       -1.035,
+       0.6
+      ],
+      "high": [
+       0.61,
+       2.105,
+       1.16
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "model": "riverwalk-cart",
+   "source": "scripts/build-atlas-urban-life.py",
+   "obj": "models/atlas-entities/riverwalk-cart.obj",
+   "preview": "models/atlas-entities/riverwalk-cart.png",
+   "blueprint": "models/atlas-entities/riverwalk-cart.svg",
+   "parts": [
+    {
+     "name": "cart",
+     "vertices": 8,
+     "faces": 12,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 1.287,
+     "bounds": {
+      "low": [
+       -0.66,
+       -0.705,
+       0.2
+      ],
+      "high": [
+       0.66,
+       0.545,
+       0.98
+      ]
+     }
+    },
+    {
+     "name": "trim",
+     "vertices": 8,
+     "faces": 12,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.18744,
+     "bounds": {
+      "low": [
+       -0.71,
+       -0.74,
+       0.97
+      ],
+      "high": [
+       0.71,
+       0.58,
+       1.07
+      ]
+     }
+    },
+    {
+     "name": "goods",
+     "vertices": 24,
+     "faces": 36,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.11685,
+     "bounds": {
+      "low": [
+       -0.575,
+       -0.49,
+       1.055
+      ],
+      "high": [
+       0.575,
+       0.33,
+       1.245
+      ]
+     }
+    },
+    {
+     "name": "wheels",
+     "vertices": 64,
+     "faces": 128,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.012445,
+     "bounds": {
+      "low": [
+       -0.05,
+       -0.8,
+       0.04
+      ],
+      "high": [
+       0.05,
+       0.75,
+       0.58
+      ]
+     }
+    },
+    {
+     "name": "frame",
+     "vertices": 20,
+     "faces": 32,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.006152,
+     "bounds": {
+      "low": [
+       -0.622798,
+       -0.754759,
+       0.299174
+      ],
+      "high": [
+       0.622798,
+       -0.487036,
+       0.933382
+      ]
+     }
+    },
+    {
+     "name": "canopy",
+     "vertices": 32,
+     "faces": 48,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.399816,
+     "bounds": {
+      "low": [
+       -0.81,
+       -0.75,
+       1.5
+      ],
+      "high": [
+       0.81,
+       0.75,
+       1.7
+      ]
+     }
+    },
+    {
+     "name": "torso",
+     "vertices": 26,
+     "faces": 48,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.070457,
+     "bounds": {
+      "low": [
+       -0.24,
+       0.76,
+       0.64
+      ],
+      "high": [
+       0.24,
+       1.24,
+       1.4
+      ]
+     }
+    },
+    {
+     "name": "head",
+     "vertices": 34,
+     "faces": 60,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.032584,
+     "bounds": {
+      "low": [
+       -0.21,
+       0.83,
+       1.33
+      ],
+      "high": [
+       0.21,
+       1.21,
+       1.74
+      ]
+     }
+    },
+    {
+     "name": "armL",
+     "vertices": 20,
+     "faces": 32,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.006471,
+     "bounds": {
+      "low": [
+       -0.483197,
+       0.268227,
+       1.079054
+      ],
+      "high": [
+       -0.132589,
+       0.942809,
+       1.302973
+      ]
+     }
+    },
+    {
+     "name": "armR",
+     "vertices": 20,
+     "faces": 32,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.0062,
+     "bounds": {
+      "low": [
+       0.130959,
+       0.271697,
+       1.079253
+      ],
+      "high": [
+       0.454761,
+       0.942328,
+       1.302727
+      ]
+     }
+    },
+    {
+     "name": "legL",
+     "vertices": 10,
+     "faces": 16,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.008057,
+     "bounds": {
+      "low": [
+       -0.194801,
+       0.897516,
+       0.074576
+      ],
+      "high": [
+       -0.036625,
+       1.089357,
+       0.686705
+      ]
+     }
+    },
+    {
+     "name": "legR",
+     "vertices": 10,
+     "faces": 16,
+     "watertight": "ok",
+     "nonManifoldEdges": 0,
+     "volume": 0.008057,
+     "bounds": {
+      "low": [
+       0.036625,
+       0.897516,
+       0.074576
+      ],
+      "high": [
+       0.194801,
+       1.089357,
+       0.686705
+      ]
+     }
+    }
+   ]
   }
  ]
 }

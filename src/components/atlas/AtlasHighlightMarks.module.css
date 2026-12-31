@@ -1,0 +1,115 @@
+.marker {
+  pointer-events: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.markerHit {
+  fill: transparent;
+  pointer-events: all;
+}
+
+.markerPlate {
+  fill: #111b27;
+  stroke: #fff4dc;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.markerGlyph {
+  fill: none;
+  stroke: #f5eee0;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.discoveryGlyph {
+  fill: none;
+  stroke: #14202b;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.marker[data-category="architecture"] .markerGlyph { stroke: #ffe1a5; }
+.marker[data-category="restaurant"] .markerGlyph { stroke: #f0b878; }
+.marker[data-category="seasonal"] .markerGlyph { stroke: #9ed7a4; }
+.marker[data-category="public-space"] .markerGlyph { stroke: #8fc6ea; }
+
+:global(.riverfront-highlight[aria-pressed="true"]) .markerPlate {
+  fill: #ffca7a;
+  stroke: #101b29;
+  stroke-width: 1.4;
+}
+
+:global(.riverfront-highlight[aria-pressed="true"]) .markerGlyph {
+  stroke: #101b29;
+  stroke-width: 1.55;
+}
+
+.footprintOrbit {
+  display: none;
+}
+
+:global(.riverfront-highlight.highlight-architecture[aria-pressed="true"]) .footprintOrbit {
+  display: initial;
+  fill: none;
+  stroke: #fffaf0;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-dasharray: 6 94;
+  stroke-dashoffset: 0;
+  opacity: .9;
+  pointer-events: none;
+  vector-effect: non-scaling-stroke;
+  animation: footprint-lap 5.5s linear infinite;
+}
+
+@keyframes footprint-lap {
+  to { stroke-dashoffset: -100; }
+}
+
+.mapSelectionBeacon {
+  position: relative;
+  display: block;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #f4a84d;
+  border-radius: 50%;
+  background: #f4a84d14;
+  box-shadow: 0 0 0 1px #17283480;
+  pointer-events: none;
+}
+
+.mapSelectionBeacon::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border: 1px solid #172834;
+  border-radius: 50%;
+  background: #f4a84d;
+  content: "";
+  transform: rotate(0deg) translateX(14px);
+  animation: beacon-orbit 4.8s linear infinite;
+}
+
+@keyframes beacon-orbit {
+  to { transform: rotate(360deg) translateX(14px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marker,
+  .markerPlate,
+  .markerGlyph {
+    transition: none;
+  }
+
+  :global(.riverfront-highlight[aria-pressed="true"]) .footprintOrbit,
+  .mapSelectionBeacon::after {
+    animation: none;
+  }
+}

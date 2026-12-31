@@ -43,6 +43,10 @@ const PART_MATERIAL = {
 	wisp: { lobeA: "cloud" },
 	sailboat: { hull: "hull", mast: "trim", sail: "canvas", flag: "canvas" },
 	blimp: { envelope: "envelope", gondola: "trim", propeller: "metal" },
+	kayak: { hull: "hull", trim: "trim", paddle: "metal" },
+	cyclist: { frontWheel: "metal", rearWheel: "metal", frame: "trim", torso: "cloth", head: "skin", armL: "cloth", armR: "cloth", legL: "cloth", legR: "cloth" },
+	"river-taxi": { hull: "hull", cabin: "canvas", trim: "trim" },
+	"riverwalk-cart": { cart: "hull", trim: "trim", goods: "canvas", wheels: "metal", frame: "metal", canopy: "canvas", torso: "cloth", head: "skin", armL: "cloth", armR: "cloth", legL: "cloth", legR: "cloth" },
 };
 
 // Runtime behaviour per entity. Zones are named here and resolved against the
@@ -54,16 +58,20 @@ const PART_MATERIAL = {
 // sidewalk sit at -5.6 and -5.75, the marina water at -5.0, and the channel
 // carries a footbridge every 120 m.
 const BEHAVIOUR = {
-	pigeon: { zone: "loop", count: 6, behaviour: "flock", family: "flyers", speed: 9, radius: 31, altitude: 58, flap: 5.6, glide: .34, detail: 1900, fadeEnd: 2400 },
-	gull: { zone: "lake", count: 3, behaviour: "arc", family: "flyers", speed: 12, radius: 38, altitude: 96, flap: 2.6, glide: .18, detail: 2400, fadeEnd: 2900 },
+	pigeon: { zone: "loop", count: 10, behaviour: "flock", family: "flyers", speed: 9, radius: 31, altitude: 58, flap: 5.6, glide: .34, detail: 1900, fadeEnd: 2400 },
+	gull: { zone: "lake", count: 5, behaviour: "arc", family: "flyers", speed: 12, radius: 38, altitude: 96, flap: 2.6, glide: .18, detail: 2400, fadeEnd: 2900 },
 	cumulus: { zone: "sky", count: 6, behaviour: "drift", family: "flyers", speed: 4.4, pulse: .05, altitude: 470, spread: 180, scale: 10, detail: 4200, fadeEnd: 5400 },
 	wisp: { zone: "sky", count: 4, behaviour: "highdrift", family: "flyers", speed: 9.5, alpha: .55, altitude: 800, spread: 140, scale: 10, detail: 4200, fadeEnd: 5400 },
 	blimp: { zone: "downtown", count: 1, behaviour: "circle", family: "flyers", speed: 7.5, radius: 300, altitude: 430, bob: 3.2, scale: 6, detail: 3000, fadeEnd: 3800 },
-	walker: { zone: "sidewalk", count: 6, behaviour: "walk", family: "walkers", speed: 1.25, route: 23, foot: -5.75, pauseEvery: 9, pauseFor: 3.4, detail: 900, fadeEnd: 1150 },
-	standing: { zone: "riverwalk", count: 4, behaviour: "stand", family: "walkers", turnEvery: 7.5, foot: -5.75, detail: 900, fadeEnd: 1150 },
-	dog: { zone: "sidewalk", count: 2, behaviour: "trot", family: "walkers", speed: 2.3, route: 23, lead: 3.1, foot: -5.75, detail: 900, fadeEnd: 1150 },
-	squirrel: { zone: "trees", count: 2, behaviour: "dart", family: "walkers", speed: 3.4, span: 82, aim: 32.5, pauseFor: 2.2, foot: -5.44, detail: 700, fadeEnd: 900 },
+	walker: { zone: "sidewalk", count: 9, behaviour: "walk", family: "walkers", speed: 1.25, route: 23, foot: -5.75, pauseEvery: 9, pauseFor: 3.4, detail: 900, fadeEnd: 1150 },
+	standing: { zone: "riverwalk", count: 6, behaviour: "stand", family: "walkers", turnEvery: 7.5, foot: -5.75, detail: 900, fadeEnd: 1150 },
+	dog: { zone: "sidewalk", count: 3, behaviour: "trot", family: "walkers", speed: 2.3, route: 23, lead: 3.1, foot: -5.75, detail: 900, fadeEnd: 1150 },
+	squirrel: { zone: "trees", count: 3, behaviour: "dart", family: "walkers", speed: 3.4, span: 82, aim: 32.5, pauseFor: 2.2, foot: -5.44, detail: 700, fadeEnd: 900 },
 	sailboat: { zone: "marina", count: 1, behaviour: "figureeight", family: "vessel", speed: 3.1, reach: 34, foot: -5.0, scale: 1.8, detail: 1500, fadeEnd: 1900 },
+	kayak: { zone: "marina", count: 2, behaviour: "figureeight", family: "vessel", speed: 2.4, reach: 12, foot: -5.0, scale: 2.2, detail: 5600, fadeEnd: 7600 },
+	cyclist: { zone: "riverwalk", count: 2, behaviour: "stand", family: "walkers", foot: -5.75, scale: 1.1, detail: 3000, fadeEnd: 4200 },
+	"river-taxi": { zone: "marina", count: 2, behaviour: "figureeight", family: "vessel", speed: 2.2, reach: 4.5, foot: -5.0, scale: 3.8, detail: 5600, fadeEnd: 7600 },
+	"riverwalk-cart": { zone: "riverwalk", count: 1, behaviour: "stand", family: "walkers", foot: -5.75, scale: 1.35, detail: 2600, fadeEnd: 3600 },
 };
 
 // Parts that rotate about a hinge in the scene animation.
@@ -138,7 +146,7 @@ for (const model of Object.keys(PART_MATERIAL)) {
 	const shaped = [];
 	for (const part of parts) {
 		const material = MATERIAL[PART_MATERIAL[model][part.name]];
-		const triangles = [];
+		let triangles = [];
 		for (const face of part.faces) {
 			assert(face.length >= 3 && face.every((index) => Number.isInteger(index) && index >= 0 && index < positions.length),
 				`${model}: ${part.name} has a bad face index`);
@@ -242,7 +250,7 @@ const manifest = {
 	layout: { floats: FLOATS, strideBytes: FLOATS * 4, fields: ["x", "y", "z", "nx", "ny", "nz", "material", "seed"] },
 	materials: MATERIAL,
 	families: ["flyers", "walkers", "vessel"],
-	budget: { maxVisible: 40, drawCalls: 3 },
+	budget: { maxVisible: 55, drawCalls: 3 },
 	models: entities,
 };
 writeFileSync(resolve(root, "content/atlas-entities.json"), `${JSON.stringify(manifest, null, 1)}\n`);

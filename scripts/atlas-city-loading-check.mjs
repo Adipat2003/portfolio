@@ -1,8 +1,17 @@
 import assert from "node:assert/strict";
-import { CITY_DESTINATIONS, CITY_EDGE_MARGIN, CITY_GPU_TILES, CITY_MIN_ZOOM, CITY_OVERVIEW, cityFoliageAsset, cityWarmQueue,
-  initialCityDetails, nearbyCityDetails, planCityDestination } from "../src/lib/atlas-city.ts";
+import { registerHooks } from "node:module";
 import neighborhoods from "../content/atlas-neighborhoods.json" with { type: "json" };
 import meshes from "../content/atlas-city-meshes.json" with { type: "json" };
+
+const cityModule = new URL("../src/lib/atlas-city.ts", import.meta.url).href;
+const cityImports = registerHooks({
+  resolve(specifier, context, next) {
+    return next(context.parentURL === cityModule && specifier === "./atlas-geo" ? `${specifier}.ts` : specifier, context);
+  },
+});
+const { CITY_DESTINATIONS, CITY_EDGE_MARGIN, CITY_GPU_TILES, CITY_MIN_ZOOM, CITY_OVERVIEW, cityFoliageAsset, cityWarmQueue,
+  initialCityDetails, nearbyCityDetails, planCityDestination } = await import(cityModule);
+cityImports.deregister();
 
 const detailIds = [...neighborhoods, ...meshes.tiles].map((tile) => tile.id);
 const uniqueIds = new Set(detailIds);

@@ -820,17 +820,6 @@ export const atlasDiscoveries: AtlasDiscovery[] = [
   },
 ];
 
-export const seasonOrder = ["spring", "summer", "autumn", "winter"] as const;
-
-/** The Dispatch and map field guide share this selector. */
-export function discoveriesForSeason(season: Exclude<DiscoverySeason, "shared">): AtlasDiscovery[] {
-  return atlasDiscoveries.filter((record) => record.season === season || record.season === "shared");
-}
-
-export function seasonalDiscoveries(season: Exclude<DiscoverySeason, "shared">): AtlasDiscovery[] {
-  return atlasDiscoveries.filter((record) => record.season === season);
-}
-
 export function discoveryById(id: string): AtlasDiscovery | null {
   return atlasDiscoveries.find((record) => record.id === id) ?? null;
 }
