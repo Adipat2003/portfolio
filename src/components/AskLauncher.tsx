@@ -182,7 +182,7 @@ export default function AskLauncher() {
       }
       if (event.key !== "Tab" || !dialog.current) return;
       const items = [...dialog.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')]
-        .filter((item) => item.tabIndex >= 0 && !item.closest('details:not([open]), [aria-hidden="true"]') && item.getClientRects().length > 0 && getComputedStyle(item).visibility !== "hidden");
+        .filter((item) => item.tabIndex >= 0 && !(item.tagName !== "SUMMARY" && item.closest("details:not([open])")) && !item.closest('[aria-hidden="true"]') && item.getClientRects().length > 0 && getComputedStyle(item).visibility !== "hidden");
       if (!items.length) return;
       const first = items[0];
       const last = items[items.length - 1];

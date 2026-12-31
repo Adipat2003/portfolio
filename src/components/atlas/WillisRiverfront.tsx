@@ -508,9 +508,19 @@ export default function WillisRiverfront({
 				<nav className="explore-dock" aria-label="Explore map">
 					<button type="button" className="explore-dock-brand" onClick={() => { setExplorePanel(null); setSelection(null); mapLibreExplore.current?.fitCity(); }} aria-label="Return to Chicago overview"><span aria-hidden="true">✳</span><b>Chicago</b></button>
 					<span className="explore-dock-rule" aria-hidden="true" />
-					<button ref={guideTrigger} type="button" className="riverfront-details-toggle" aria-pressed={guideOpen} onClick={() => setGuideOpen((open) => !open)}>Field guide</button>
-					<button ref={placesTrigger} type="button" aria-pressed={placeDrawerOpen} onClick={() => { setSelection(null); setExplorePanel(explorePanel === "places" ? null : "places"); }}>Places</button>
-					<button type="button" aria-pressed={conditionsDrawerOpen} onClick={() => { setSelection(null); setExplorePanel(explorePanel === "conditions" ? null : "conditions"); }}>Conditions</button>
+					<button ref={guideTrigger} type="button" className="riverfront-details-toggle" aria-pressed={guideOpen} onClick={() => {
+						const opening = !guideOpen;
+						setGuideOpen(opening);
+						if (opening) { setSelection(null); setExplorePanel(null); setActiveDiscovery(null); }
+					}}>Field guide</button>
+					<button ref={placesTrigger} type="button" aria-pressed={placeDrawerOpen} onClick={() => {
+						setSelection(null); setActiveDiscovery(null); setGuideOpen(false);
+						setExplorePanel(explorePanel === "places" ? null : "places");
+					}}>Places</button>
+					<button type="button" aria-pressed={conditionsDrawerOpen} onClick={() => {
+						setSelection(null); setActiveDiscovery(null); setGuideOpen(false);
+						setExplorePanel(explorePanel === "conditions" ? null : "conditions");
+					}}>Conditions</button>
 					<button type="button" aria-label="Zoom out" disabled={!cityReady} onClick={() => mapLibreExplore.current?.zoomBy(1 / 1.5)}>−</button>
 					<button type="button" aria-label="Zoom in" disabled={!cityReady} onClick={() => mapLibreExplore.current?.zoomBy(1.5)}>+</button>
 					<button type="button" aria-pressed={ctaVisible} disabled={!cityReady} onClick={() => setShowCta(!ctaVisible)}>CTA</button>
