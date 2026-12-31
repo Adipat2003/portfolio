@@ -263,7 +263,7 @@ const AtlasMapLibreExplore = forwardRef<AtlasMapLibreHandle, Props>(function Atl
 				});
 				instance.addLayer({
 					id: "atlas-cta-station-labels", type: "symbol", source: STATION_SOURCE,
-					minzoom: 12.5, layout: { visibility: showCta ? "visible" : "none", "text-field": ["get", "name"], "text-size": 10, "text-offset": [0, 1.1], "text-allow-overlap": false },
+					minzoom: 12.5, layout: { visibility: showCta ? "visible" : "none", "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 10, "text-offset": [0, 1.1], "text-allow-overlap": false },
 					paint: { "text-color": "#132430", "text-halo-color": "#fffaf0", "text-halo-width": 1.4 },
 				});
 				for (const color of new Set(ctaNetwork.routes.map((route) => route.color))) {
@@ -303,7 +303,7 @@ const AtlasMapLibreExplore = forwardRef<AtlasMapLibreHandle, Props>(function Atl
 				instance.addLayer({
 					id: "atlas-map-selected-place-label", type: "symbol", source: HIGHLIGHT_SOURCE,
 					filter: ["==", ["get", "selected"], true],
-					layout: { "text-field": ["get", "name"], "text-size": 12, "text-offset": [1.55, 0], "text-anchor": "left", "text-max-width": 22, "text-allow-overlap": true, "text-ignore-placement": true },
+					layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-offset": [1.55, 0], "text-anchor": "left", "text-max-width": 22, "text-allow-overlap": true, "text-ignore-placement": true },
 					paint: { "text-color": "#172834", "text-halo-color": "#fffaf0", "text-halo-width": 2.5 },
 				});
 				instance.addSource(DISCOVERY_SOURCE, { type: "geojson", data: discoveryData(discoveriesRef.current) });
@@ -314,7 +314,7 @@ const AtlasMapLibreExplore = forwardRef<AtlasMapLibreHandle, Props>(function Atl
 				});
 				instance.addLayer({
 					id: "atlas-map-discovery-labels", type: "symbol", source: DISCOVERY_SOURCE, minzoom: 14,
-					layout: { visibility: showDiscoveriesRef.current ? "visible" : "none", "text-field": ["get", "title"], "text-size": 11, "text-offset": [0, 1.2], "text-allow-overlap": false },
+					layout: { visibility: showDiscoveriesRef.current ? "visible" : "none", "text-field": ["get", "title"], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-offset": [0, 1.2], "text-allow-overlap": false },
 					paint: { "text-color": "#172834", "text-halo-color": "#fffaf0", "text-halo-width": 1.6 },
 				});
 				const selectStationFeature = (event: MapLayerMouseEvent) => {

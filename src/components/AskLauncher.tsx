@@ -36,42 +36,25 @@ export default function AskLauncher() {
       try { localStorage.setItem("guide-dot-position-v1", JSON.stringify({ left: x / window.innerWidth, top: y / window.innerHeight })); } catch { /* Private browsing still gets a movable guide. */ }
       return;
     }
-    const drawerHead = document.querySelector<HTMLElement>(".explore-drawer .explore-drawer-head");
-    const drawerTitle = drawerHead?.querySelector<HTMLElement>("h2") ?? drawerHead?.querySelector<HTMLElement>("p");
-    const drawerClose = drawerHead?.querySelector<HTMLElement>("button");
-    if (drawerHead && drawerTitle && drawerClose) {
-      const titleBox = drawerTitle.getBoundingClientRect();
-      const closeBox = drawerClose.getBoundingClientRect();
-      const gap = closeBox.left - titleBox.right;
-      const overlapsClose = x < closeBox.right && x + button.offsetWidth > closeBox.left && y < closeBox.bottom && y + button.offsetHeight > closeBox.top;
-      if (overlapsClose && gap >= button.offsetWidth + 8) {
-        const headBox = drawerHead.getBoundingClientRect();
-        const x = titleBox.right + (gap - button.offsetWidth) / 2;
-        const y = headBox.top + (headBox.height - button.offsetHeight) / 2;
-        setPosition({ left: x, top: y, overlap: false });
-        return;
+    const boxes = blockers.map((blocker) => blocker.getBoundingClientRect());
+    const overlaps = (candidateX: number, candidateY: number, box: DOMRect) => candidateX < box.right + 8 && candidateX + button.offsetWidth > box.left - 8 &&
+      candidateY < box.bottom + 8 && candidateY + button.offsetHeight > box.top - 8;
+    const crowded = boxes.some((box) => overlaps(x, y, box));
+    if (crowded) {
+      const xs = new Set([x, margin, window.innerWidth - button.offsetWidth - margin]);
+      const ys = new Set([y, margin, window.innerHeight - button.offsetHeight - margin]);
+      for (const box of boxes) {
+        xs.add(clamp(box.left - button.offsetWidth - 8, window.innerWidth));
+        xs.add(clamp(box.right + 8, window.innerWidth));
+        ys.add(Math.max(margin, Math.min(window.innerHeight - button.offsetHeight - margin, box.top - button.offsetHeight - 8)));
+        ys.add(Math.max(margin, Math.min(window.innerHeight - button.offsetHeight - margin, box.bottom + 8)));
       }
+      const candidates = [...xs].flatMap((candidateX) => [...ys].map((candidateY) => [candidateX, candidateY] as const))
+        .filter(([candidateX, candidateY]) => boxes.every((box) => !overlaps(candidateX, candidateY, box)));
+      candidates.sort((a, b) => Math.hypot(a[0] - left, a[1] - top) - Math.hypot(b[0] - left, b[1] - top));
+      if (candidates.length) [x, y] = candidates[0];
     }
-    for (const blocker of blockers) {
-      const box = blocker.getBoundingClientRect();
-      const overlaps = (candidateX: number, candidateY: number) => candidateX < box.right + 8 && candidateX + button.offsetWidth > box.left - 8 &&
-        candidateY < box.bottom + 8 && candidateY + button.offsetHeight > box.top - 8;
-      if (!overlaps(x, y)) continue;
-      const candidates = [
-        [x, box.top - button.offsetHeight - 8], [x, box.bottom + 8],
-        [box.left - button.offsetWidth - 8, y], [box.right + 8, y],
-      ].map(([candidateX, candidateY]) => [clamp(candidateX, window.innerWidth), Math.max(margin, Math.min(window.innerHeight - button.offsetHeight - margin, candidateY))] as const)
-        .filter(([candidateX, candidateY]) => !overlaps(candidateX, candidateY));
-      if (candidates.length) {
-        candidates.sort((a, b) => Math.hypot(a[0] - left, a[1] - top) - Math.hypot(b[0] - left, b[1] - top));
-        [x, y] = candidates[0];
-      }
-    }
-    const overlap = blockers.some((blocker) => {
-      const box = blocker.getBoundingClientRect();
-      return x < box.right && x + button.offsetWidth > box.left && y < box.bottom && y + button.offsetHeight > box.top;
-    });
-    if (overlap) x = Math.max(0, window.innerWidth - button.offsetWidth);
+    const overlap = boxes.some((box) => overlaps(x, y, box));
     setPosition({ left: x, top: y, overlap });
   };
 
