@@ -270,8 +270,20 @@ try {
 		keyboardPage.on("pageerror", (error) => errors.push(error.message));
 		await keyboardPage.goto(baseUrl.href, { waitUntil: "domcontentloaded" });
 		await keyboardPage.keyboard.press("Tab");
+		assert.equal(await keyboardPage.locator(":focus").getAttribute("class"), "skip-link", "the first keyboard stop is the skip link");
+		const skipOutline = await keyboardPage.locator(".skip-link").evaluate((link) => {
+			const style = getComputedStyle(link);
+			return { width: parseFloat(style.outlineWidth) };
+		});
+		assert.ok(skipOutline.width >= 3, "the skip link has visible keyboard focus");
+		await keyboardPage.keyboard.press("Tab");
 		assert.equal(await keyboardPage.evaluate(() => document.activeElement?.id), "btn-dispatch");
-		const focusOutline = await keyboardPage.locator("#btn-dispatch").evaluate((button) => {
+		await keyboardPage.keyboard.press("Shift+Tab");
+		await keyboardPage.keyboard.press("Enter");
+		assert.equal(await keyboardPage.evaluate(() => document.activeElement?.id), "view-dispatch", "the skip link focuses the Dispatch without leaving the mode");
+		await keyboardPage.keyboard.press("Tab");
+		assert.equal(await keyboardPage.locator(":focus").getAttribute("class"), "hero-action-primary", "skip moves keyboard focus past the facade switch");
+		const focusOutline = await keyboardPage.locator(".hero-action-primary").evaluate((button) => {
 			const style = getComputedStyle(button);
 			return { style: style.outlineStyle, width: parseFloat(style.outlineWidth) };
 		});
@@ -284,6 +296,7 @@ try {
 		const noJsPage = await noJsContext.newPage();
 		await noJsPage.goto(baseUrl.href, { waitUntil: "domcontentloaded" });
 		await noJsPage.waitForSelector("#view-dispatch");
+		assert.ok(await noJsPage.locator(".seg").isHidden(), "facade controls are hidden without JavaScript");
 		assert.ok(await noJsPage.getByRole("heading", { level: 1 }).isVisible(), "the Dispatch renders without JavaScript");
 		assert.equal(await noJsPage.locator(".atlas-chooser").count(), 0, "the Atlas needs its script");
 		assert.equal(await noJsPage.locator('section[aria-labelledby="f1-ask"] .ask-row button').count(), 4, "the Dispatch guide prompts remain readable without JavaScript");

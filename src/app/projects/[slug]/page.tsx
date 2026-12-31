@@ -17,9 +17,21 @@ export async function generateMetadata({
   const project = projects.find((p) => p.slug === slug || p.legacy_slug === slug);
   return {
     title: project ? `${project.title} | Aditya Patel` : "Not found",
-    ...(project?.legacy_slug === slug
-      ? { alternates: { canonical: `https://adipat2003.github.io/portfolio/projects/${project.slug}/` } }
-      : {}),
+    ...(project ? {
+      description: project.summary,
+      alternates: { canonical: `/projects/${project.slug}/` },
+      openGraph: {
+        type: "article",
+        url: `/projects/${project.slug}/`,
+        title: `${project.title} | Aditya Patel`,
+        description: project.summary,
+      },
+      twitter: {
+        card: "summary",
+        title: `${project.title} | Aditya Patel`,
+        description: project.summary,
+      },
+    } : {}),
   };
 }
 
@@ -45,6 +57,7 @@ export default async function ProjectPage({
 
   return (
     <>
+      <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="detail-head">
         <div className="wrap">
           <p className="back">
@@ -59,7 +72,7 @@ export default async function ProjectPage({
         </div>
       </header>
 
-      <main className="wrap detail-body">
+      <main id="main-content" className="wrap detail-body">
         {project.problem ? (
           <section aria-labelledby="d-problem">
             <h2 id="d-problem">The problem</h2>
