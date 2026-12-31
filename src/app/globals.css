@@ -1163,6 +1163,9 @@ body:has(.explore-drawer) .ask-launcher{display:none!important}
   .explore-conditions-drawer{bottom:auto;max-height:min(62dvh,440px)}
   .willis-riverfront[data-mode="explore"] .atlas-maplibre-credit{left:10px;bottom:max(10px,env(safe-area-inset-bottom));max-width:calc(100% - 20px);font-size:9px}
 }
+@media(max-width:900px){
+  .atlas-maplibre-explore:has(.maplibregl-ctrl-attrib[open])~.atlas-maplibre-credit{display:none}
+}
 @media(max-width:380px){
   .explore-dock button{min-width:34px;padding:0 5px;font-size:10px}
   .explore-dock-brand span{width:23px;height:23px}
