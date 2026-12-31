@@ -40,6 +40,7 @@ jobs:
           node scripts/atlas-discoveries-check.mjs
           node scripts/atlas-river-environment-check.mjs
           node scripts/atlas-entities-check.mjs
+          node scripts/atlas-seasonal-geometry.mjs --check
           node scripts/atlas-map-highlight-check.mjs
           node scripts/atlas-map-train-check.mjs
           node scripts/atlas-night-palette-check.mjs

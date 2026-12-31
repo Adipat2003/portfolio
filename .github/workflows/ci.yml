@@ -39,8 +39,7 @@ jobs:
           node scripts/atlas-building-highlights-check.mjs
           node scripts/atlas-highlights-copy-check.mjs
           node scripts/atlas-highlights-motion-check.mjs
-          node scripts/atlas-seasonal-geometry.mjs
-          git diff --exit-code -- content/atlas-seasonal-geometry.json public/atlas-river/seasonal-geometry.bin.gz
+          node scripts/atlas-seasonal-geometry.mjs --check
           node scripts/atlas-map-highlight-check.mjs
           node scripts/atlas-map-train-check.mjs
           node scripts/atlas-night-palette-check.mjs

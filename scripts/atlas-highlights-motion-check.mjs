@@ -130,6 +130,13 @@ ok("the reveal clock stops when nothing is in flight", frames.length === 0, "que
 ok("unselected architecture does not paint floating city outlines",
 	hidden("building-one-eleven", arrivalRefs) && shape("building-one-eleven", arrivalRefs) === null);
 
+const relatedRefs = buildRefs(allHighlights);
+const relatedId = "building-willis-tower";
+marks.updateHighlightShapes(makeFrame(relatedRefs, cameraAt(0.5), 0.5, null, relatedId));
+ok("a related Willis record paints its anchored setback geometry",
+	!hidden(relatedId, relatedRefs) && strokesOf(shape(relatedId, relatedRefs)).length === 3 &&
+	relatedRefs.get(relatedId).orbit.getAttribute("d") === shape(relatedId, relatedRefs));
+
 // 2. Willis selection draws only its three authored setback rings at their
 //    registry heights. The projected vertices stay on the matched tower.
 const willisRegistry = ATLAS_BUILDING_HIGHLIGHT_BY_ID["willis-tower"];

@@ -2,7 +2,7 @@
 // Bake compact static WebGL buffers from the authored seasonal Sculta OBJ exports.
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { gzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 const root = process.cwd();
 const sites = [
   { sourcePoint: [89.0, 1.2, -251.8], yaw: 8 },
@@ -67,6 +67,20 @@ const metadata = triangles.map(({ data, ...item }) => {
   }
   return { ...item, offset: start };
 });
-writeFileSync(resolve(root, "content/atlas-seasonal-geometry.json"), `${JSON.stringify(metadata, null, 2)}\n`);
-writeFileSync(resolve(root, "public/atlas-river/seasonal-geometry.bin.gz"), gzipSync(packed, { level: 9 }));
-console.log(`atlas-seasonal-geometry: ${triangles.map(({ season, count, vertices }) => `${season} ${count} placements/${vertices} vertices`).join(", ")}`);
+const metadataPath = resolve(root, "content/atlas-seasonal-geometry.json");
+const packedPath = resolve(root, "public/atlas-river/seasonal-geometry.bin.gz");
+if (process.argv.includes("--check")) {
+  const committedMetadata = JSON.parse(readFileSync(metadataPath, "utf8"));
+  const committedPacked = gunzipSync(readFileSync(packedPath));
+  if (JSON.stringify(committedMetadata) !== JSON.stringify(metadata)) {
+    throw Error("content/atlas-seasonal-geometry.json is stale; run node scripts/atlas-seasonal-geometry.mjs locally");
+  }
+  if (!committedPacked.equals(packed)) {
+    throw Error("public/atlas-river/seasonal-geometry.bin.gz geometry is stale; run node scripts/atlas-seasonal-geometry.mjs locally");
+  }
+  console.log("atlas-seasonal-geometry: metadata and uncompressed geometry match the authored OBJ sources");
+} else {
+  writeFileSync(metadataPath, `${JSON.stringify(metadata, null, 2)}\n`);
+  writeFileSync(packedPath, gzipSync(packed, { level: 9 }));
+  console.log(`atlas-seasonal-geometry: ${triangles.map(({ season, count, vertices }) => `${season} ${count} placements/${vertices} vertices`).join(", ")}`);
+}
