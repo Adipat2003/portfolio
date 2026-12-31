@@ -712,6 +712,7 @@ try {
 			await capture(page, `matrix-explore-${viewport.width}x${viewport.height}`);
 			exploreMatrix.push({ viewport: `${viewport.width}x${viewport.height}`, panelTop: Math.round(geometry.panel.top), toolsBottom: Math.round(geometry.tools.bottom), overflow: geometry.overflow });
 		}
+		if (screenshotDir) writeFileSync(path.join(screenshotDir, "matrix-results.json"), JSON.stringify({ guidedMatrix, exploreMatrix }, null, 2) + "\n");
 
 		// The Dispatch: filters, the guide, a project page, and the way back.
 		await page.setViewportSize({ width: 1440, height: 900 });
@@ -756,6 +757,7 @@ try {
 			page.locator('.detail-head a[href="/portfolio/"]').click(),
 		]);
 		assert.ok(await page.locator("#view-dispatch").count());
+		await page.close();
 
 		// The phone: two full phases by touch, and the strip drags horizontally.
 		const touchContext = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
@@ -783,7 +785,7 @@ try {
 		let previous = await touchPage.locator(".willis-riverfront").getAttribute("data-guide-stop");
 		for (let step = 0; step < 30 && phases < 2; step++) {
 			await swipe(420);
-			await touchPage.waitForTimeout(1750);
+			await touchPage.waitForFunction((prior) => document.querySelector(".willis-riverfront")?.dataset.guideStop !== prior, previous, { timeout: 1800 }).catch(() => {});
 			const current = await touchPage.locator(".willis-riverfront").getAttribute("data-guide-stop");
 			if (current && current !== previous) { phases += 1; previous = current; }
 		}

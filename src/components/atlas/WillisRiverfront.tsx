@@ -589,7 +589,7 @@ export default function WillisRiverfront({
 								{note ? <p className="willis-feature">{note}</p> : null}
 							</>
 						) : (
-							<p className="willis-feature">{exploring ? "Pan and zoom around the city. The Mode menu resumes the ride." : "The ride waits here; the Mode menu resumes it."}</p>
+							<p className="willis-feature">{exploring ? "Pan and zoom around the city. Open Route menu to return to the ride." : "The ride waits here; open Route menu to resume it."}</p>
 						)}
 						<div className="riverfront-entry-actions">
 							{enterGuide ? <button type="button" className="riverfront-projects" onClick={enterGuide}>{enterGuideLabel}</button> : null}
