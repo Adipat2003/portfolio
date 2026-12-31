@@ -1356,13 +1356,18 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			const cell = parts[0].layer.image.naturalWidth;
 			if (!cell || parts.some(({ layer }) => layer.image.naturalWidth !== cell || layer.image.naturalHeight !== cell)) { (gl.canvas as HTMLCanvasElement).dataset.countyMosaic = "invalid-dimensions"; return false; }
 			const canvas = document.createElement("canvas");
-			canvas.width = columns.length * cell;
-			canvas.height = rows.length * cell;
+			const maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048;
+			const scale = Math.min(1, maxTextureSize / (columns.length * cell), maxTextureSize / (rows.length * cell));
+			canvas.width = Math.max(1, Math.floor(columns.length * cell * scale));
+			canvas.height = Math.max(1, Math.floor(rows.length * cell * scale));
 			const context = canvas.getContext("2d");
 			if (!context) { (gl.canvas as HTMLCanvasElement).dataset.countyMosaic = "canvas-unavailable"; return false; }
+			const tileWidth = canvas.width / columns.length;
+			const tileHeight = canvas.height / rows.length;
 			for (const { id, layer } of parts) {
 				const [, xValue, yValue] = id.split("/");
-				context.drawImage(layer.image, columns.indexOf(Number(xValue)) * cell, rows.indexOf(Number(yValue)) * cell);
+				context.drawImage(layer.image, 0, 0, cell, cell,
+					columns.indexOf(Number(xValue)) * tileWidth, rows.indexOf(Number(yValue)) * tileHeight, tileWidth, tileHeight);
 			}
 			const minX = Math.min(...parts.map(({ layer }) => layer.bounds[0]));
 			const maxX = Math.max(...parts.map(({ layer }) => layer.bounds[1]));

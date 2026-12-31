@@ -50,3 +50,14 @@ test("interpolated material codes cannot floor into the preceding city material"
 	assert.match(webgl, /float mat = floor\(vStyle\.x \+ \.0001\), seed = vStyle\.y;/);
 	assert.match(webgl, /float fade = max\(0\.0, vStyle\.x - mat\);/);
 });
+
+test("large guided views use sharper close imagery within the WebGL texture limit", async () => {
+	const imagery = await readFile(new URL("../src/lib/atlas-county-imagery.ts", import.meta.url), "utf8");
+	assert.match(renderer, /guided && element\.clientWidth >= 860/);
+	assert.match(imagery, /highResolution && zoom >= 15 \? 768 : 512/);
+	assert.match(imagery, /size: `\$\{tileSize\},\$\{tileSize\}`/);
+	assert.match(imagery, /id: `\$\{zoom\}\/\$\{x\}\/\$\{y\}\/\$\{tileSize\}`/,
+		"image size is part of the tile cache identity");
+	assert.match(webgl, /gl\.getParameter\(gl\.MAX_TEXTURE_SIZE\)/);
+	assert.match(webgl, /maxTextureSize \/ \(columns\.length \* cell\)/);
+});

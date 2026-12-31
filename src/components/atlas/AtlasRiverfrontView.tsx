@@ -633,7 +633,8 @@ export default function AtlasRiverfrontView(props: Props) {
 			const forecastZ = countyCenter[1] - camera.center[1];
 			const forecastBounds = visibleBounds ? [visibleBounds[0] + forecastX, visibleBounds[1] + forecastX,
 				visibleBounds[2] + forecastZ, visibleBounds[3] + forecastZ] as const : undefined;
-			const countyTiles = exploring || guided ? countyImageryTiles(countyCenter, camera.distance, forecastBounds) : [];
+			const countyTiles = exploring || guided ? countyImageryTiles(countyCenter, camera.distance, forecastBounds,
+				guided && element.clientWidth >= 860) : [];
 				const countyIds = countyTiles.map((tile) => tile.id);
 				if ((exploring || guided) && !countyParentReady && !countyParentPending && !countyParentFailed) {
 					countyParentPending = true;
