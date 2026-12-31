@@ -533,7 +533,7 @@ try {
 
 		// Ride the L: the walkthrough starts at Clark/Lake with the card visible.
 		await page.getByRole("button", { name: "Routes", exact: true }).click();
-		await page.getByRole("dialog").getByRole("button", { name: "Ride the L", exact: true }).click();
+		await page.getByRole("dialog").getByRole("button", { name: /Blue Line to Red Line/ }).click();
 		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.mode === "guide");
 		await page.locator(".station-panel .station-heading").waitFor();
 		assert.equal(await page.locator(".station-panel .station-heading").textContent(), "Clark/Lake");
@@ -543,12 +543,19 @@ try {
 		await capture(page, "ride-clark-lake");
 
 		// Native scroll drives the ride; after one second of stillness it settles
-		// at the nearest stop of the leg and the card announces once.
+		// at the nearest stop of the leg and the card announces once. The first
+		// 300px wheel advances the track but remains closest to Clark/Lake.
+		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.guideStop === "40380" &&
+			document.querySelector(".riverfront-canvas")?.dataset.ride === "1.0000");
+		const rideBeforeWheel = await page.locator(".riverfront-canvas").getAttribute("data-ride");
+		const scrollBeforeWheel = await page.evaluate(() => scrollY);
 		await page.mouse.move(720, 450);
 		await page.mouse.wheel(0, 300);
-		await page.locator(".station-next").waitFor();
-		await page.locator('.willis-riverfront[data-guide-stop="40380"]').waitFor({ timeout: 3500 });
-		await page.locator(".station-panel .station-heading").filter({ hasText: "Clark/Lake" }).waitFor();
+		await page.waitForFunction((before) => document.querySelector(".riverfront-canvas")?.dataset.ride !== before, rideBeforeWheel);
+		assert.ok(await page.evaluate((before) => scrollY > before, scrollBeforeWheel), "native wheel input advances the ride scroll");
+		await page.waitForTimeout(1600);
+		await page.locator('.willis-riverfront[data-guide-stop="40380"]').waitFor({ timeout: 10_000 });
+		assert.equal(await page.locator(".station-panel .station-heading").textContent(), "Clark/Lake", "the first wheel settles to its nearest station");
 		await capture(page, "ride-settled");
 
 		// A stop pill jumps straight there with no intermediate station.
@@ -560,6 +567,20 @@ try {
 		assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Jump to Monroe (Red)", "focus stays on the activating pill");
 		assert.equal(await page.locator(".station-panel .station-heading").textContent(), "Monroe (Red)");
 		assert.equal(await page.locator(".station-panel .station-project a").textContent(), "Connecting mobile reports to a long-lived reporting system");
+		const activeStopLabel = await pill.evaluate((button) => {
+			const label = button.querySelector("em");
+			const buttonBounds = button.getBoundingClientRect();
+			const laneBounds = button.closest(".trip-dots").getBoundingClientRect();
+			const labelBounds = label.getBoundingClientRect();
+			return { display: getComputedStyle(label).display, width: labelBounds.width,
+				left: labelBounds.left, right: labelBounds.right, buttonLeft: buttonBounds.left, buttonRight: buttonBounds.right,
+				laneLeft: laneBounds.left, laneRight: laneBounds.right };
+		});
+		assert.notEqual(activeStopLabel.display, "none", "the active Monroe pill keeps its label visible");
+		assert.ok(activeStopLabel.width > 0 && activeStopLabel.left >= activeStopLabel.buttonLeft && activeStopLabel.right <= activeStopLabel.buttonRight,
+			"the active Monroe label stays inside its stop pill");
+		assert.ok(activeStopLabel.left >= activeStopLabel.laneLeft && activeStopLabel.right <= activeStopLabel.laneRight,
+			"the active Monroe label stays inside the visible stop lane");
 		assert.equal(await page.locator(".willis-riverfront").getAttribute("data-mode"), "guide", "a stop pill never opens free roam");
 
 		// A station marker on the map jumps without leaving the ride.
@@ -606,7 +627,7 @@ try {
 		await page.getByRole("button", { name: "Jump to The terminal" }).click();
 		await page.locator(".terminal-card").waitFor();
 		await checkTerminalBoard(page);
-		assert.ok(await page.getByText("Ask the guide", { exact: true }).isVisible(), "the terminal keeps shared guide prompts");
+		assert.ok(await page.locator(".terminal-card").getByText("Ask the guide", { exact: true }).isVisible(), "the terminal keeps shared guide prompts");
 		assert.ok(await page.getByRole("button", { name: "Finish the ride" }).isVisible(), "the terminal offers Finish the ride");
 		await page.getByRole("button", { name: /Next chapter/ }).waitFor();
 		assert.ok(await page.getByRole("button", { name: /Next chapter/ }).isVisible(), "the terminal links the next chapter");
@@ -697,7 +718,8 @@ try {
 			assert.ok(Math.abs(geometry.stage.height - geometry.viewport.height) <= 1, `${viewport.name} explore: stage fills the viewport`);
 			assert.ok(geometry.city.top < geometry.viewport.height && geometry.city.bottom > 0 && geometry.city.width > 100, `${viewport.name} explore: city is on screen`);
 			assert.ok(geometry.panel.top >= geometry.header.bottom, `${viewport.name} explore: Conditions drawer clears the measured header`);
-			assert.ok(geometry.tools.bottom <= geometry.viewport.height, `${viewport.name} explore: Map tools fits the viewport`);
+			assert.ok(geometry.dock.bottom <= geometry.viewport.height, `${viewport.name} explore: map dock fits the viewport`);
+			assert.ok(geometry.panel.bottom <= geometry.viewport.height, `${viewport.name} explore: Conditions drawer fits the viewport`);
 			assert.ok(geometry.overflow <= 0, `${viewport.name} explore: no horizontal overflow`);
 			const overlaps = (a, b) => a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 			assert.ok(!overlaps(geometry.launcher, geometry.panel), `${viewport.name} explore: launcher clears the panel`);
@@ -787,6 +809,21 @@ try {
 			if (current && current !== previous) { phases += 1; previous = current; }
 		}
 		assert.ok(phases >= 2, "two full phone phases advance by native touch scrolling");
+		const phoneActiveLabel = await touchPage.locator('.trip-stop[aria-current="step"]').evaluate((button) => {
+			const label = button.querySelector("em");
+			const buttonBounds = button.getBoundingClientRect();
+			const laneBounds = button.closest(".trip-dots").getBoundingClientRect();
+			const labelBounds = label.getBoundingClientRect();
+			return { text: label.textContent?.trim(), display: getComputedStyle(label).display, width: labelBounds.width,
+				left: labelBounds.left, right: labelBounds.right, buttonLeft: buttonBounds.left, buttonRight: buttonBounds.right,
+				laneLeft: laneBounds.left, laneRight: laneBounds.right };
+		});
+		assert.ok(phoneActiveLabel.text && phoneActiveLabel.display !== "none" && phoneActiveLabel.width > 0,
+			"the active phone stop label remains visible");
+		assert.ok(phoneActiveLabel.left >= phoneActiveLabel.buttonLeft && phoneActiveLabel.right <= phoneActiveLabel.buttonRight,
+			"the active phone stop label stays inside its pill");
+		assert.ok(phoneActiveLabel.left >= phoneActiveLabel.laneLeft && phoneActiveLabel.right <= phoneActiveLabel.laneRight,
+			"the active phone stop label stays inside the visible stop lane");
 		const lane = touchPage.locator(".trip-dots");
 		await lane.evaluate((element) => { element.scrollLeft = 0; });
 		const laneStart = await lane.evaluate((element) => element.scrollLeft);

@@ -54,6 +54,15 @@ delayed arrivals, empty results and unavailable service.
 Set `SCREENSHOT_DIR=.preview-browser` to save viewport JPEGs. The script prints
 the measured geometry as JSON for use in the pull request.
 
+Capture the guided Monroe stop in settled Chicago daylight at desktop and phone
+sizes, and verify the docked train locator clears the stop marker. The check
+also wheels the desktop ride to confirm the locator and TRAIN label return while
+the train moves:
+
+```sh
+BASE_URL=http://localhost:3000/portfolio/ SCREENSHOT_DIR=.preview-monroe npm exec --yes --package=playwright@1.64.1 -- node scripts/playwright/monroe-visual.mjs
+```
+
 After deployment, run the production geometry spot check with cache disabled:
 
 ```sh
