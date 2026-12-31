@@ -12,7 +12,7 @@ import "./dispatch.css";
 
 export default function DispatchFacade() {
   return (
-    <div className="toggle-view dispatch" id="view-dispatch" data-active="true" aria-label={site.facades.dispatch.name}>
+    <div className="toggle-view dispatch" id="view-dispatch" tabIndex={-1} data-active="true" aria-label={site.facades.dispatch.name}>
       <header className="hero">
         <span className="ghost-star" aria-hidden="true" />
         <div className="wrap dispatch-hero">
@@ -26,21 +26,40 @@ export default function DispatchFacade() {
             <p className="lede">{site.intro}</p>
             <div className="hero-actions">
               <a className="hero-action-primary" href="#f1-featured">Browse selected work</a>
+              <a className="hero-action-atlas" href="#atlas">Explore the Atlas <span aria-hidden="true">↗</span></a>
               {site.contact?.github ? (
                 <a className="hero-action-secondary" href={site.contact.github}>GitHub profile</a>
               ) : null}
             </div>
+            <nav className="dispatch-index" aria-label="Portfolio sections">
+              <a href="#f1-work"><span>01</span> Project index</a>
+              <a href="#f1-experience"><span>02</span> Experience</a>
+              <a href="#f1-landmarks"><span>03</span> Chicago notes</a>
+            </nav>
           </div>
+          <aside className="dispatch-hero-note" aria-label="Portfolio focus">
+            <div className="dispatch-landmark-art">
+              <img src="/portfolio/art/willis-tower.svg" alt="Authored perspective drawing of Willis Tower" />
+              <div className="dispatch-route-mark" aria-hidden="true"><i /><i /><i /></div>
+            </div>
+            <div className="dispatch-landmark-caption">
+              <span className="dispatch-note-label">Chicago / 01</span>
+              <p>Willis Tower</p>
+              <a href="#f1-landmarks">A few city landmarks <span aria-hidden="true">↗</span></a>
+            </div>
+          </aside>
         </div>
       </header>
 
       <section className="dispatch-section" aria-labelledby="f1-featured">
         <div className="wrap">
           <h2 id="f1-featured">Selected work</h2>
+          <p className="dispatch-section-intro">A few systems, from offline field work to hardware close to the metal.</p>
           <div className="dispatch-featured">
             {featuredProjects.map((project) => (
               <article key={project.slug}>
-                <h3><a href={`/portfolio/projects/${project.slug}/`}>{project.title}</a></h3>
+                <div className="dispatch-featured-meta"><span>{project.line} line</span><span>{project.tags.slice(0, 2).join(" · ")}</span></div>
+                <h3><a href={`/portfolio/projects/${project.slug}/`}>{project.title}<span aria-hidden="true"> ↗</span></a></h3>
                 <p>{project.summary}</p>
               </article>
             ))}

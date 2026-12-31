@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ComponentType, ReactNode } from "react";
 import type { RiverSeason, RiverTime, RiverWeatherMode } from "@/lib/atlas-river-preview";
 
@@ -229,16 +230,40 @@ export default function AtlasConditionsRail({
 	onWeather: (weather: RiverWeatherMode) => void;
 	onNow: () => void;
 }) {
+	const rail = useRef<HTMLDivElement>(null);
+	const [hasMore, setHasMore] = useState(false);
+	const [hasPrevious, setHasPrevious] = useState(false);
+	useEffect(() => {
+		const element = rail.current;
+		if (!element) return;
+		const update = () => {
+			setHasPrevious(element.scrollLeft > 1);
+			setHasMore(element.scrollLeft + element.clientWidth < element.scrollWidth - 1);
+		};
+		update();
+		element.addEventListener("scroll", update, { passive: true });
+		window.addEventListener("resize", update);
+		return () => {
+			element.removeEventListener("scroll", update);
+			window.removeEventListener("resize", update);
+		};
+	}, []);
 	return (
-		<div className="atlas-conditions" role="group" aria-label="Atlas conditions">
-			<ConditionGroup label="Season" line="var(--flag-red)" choices={seasonChoices} value={season} onSelect={onSeason} />
-			<ConditionGroup label="Time" line="var(--signal)" choices={timeChoices} value={time} onSelect={onTime} />
-			<ConditionGroup label="Weather" line="var(--flag-blue)" choices={weatherChoices} value={weather} onSelect={onWeather} />
-			<button type="button" className="atlas-rail-now" disabled={!simulated} onClick={onNow}
-				aria-label="Back to live conditions">
-				<LiveSignalIcon />
-				<span className="atlas-rail-chip-label">Now</span>
-			</button>
+		<div className="atlas-conditions-wrap">
+			{hasPrevious ? <button type="button" className="atlas-conditions-prev" aria-label="Show earlier conditions"
+				onClick={() => rail.current?.scrollTo({ left: 0 })}>‹</button> : null}
+			<div className="atlas-conditions" ref={rail} role="group" aria-label="Atlas conditions">
+				<ConditionGroup label="Season" line="var(--flag-red)" choices={seasonChoices} value={season} onSelect={onSeason} />
+				<ConditionGroup label="Time" line="var(--signal)" choices={timeChoices} value={time} onSelect={onTime} />
+				<ConditionGroup label="Weather" line="var(--flag-blue)" choices={weatherChoices} value={weather} onSelect={onWeather} />
+				<button type="button" className="atlas-rail-now" disabled={!simulated} onClick={onNow}
+					aria-label="Back to live conditions">
+					<LiveSignalIcon />
+					<span className="atlas-rail-chip-label">Now</span>
+				</button>
+			</div>
+			{hasMore ? <button type="button" className="atlas-conditions-next" aria-label="Show more conditions"
+				onClick={() => rail.current?.scrollBy({ left: Math.round(rail.current.clientWidth * 0.8) })}>›</button> : null}
 		</div>
 	);
 }

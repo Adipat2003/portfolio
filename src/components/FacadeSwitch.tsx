@@ -15,7 +15,8 @@ export default function FacadeSwitch() {
       if (typeof window === "undefined") return;
       // The Atlas owns its mode hashes: #atlas is the chooser, #atlas-ride the
       // walkthrough, #atlas-explore and the legacy #map free roam.
-      setFacade(["#atlas", "#atlas-ride", "#atlas-explore", "#map", "#view-atlas"].includes(window.location.hash) ? "atlas" : "dispatch");
+      if (["#atlas", "#atlas-ride", "#atlas-explore", "#map", "#view-atlas"].includes(window.location.hash)) setFacade("atlas");
+      else setFacade("dispatch");
     };
 
     syncFromHash();
@@ -52,6 +53,7 @@ export default function FacadeSwitch() {
 
   return (
     <>
+      <a className="skip-link" href={facade === "atlas" ? "#view-atlas" : "#view-dispatch"} onClick={(event) => { event.preventDefault(); document.getElementById(facade === "atlas" ? "view-atlas" : "view-dispatch")?.focus(); }}>Skip to content</a>
       <div className="concept-bar" id="concept-bar" data-facade={facade} role="region" aria-label="Facade switch">
         <div className="concept-bar-inner">
           <span className="concept-title">{site.owner}</span>

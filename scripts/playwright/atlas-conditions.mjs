@@ -224,6 +224,22 @@ try {
 	// On a phone the rail remains one horizontal control surface. Native touch
 	// reveals later groups, and focus scrolls keyboard users to the same chips.
 	const phoneRail = page.locator(".atlas-conditions");
+	const nextConditions = page.getByRole("button", { name: "Show more conditions" });
+	assert.equal(await nextConditions.count(), 1, "the clipped rail offers a visible forward control");
+	const nextBounds = await nextConditions.boundingBox();
+	const railBounds = await phoneRail.boundingBox();
+	assert.ok(nextBounds && railBounds && nextBounds.x >= railBounds.x + railBounds.width,
+		"the forward control sits beside the rail without covering a choice");
+	await nextConditions.click();
+	await page.waitForFunction(() => document.querySelector(".atlas-conditions")?.scrollLeft > 0);
+	const previousConditions = page.getByRole("button", { name: "Show earlier conditions" });
+	await page.waitForFunction(() => document.querySelector(".atlas-conditions-prev"));
+	assert.equal(await previousConditions.count(), 1, "advancing reveals a mouse-accessible way back");
+	await previousConditions.click();
+	await page.waitForFunction(() => document.querySelector(".atlas-conditions")?.scrollLeft <= 1);
+	await page.waitForFunction(() => !document.querySelector(".atlas-conditions-prev"));
+	assert.equal(await page.getByRole("button", { name: "Show earlier conditions" }).count(), 0,
+		"returning to Season removes the earlier control");
 	const phoneRailBounds = await phoneRail.boundingBox();
 	assert.ok(phoneRailBounds);
 	const touch = await page.context().newCDPSession(page);

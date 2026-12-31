@@ -270,8 +270,20 @@ try {
 		keyboardPage.on("pageerror", (error) => errors.push(error.message));
 		await keyboardPage.goto(baseUrl.href, { waitUntil: "domcontentloaded" });
 		await keyboardPage.keyboard.press("Tab");
+		assert.equal(await keyboardPage.locator(":focus").getAttribute("class"), "skip-link", "the first keyboard stop is the skip link");
+		const skipOutline = await keyboardPage.locator(".skip-link").evaluate((link) => {
+			const style = getComputedStyle(link);
+			return { width: parseFloat(style.outlineWidth) };
+		});
+		assert.ok(skipOutline.width >= 3, "the skip link has visible keyboard focus");
+		await keyboardPage.keyboard.press("Tab");
 		assert.equal(await keyboardPage.evaluate(() => document.activeElement?.id), "btn-dispatch");
-		const focusOutline = await keyboardPage.locator("#btn-dispatch").evaluate((button) => {
+		await keyboardPage.keyboard.press("Shift+Tab");
+		await keyboardPage.keyboard.press("Enter");
+		assert.equal(await keyboardPage.evaluate(() => document.activeElement?.id), "view-dispatch", "the skip link focuses the Dispatch without leaving the mode");
+		await keyboardPage.keyboard.press("Tab");
+		assert.equal(await keyboardPage.locator(":focus").getAttribute("class"), "hero-action-primary", "skip moves keyboard focus past the facade switch");
+		const focusOutline = await keyboardPage.locator(".hero-action-primary").evaluate((button) => {
 			const style = getComputedStyle(button);
 			return { style: style.outlineStyle, width: parseFloat(style.outlineWidth) };
 		});
@@ -284,6 +296,7 @@ try {
 		const noJsPage = await noJsContext.newPage();
 		await noJsPage.goto(baseUrl.href, { waitUntil: "domcontentloaded" });
 		await noJsPage.waitForSelector("#view-dispatch");
+		assert.ok(await noJsPage.locator(".seg").isHidden(), "facade controls are hidden without JavaScript");
 		assert.ok(await noJsPage.getByRole("heading", { level: 1 }).isVisible(), "the Dispatch renders without JavaScript");
 		assert.equal(await noJsPage.locator(".atlas-chooser").count(), 0, "the Atlas needs its script");
 		assert.equal(await noJsPage.locator('section[aria-labelledby="f1-ask"] .ask-row button').count(), 4, "the Dispatch guide prompts remain readable without JavaScript");
@@ -699,6 +712,7 @@ try {
 			await capture(page, `matrix-explore-${viewport.width}x${viewport.height}`);
 			exploreMatrix.push({ viewport: `${viewport.width}x${viewport.height}`, panelTop: Math.round(geometry.panel.top), toolsBottom: Math.round(geometry.tools.bottom), overflow: geometry.overflow });
 		}
+		if (screenshotDir) writeFileSync(path.join(screenshotDir, "matrix-results.json"), JSON.stringify({ guidedMatrix, exploreMatrix }, null, 2) + "\n");
 
 		// The Dispatch: filters, the guide, a project page, and the way back.
 		await page.setViewportSize({ width: 1440, height: 900 });
@@ -743,6 +757,7 @@ try {
 			page.locator('.detail-head a[href="/portfolio/"]').click(),
 		]);
 		assert.ok(await page.locator("#view-dispatch").count());
+		await page.close();
 
 		// The phone: two full phases by touch, and the strip drags horizontally.
 		const touchContext = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
@@ -770,7 +785,10 @@ try {
 		let previous = await touchPage.locator(".willis-riverfront").getAttribute("data-guide-stop");
 		for (let step = 0; step < 30 && phases < 2; step++) {
 			await swipe(420);
-			await touchPage.waitForTimeout(1750);
+			await touchPage.waitForFunction((prior) => {
+				const stop = document.querySelector(".willis-riverfront")?.dataset.guideStop;
+				return Boolean(stop && stop !== prior);
+			}, previous, { timeout: 3000 }).catch(() => {});
 			const current = await touchPage.locator(".willis-riverfront").getAttribute("data-guide-stop");
 			if (current && current !== previous) { phases += 1; previous = current; }
 		}

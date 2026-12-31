@@ -6,8 +6,22 @@ import { riverDyeActive } from "@/content/season";
 import SeasonSync from "@/components/SeasonSync";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://adipat2003.github.io/portfolio/"),
   title: "Aditya Patel: Engineering Portfolio",
   description: `${site.tagline} ${site.intro}`,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    url: "/",
+    title: "Aditya Patel: Engineering Portfolio",
+    description: `${site.tagline} ${site.intro}`,
+    siteName: "Aditya Patel",
+  },
+  twitter: {
+    card: "summary",
+    title: "Aditya Patel: Engineering Portfolio",
+    description: `${site.tagline} ${site.intro}`,
+  },
 };
 
 /**
@@ -35,6 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       style={seasonStyle}
     >
       <head>
+        <noscript><style>{`.seg{display:none!important}#view-dispatch .hero-action-atlas{display:none!important}`}</style></noscript>
         <link rel="preload" href="/portfolio/fonts/inter/latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/portfolio/fonts/fraunces/latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/portfolio/fonts/jetbrains-mono/latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />

@@ -3,7 +3,7 @@ import AtlasRide from "./atlas/AtlasRide";
 
 export default function AtlasFacade() {
   return (
-    <div className="toggle-view atlas" id="view-atlas" data-active="true" aria-label={site.facades.atlas.name}>
+    <div className="toggle-view atlas" id="view-atlas" tabIndex={-1} data-active="true" aria-label={site.facades.atlas.name}>
       <AtlasRide />
       <footer className="atlas-end" id="atlas-end" aria-labelledby="atlas-end-title">
         <div className="atlas-end-copy">

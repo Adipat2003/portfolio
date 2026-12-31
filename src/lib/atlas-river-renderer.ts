@@ -460,7 +460,7 @@ void main() {
 	float lit = max(dot(normal,uSun),0.0)*uDay*(1.0-uClouds*.79);
 	vec3 surface = vec3(.35,.36,.36);
 	vec3 emit = vec3(0);
-	float fogRange = mix(220.0,4930.0,uVisibility);
+	float fogRange = mix(220.0,3400.0,uVisibility);
 	float fog = 1.0-exp(-max(0.0,range-85.0)/(fogRange*uMapScale));
 	vec3 air = mix(uAirNight,mix(uAirDay*.88,uAirDay,uVisibility),uDay);
 	air += uTwilight*vec3(.17,.16,.20);
