@@ -237,6 +237,7 @@ try {
 	assert.equal(await previousConditions.count(), 1, "advancing reveals a mouse-accessible way back");
 	await previousConditions.click();
 	await page.waitForFunction(() => document.querySelector(".atlas-conditions")?.scrollLeft <= 1);
+	await page.waitForFunction(() => !document.querySelector(".atlas-conditions-prev"));
 	assert.equal(await page.getByRole("button", { name: "Show earlier conditions" }).count(), 0,
 		"returning to Season removes the earlier control");
 	const phoneRailBounds = await phoneRail.boundingBox();

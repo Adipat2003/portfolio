@@ -452,14 +452,15 @@ export function updateHighlightShapes(frame: HighlightFrame) {
     // The mark decides its own visibility from its own points, so a bridge
     // deck that reaches into the frame draws even when its anchor sits outside.
     const painted = strokes.map((stroke) => stroke.line.map((point) => screen(point, stroke.height)));
-    const projected = painted.flat();
+    const projected = markStrokes(record.category === "architecture" ? record.mark : mark)
+      .flatMap((stroke) => stroke.line.map((point) => screen(point, stroke.height)));
     const span = (axis: 0 | 1) => Math.max(...projected.map((point) => point[axis])) -
       Math.min(...projected.map((point) => point[axis]));
     // City footprints become hairline slivers at shallow angles. Since this SVG
     // sits above the canvas depth buffer, suppress those until selection brings
     // the building close enough to read; the separate landmark star stays visible.
     const edgeOn = record.category === "architecture" && !emphasised &&
-      Math.min(span(0) * layer_box.width / width, span(1) * layer_box.height / height) < 3;
+      Math.min(span(0) * (layer_box.width || width) / width, span(1) * (layer_box.height || height) / height) < 3;
     const anchor = screen(record.anchor, height_metres);
     ref.label.setAttribute("x", anchor[0].toFixed(1));
     ref.label.setAttribute("y", (anchor[1] - 12).toFixed(1));
