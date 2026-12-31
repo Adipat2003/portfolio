@@ -7,6 +7,7 @@ import { ctaNetwork } from "@/content/load";
 import { coordinateFromPoint, networkGeoJSON } from "@/content/geographic-map";
 import { CITY_BUILDING_SOURCE_ID, cityBuildingLayer, cityBuildingSource } from "@/content/geographic-map";
 import { coordinateFromRiverPoint } from "@/lib/atlas-geo";
+import { normalizeOpenFreeMapShieldFilters } from "@/lib/atlas-openfreemap-style";
 import { createCountyAerialPrefetcher } from "@/lib/atlas-county-aerial-prefetch";
 import { guidedTrainMapData } from "@/lib/atlas-guided-train-map";
 import { guidedPositionOn, type ChapterRoute } from "@/lib/atlas-guided-route";
@@ -179,6 +180,7 @@ const AtlasMapLibreExplore = forwardRef<AtlasMapLibreHandle, Props>(function Atl
 			instance = new Map({
 				container: container.current,
 				style: BASEMAP_STYLE,
+				transformStyle: (_previous, next) => normalizeOpenFreeMapShieldFilters(next),
 				center: [-87.6325, 41.8848],
 				zoom: 10.5,
 				pitch: 0,

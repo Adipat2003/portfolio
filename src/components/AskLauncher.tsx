@@ -24,7 +24,7 @@ export default function AskLauncher() {
     const clamp = (value: number, max: number) => Math.max(margin, Math.min(max - button.offsetWidth - margin, value));
     let x = clamp(left, window.innerWidth);
     let y = Math.max(margin, Math.min(window.innerHeight - button.offsetHeight - margin, top));
-    const blockers = [...document.querySelectorAll<HTMLElement>(".concept-bar,.atlas-conditions,.trip-strip,.willis-details,.explore-dock,.explore-drawer,.ask-box,.filter-bar-top,.dispatch-experience article,.project-card,.hero h1,.hero-meta,.atlas-hero-copy h1,.atlas-hero-copy .lede,footer.site-foot")];
+    const blockers = [...document.querySelectorAll<HTMLElement>(".concept-bar,.atlas-conditions,.guide-conditions,.trip-strip,.willis-details,.explore-dock,.explore-drawer,.ask-box,.filter-bar-top,.dispatch-experience article,.project-card,.hero h1,.hero-meta,.atlas-hero-copy h1,.atlas-hero-copy .lede,footer.site-foot")];
     if (manual) {
       manuallyPositioned.current = true;
       preferredPosition.current = { left: x, top: y };

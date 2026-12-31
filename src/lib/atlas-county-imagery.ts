@@ -57,6 +57,7 @@ export function countyImageryParent(): CountyImageryParent {
 		bboxSR: "3857",
 		imageSR: "3857",
 		size: "2048,2560",
+		adjustAspectRatio: "false",
 		format: "png32",
 		transparent: "true",
 		f: "image",
@@ -69,6 +70,7 @@ export function countyImageryTiles(
 	center: RiverPoint,
 	distance: number,
 	visibleBounds?: readonly [west: number, east: number, north: number, south: number],
+	highResolution = false,
 ): CountyImageryTile[] {
 	if (distance > 10000) return [];
 	const coordinate = coordinateFromRiverPoint(center[0], center[1]);
@@ -86,6 +88,7 @@ export function countyImageryTiles(
 	updateRange();
 	while ((maxX - minX + 1) * (maxY - minY + 1) > 12 && zoom > 8) { zoom -= 1; updateRange(); }
 	while ((maxX - minX + 1) * (maxY - minY + 1) < 4 && zoom < 18) { zoom += 1; updateRange(); }
+	const tileSize = highResolution && zoom >= 15 ? 768 : 512;
 	const tiles: CountyImageryTile[] = [];
 	for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
 		const west = longitudeForTile(x, zoom), east = longitudeForTile(x + 1, zoom);
@@ -97,8 +100,8 @@ export function countyImageryTiles(
 		const [minMercatorX, minMercatorY] = mercator(west, south);
 		const [maxMercatorX, maxMercatorY] = mercator(east, north);
 		const bbox = [minMercatorX, minMercatorY, maxMercatorX, maxMercatorY].join(",");
-		const query = new URLSearchParams({ bbox, bboxSR: "3857", imageSR: "3857", size: "512,512", format: "png32", transparent: "true", f: "image" });
-		tiles.push({ id: `${zoom}/${x}/${y}`, bounds: [minX, maxX, minZ, maxZ], url: `${IMAGE_SERVER}?${query}` });
+		const query = new URLSearchParams({ bbox, bboxSR: "3857", imageSR: "3857", size: `${tileSize},${tileSize}`, adjustAspectRatio: "false", format: "png32", transparent: "true", f: "image" });
+		tiles.push({ id: `${zoom}/${x}/${y}/${tileSize}`, bounds: [minX, maxX, minZ, maxZ], url: `${IMAGE_SERVER}?${query}` });
 	}
 	return tiles;
 }

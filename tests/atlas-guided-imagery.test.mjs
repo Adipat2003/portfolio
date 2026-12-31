@@ -35,3 +35,29 @@ test("aerial imagery follows scene night lighting as a simulated grade", () => {
 	assert.match(webgl, /mix\(tileSample\.rgb,nightColor,uNight\)/);
 	assert.match(webgl, /countyImageryPass\.value\("uNight", Math\.max\(env\.night, \.64 \* env\.twilight\)\)/);
 });
+
+test("Cook County aerial textures preserve north-to-south map orientation and requested bounds", async () => {
+	const imagery = await readFile(new URL("../src/lib/atlas-county-imagery.ts", import.meta.url), "utf8");
+	assert.equal((webgl.match(/UNPACK_FLIP_Y_WEBGL, 0/g) ?? []).length, 2,
+		"the parent image and north-to-south tile mosaic keep their top row at v=0");
+	assert.doesNotMatch(webgl, /UNPACK_FLIP_Y_WEBGL, 1/);
+	assert.doesNotMatch(webgl, /1\.0\s*-\s*vUv/, "the imagery shader does not invert UVs a second time");
+	assert.equal((imagery.match(/adjustAspectRatio: "false"/g) ?? []).length, 2,
+		"ArcGIS must preserve the bbox that the renderer maps into local space");
+});
+
+test("interpolated material codes cannot floor into the preceding city material", () => {
+	assert.match(webgl, /float mat = floor\(vStyle\.x \+ \.0001\), seed = vStyle\.y;/);
+	assert.match(webgl, /float fade = max\(0\.0, vStyle\.x - mat\);/);
+});
+
+test("large guided views use sharper close imagery within the WebGL texture limit", async () => {
+	const imagery = await readFile(new URL("../src/lib/atlas-county-imagery.ts", import.meta.url), "utf8");
+	assert.match(renderer, /guided && element\.clientWidth >= 860/);
+	assert.match(imagery, /highResolution && zoom >= 15 \? 768 : 512/);
+	assert.match(imagery, /size: `\$\{tileSize\},\$\{tileSize\}`/);
+	assert.match(imagery, /id: `\$\{zoom\}\/\$\{x\}\/\$\{y\}\/\$\{tileSize\}`/,
+		"image size is part of the tile cache identity");
+	assert.match(webgl, /gl\.getParameter\(gl\.MAX_TEXTURE_SIZE\)/);
+	assert.match(webgl, /maxTextureSize \/ \(columns\.length \* cell\)/);
+});

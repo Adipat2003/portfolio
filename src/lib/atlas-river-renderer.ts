@@ -489,8 +489,9 @@ float streetLamp(vec2 position, float bridge) {
 
 void main() {
 	if (uDetailAlpha < 1.0 && hash(floor(gl_FragCoord.xy)) > uDetailAlpha) discard;
-	float mat = floor(vStyle.x), seed = vStyle.y;
-	float fade = fract(vStyle.x);
+	// Flat material codes can interpolate a few ULPs below an integer at edges.
+	float mat = floor(vStyle.x + .0001), seed = vStyle.y;
+	float fade = max(0.0, vStyle.x - mat);
 	if (mat == 22.0) {
 		gl_FragColor = vec4(mix(vec3(.245,.30,.34),vec3(.87,.90,.89),seed),1.0);
 		return;
@@ -1322,7 +1323,8 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			if (!texture || !buffer) return false;
 			gl.activeTexture(gl.TEXTURE5);
 			gl.bindTexture(gl.TEXTURE_2D, texture);
-			gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
+			// Atlas z increases south, and v=0 is the image's north row.
+			gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -1354,13 +1356,18 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			const cell = parts[0].layer.image.naturalWidth;
 			if (!cell || parts.some(({ layer }) => layer.image.naturalWidth !== cell || layer.image.naturalHeight !== cell)) { (gl.canvas as HTMLCanvasElement).dataset.countyMosaic = "invalid-dimensions"; return false; }
 			const canvas = document.createElement("canvas");
-			canvas.width = columns.length * cell;
-			canvas.height = rows.length * cell;
+			const maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048;
+			const scale = Math.min(1, maxTextureSize / (columns.length * cell), maxTextureSize / (rows.length * cell));
+			canvas.width = Math.max(1, Math.floor(columns.length * cell * scale));
+			canvas.height = Math.max(1, Math.floor(rows.length * cell * scale));
 			const context = canvas.getContext("2d");
 			if (!context) { (gl.canvas as HTMLCanvasElement).dataset.countyMosaic = "canvas-unavailable"; return false; }
+			const tileWidth = canvas.width / columns.length;
+			const tileHeight = canvas.height / rows.length;
 			for (const { id, layer } of parts) {
 				const [, xValue, yValue] = id.split("/");
-				context.drawImage(layer.image, columns.indexOf(Number(xValue)) * cell, rows.indexOf(Number(yValue)) * cell);
+				context.drawImage(layer.image, 0, 0, cell, cell,
+					columns.indexOf(Number(xValue)) * tileWidth, rows.indexOf(Number(yValue)) * tileHeight, tileWidth, tileHeight);
 			}
 			const minX = Math.min(...parts.map(({ layer }) => layer.bounds[0]));
 			const maxX = Math.max(...parts.map(({ layer }) => layer.bounds[1]));
@@ -1370,7 +1377,8 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			if (!texture) { (gl.canvas as HTMLCanvasElement).dataset.countyMosaic = "texture-unavailable"; return false; }
 			gl.activeTexture(gl.TEXTURE4);
 			gl.bindTexture(gl.TEXTURE_2D, texture);
-			gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
+			// Tile rows are assembled north to south, matching local z and v.
+			gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
