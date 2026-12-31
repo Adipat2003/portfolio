@@ -785,7 +785,10 @@ try {
 		let previous = await touchPage.locator(".willis-riverfront").getAttribute("data-guide-stop");
 		for (let step = 0; step < 30 && phases < 2; step++) {
 			await swipe(420);
-			await touchPage.waitForFunction((prior) => document.querySelector(".willis-riverfront")?.dataset.guideStop !== prior, previous, { timeout: 1800 }).catch(() => {});
+			await touchPage.waitForFunction((prior) => {
+				const stop = document.querySelector(".willis-riverfront")?.dataset.guideStop;
+				return Boolean(stop && stop !== prior);
+			}, previous, { timeout: 3000 }).catch(() => {});
 			const current = await touchPage.locator(".willis-riverfront").getAttribute("data-guide-stop");
 			if (current && current !== previous) { phases += 1; previous = current; }
 		}
