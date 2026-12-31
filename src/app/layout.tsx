@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: "Aditya Patel: Engineering Portfolio",
   description: `${site.tagline} ${site.intro}`,
   alternates: { canonical: "/" },
+  icons: { icon: [{ url: "/portfolio/favicon.svg", type: "image/svg+xml" }] },
   openGraph: {
     type: "website",
     url: "/",

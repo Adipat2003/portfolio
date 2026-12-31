@@ -363,6 +363,13 @@ export default function AtlasRiverfrontView(props: Props) {
 			const [u, v] = camera.project([x, ground, z]);
 			return [u * width, v * height];
 		}
+		const drawing = current.current;
+		const routeOverlay = drawing.mode === "guide" ? displayedOverlay.current : null;
+		const trainPoint = displayedTrain.current?.point;
+		const trainScreen = trainPoint ? screen(trainPoint[0], trainPoint[1]) : null;
+		const activeStop = routeOverlay?.stops.find((stop) => stop.id === drawing.activeStop);
+		const dockedStop = activeStop && trainScreen && camera.depthOf([activeStop.x, ground, activeStop.z]) > near ? screen(activeStop.x, activeStop.z) : null;
+		const trainDocked = Boolean(dockedStop && trainScreen && Math.hypot(trainScreen[0] - dockedStop[0], trainScreen[1] - dockedStop[1]) <= 56);
 
 		const marker = trainMarker.current;
 		if (marker) {
@@ -370,16 +377,16 @@ export default function AtlasRiverfrontView(props: Props) {
 			const [x, y] = screen(...point);
 			const visible = camera.depthOf([point[0], ground, point[1]]) > near &&
 				x >= -40 && x <= width + 40 && y >= -24 && y <= height + 24;
-			marker.style.display = visible && current.current.mode === "guide" ? "" : "none";
+			marker.style.display = visible && drawing.mode === "guide" && !trainDocked ? "" : "none";
+			marker.dataset.docked = String(trainDocked);
+			marker.setAttribute("aria-hidden", String(!visible || trainDocked));
 			if (visible) {
 				marker.querySelector("[data-train-anchor]")?.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
 			}
 		}
-		const drawing = current.current;
 		if (drawing.mode === "guide") {
 			// The chapter's own line and stops: one active route, its designated
 			// stops, and nothing from the rest of the network.
-			const routeOverlay = displayedOverlay.current;
 			for (const [index, span] of (routeOverlay?.spans ?? []).entries()) {
 				const d = chapterPath(camera, span, width, height, near);
 				layer.querySelectorAll(`[data-chapter="${index}"]`).forEach((path) => path.setAttribute("d", d));
