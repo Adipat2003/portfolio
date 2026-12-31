@@ -1126,6 +1126,7 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
   border:1px solid #fff;border-radius:14px;background:#faf8f1f2;color:#172631;
   box-shadow:0 18px 56px #10162045;backdrop-filter:blur(18px);overflow:hidden
 }
+body:has(.explore-drawer) .ask-launcher{display:none!important}
 .explore-drawer-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
 .explore-drawer-head p{margin:0 0 6px;color:#526660;font:700 9px/1.2 var(--mono);letter-spacing:.13em}
 .explore-drawer-head h2{margin:0;color:#172631;font:600 28px/.98 var(--serif);letter-spacing:-.035em}
