@@ -1322,7 +1322,8 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			if (!texture || !buffer) return false;
 			gl.activeTexture(gl.TEXTURE5);
 			gl.bindTexture(gl.TEXTURE_2D, texture);
-			gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
+			// Atlas z increases south, and v=0 is the image's north row.
+			gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -1370,7 +1371,8 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			if (!texture) { (gl.canvas as HTMLCanvasElement).dataset.countyMosaic = "texture-unavailable"; return false; }
 			gl.activeTexture(gl.TEXTURE4);
 			gl.bindTexture(gl.TEXTURE_2D, texture);
-			gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
+			// Tile rows are assembled north to south, matching local z and v.
+			gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);

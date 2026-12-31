@@ -57,6 +57,7 @@ export function countyImageryParent(): CountyImageryParent {
 		bboxSR: "3857",
 		imageSR: "3857",
 		size: "2048,2560",
+		adjustAspectRatio: "false",
 		format: "png32",
 		transparent: "true",
 		f: "image",
@@ -97,7 +98,7 @@ export function countyImageryTiles(
 		const [minMercatorX, minMercatorY] = mercator(west, south);
 		const [maxMercatorX, maxMercatorY] = mercator(east, north);
 		const bbox = [minMercatorX, minMercatorY, maxMercatorX, maxMercatorY].join(",");
-		const query = new URLSearchParams({ bbox, bboxSR: "3857", imageSR: "3857", size: "512,512", format: "png32", transparent: "true", f: "image" });
+		const query = new URLSearchParams({ bbox, bboxSR: "3857", imageSR: "3857", size: "512,512", adjustAspectRatio: "false", format: "png32", transparent: "true", f: "image" });
 		tiles.push({ id: `${zoom}/${x}/${y}`, bounds: [minX, maxX, minZ, maxZ], url: `${IMAGE_SERVER}?${query}` });
 	}
 	return tiles;
