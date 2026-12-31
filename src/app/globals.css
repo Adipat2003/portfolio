@@ -206,7 +206,7 @@ section{padding:76px 0}
 .trip-strip .strip-counter{flex:0 0 auto;min-width:11ch;padding:4px 6px;color:var(--ink-soft);text-align:right}
 .trip-strip .strip-counter:empty{display:none}
 /* The route diagram: every stop named, colored, and tappable. */
-.trip-dots{display:flex;min-width:0;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+.trip-dots{display:flex;min-width:0;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;-webkit-overflow-scrolling:touch}
 .trip-dots::-webkit-scrollbar{display:none}
 /* Stop pills share the one state family: hover fills paper-2, focus is a 2 px
    accent outline at -2, and the active stop inverts to ink on paper. */
@@ -490,6 +490,10 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
   .trip-stop.hit em{display:inline}
   .trip-strip{gap:5px;padding:5px 8px 5px 6px}
   .trip-line{padding:3px 6px}
+  .trip-strip .strip-counter{min-width:0;padding:4px 2px}
+  .trip-strip .strip-counter{font-size:0}
+  .trip-strip .strip-counter::after{content:attr(data-compact);font-size:10px}
+  .trip-dots{min-width:0;overscroll-behavior-x:contain}
   /* Phase 0 is the opening stretch: the sign waits until the ride starts. */
   .ride-phase-0 .trip-strip{display:none}
   .ride-overlay{left:50%;right:auto;bottom:12px;translate:-50% 0;width:min(560px,calc(100% - 24px))}
@@ -1230,7 +1234,7 @@ body:has(.explore-drawer) .ask-launcher{display:none!important}
 .platform-sign-line{font-size:10px;letter-spacing:.3em;color:#f4e8d0}
 .platform-sign-stop{font-size:15px;font-weight:700;text-shadow:0 0 14px #ffb62559}
 .station-project{margin:2px 0 0;font:600 17px/1.25 var(--serif)}
-.station-project a{color:var(--ink);text-decoration-color:color-mix(in srgb,var(--line-accent,var(--accent)) 55%,transparent);text-underline-offset:3px}
+.station-project a{display:inline;color:var(--ink);border:0;text-decoration-line:underline;text-decoration-color:color-mix(in srgb,var(--line-accent,var(--accent)) 55%,transparent);text-decoration-thickness:1px;text-underline-offset:3px}
 .station-project a:hover{color:var(--accent)}
 .station-feature{margin:0;color:var(--ink-soft);font-size:14px;line-height:1.55}
 .station-details{margin-top:2px}

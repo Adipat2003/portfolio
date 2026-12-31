@@ -130,6 +130,16 @@ export default function AtlasRide() {
 	}, []);
 
 	const [phase, setPhase] = useState(0);
+	useLayoutEffect(() => {
+		if (!guided) return;
+		const lane = stripRef.current?.querySelector<HTMLElement>(".trip-dots");
+		const active = lane?.querySelector<HTMLElement>(".trip-stop[aria-current=step]");
+		if (!lane || !active) return;
+		const left = active.getBoundingClientRect().left - lane.getBoundingClientRect().left + lane.scrollLeft;
+		const right = left + active.offsetWidth;
+		if (left < lane.scrollLeft) lane.scrollLeft = left;
+		else if (right > lane.scrollLeft + lane.clientWidth) lane.scrollLeft = right - lane.clientWidth;
+	}, [guided, phase]);
 	const [arrived, setArrived] = useState<number | null>(null);
 	const [liveProgress, setLiveProgress] = useState(0);
 	const parked = useRef<number | null>(null);
@@ -427,6 +437,7 @@ export default function AtlasRide() {
 		: phase >= 1 && phase <= declaredStops
 			? `STOP ${phase} OF ${declaredStops}`
 			: "";
+	const compactCounter = atTerminal ? "END" : phase >= 1 && phase <= declaredStops ? `${phase} / ${declaredStops}` : "";
 
 	return (
 		<div id="atlas-ride" data-city-active={mode !== "guide"} className={`ride${mode === "choose" ? " ride-preview" : ""}${phase === 0 ? " ride-phase-0" : ""}`} ref={rideRef}
@@ -460,7 +471,7 @@ export default function AtlasRide() {
 										</button>
 									))}
 								</span>
-								<b className="strip-counter">{counter}</b>
+								<b className="strip-counter" aria-label={counter} data-compact={compactCounter}>{counter}</b>
 								<button type="button" className="trip-strip-menu"
 									aria-expanded={menuOpen} aria-haspopup="dialog"
 									onClick={() => { cancelSettle(); setMenuOpen((open) => !open); }}>
