@@ -502,7 +502,9 @@ export const architectureHighlights: readonly AtlasHighlight[] = ATLAS_BUILDING_
   category: "architecture",
   name: building.name,
   neighborhood: "Chicago",
-  lead: "A City footprint outline at " + building.city?.address + ".",
+  lead: building.id === "willis-tower"
+    ? "Sourced tower setbacks at " + building.city?.address + "."
+    : "Approximate map location near " + building.city?.address + ".",
   detail: "group" in building && building.group === "marina-city"
     ? `The ${building.name.endsWith("(east)") ? "east" : "west"} tower in Marina City's corncob pair, wrapped in petal-shaped balcony bands.`
     : ("feature" in building ? building.feature : undefined) ?? atlas.buildings.find((entry) => entry.name === building.name)?.feature

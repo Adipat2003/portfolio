@@ -1,14 +1,12 @@
-import { discoveriesForSeason, type AtlasDiscovery } from "@/content/atlas-discoveries";
+import { atlasDiscoveries, type AtlasDiscovery } from "@/content/atlas-discoveries";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
-import type { ChicagoSeason } from "@/content/atlas-seasons";
 
 /**
- * The keyboard-reachable seasonal field guide. Selecting a row moves the Atlas
+ * The keyboard-reachable field guide. Selecting a row moves the Atlas
  * camera to the same discovery the visitor would tap in the 3D scene.
  */
-export default function AtlasDiscoveryGuide({ season, open, triggerRef, onClose, onSelect }: {
-  season: ChicagoSeason;
+export default function AtlasDiscoveryGuide({ open, triggerRef, onClose, onSelect }: {
   open: boolean;
   triggerRef: RefObject<HTMLButtonElement | null>;
   onClose: () => void;
@@ -16,7 +14,7 @@ export default function AtlasDiscoveryGuide({ season, open, triggerRef, onClose,
 }) {
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
-  const discoveries = useMemo(() => discoveriesForSeason(season), [season]);
+  const discoveries = atlasDiscoveries;
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return needle
@@ -32,7 +30,7 @@ export default function AtlasDiscoveryGuide({ season, open, triggerRef, onClose,
 
   if (!open) return null;
   return (
-    <div className="riverfront-discovery-guide" role="dialog" aria-modal="false" aria-label="Seasonal Chicago discoveries" onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); onClose(); } }}>
+    <div className="riverfront-discovery-guide" role="dialog" aria-modal="false" aria-label="Chicago field guide" onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); onClose(); } }}>
       <div className="riverfront-discovery-guide-head">
         <h2>Field guide</h2>
         <button type="button" onClick={onClose} aria-label="Close field guide">×</button>

@@ -1,9 +1,9 @@
-import { CITY_DETAIL_DISTANCE, CITY_EDGE_MARGIN, CITY_MIN_ZOOM, CITY_OVERVIEW, cityDetailOpacity, clampCityPoint } from "./atlas-city";
+import { CITY_DETAIL_DISTANCE, CITY_EDGE_MARGIN, CITY_MAP_BOUNDS, CITY_MIN_ZOOM, CITY_OVERVIEW, cityDetailOpacity, cityOverviewCenter, clampCityPoint } from "./atlas-city";
 import neighborhoods from "../../content/atlas-neighborhoods.json" with { type: "json" };
 import { riverLandmarks } from "../content/river-landmarks";
 import { riverSeasonThemes } from "../content/atlas-seasons";
 import type { RiverSeasonTheme, ChicagoSeason as RiverSeason } from "../content/atlas-seasons";
-import { seasonalGeometry } from "./atlas-seasonal-geometry";
+import seasonalGeometry from "../../content/atlas-seasonal-geometry.json" with { type: "json" };
 import type { OrbitView } from "@/content/willis-tower";
 import type { getRiverEnvironment } from "./atlas-river-environment";
 import { ENTITY_CAST, ENTITY_STRIDE, type EntityEngine } from "./atlas-entities";
@@ -34,10 +34,15 @@ export function riverCamera(view: OrbitView, target: Vec, aspect: number, pan: R
 	const focusX = target[0] * (1 - eased) + (guide?.point[0] ?? target[0]) * eased;
 	const focusZ = target[2] * (1 - eased) + (guide?.point[1] ?? target[2]) * eased;
 	const panWeight = guide?.orbitOrigin ? 1 : 1 - eased;
-	const x = focusX + pan[0] * panWeight, z = focusZ + pan[1] * panWeight;
+	let x = focusX + pan[0] * panWeight, z = focusZ + pan[1] * panWeight;
 	const regional = smoothstep(.48, .055, view.zoom);
 	const outside = smoothstep(0, 1900, Math.max(-3900 - x, x - 1500, -1500 - z, z - 5400));
 	const cityFraming = smoothstep(.24, CITY_MIN_ZOOM, view.zoom);
+	if (cityFraming > 0) {
+		const overviewCenter = cityOverviewCenter();
+		x += (overviewCenter[0] - x) * cityFraming;
+		z += (overviewCenter[1] - z) * cityFraming;
+	}
 	const heading = ((view.yaw + (willis ? 28 : 115)) * (1 - eased) + (yaw - 33) * eased) * Math.PI / 180;
 	const localTilt = (view.pitch * .85 - (willis ? 6 : 17)) * (1 - eased) + (56 + pitch) * eased;
 	const neighborhoodTilt = (1 - outside) * localTilt + outside * Math.max(localTilt, 41 + view.pitch * .42);
@@ -45,7 +50,7 @@ export function riverCamera(view: OrbitView, target: Vec, aspect: number, pan: R
 	const cosTilt = Math.cos(tilt);
 	const rideZoom = guide?.orbitOrigin ? view.zoom : 1;
 	const localDistance = (((willis ? 740 : 230) / view.zoom) * (1 - eased) + 465 * eased / rideZoom) * Math.max(1, .72 / aspect);
-	const [west, east, north, south] = CITY_OVERVIEW.bounds;
+	const [west, east, north, south] = CITY_MAP_BOUNDS;
 	const c = Math.abs(Math.cos(heading)), s = Math.abs(Math.sin(heading));
 	const fit = Math.max(((east - west) * c + (south - north) * s) / aspect,
 		((east - west) * s + (south - north) * c) / .80) * 1.13;
@@ -90,6 +95,22 @@ uniform vec2 uFocal;
 uniform float uShift;
 `;
 
+const overlayVertex = `
+attribute vec3 aPosition;
+attribute vec4 aColor;
+uniform vec3 uEye, uRight, uUp, uBack;
+uniform vec2 uFocal, uClip;
+uniform float uShift;
+varying vec4 vColor;
+void main() {
+  vec3 local = aPosition-uEye;
+  float depth = -dot(local,uBack);
+  gl_Position = vec4(dot(local,uRight)/uFocal.x+uShift*depth,dot(local,uUp)/uFocal.y,uClip.x*depth-uClip.y,depth);
+  vColor = aColor;
+}`;
+
+const overlayFragment = `precision mediump float; varying vec4 vColor; void main() { gl_FragColor = vColor; }`;
+
 const sky = `
 uniform vec3 uSun, uMoon;
 uniform vec2 uCloudDrift;
@@ -129,7 +150,7 @@ vec3 atmosphere(vec3 ray) {
 		float large = noise(p);
 		float field = .65*large + .25*noise(p*2.07) + .1*noise(p*4.27);
 		float bank = smoothstep(.43,.89,uClouds);
-		float opacity = mix(smoothstep(.48,.71,field),.84+.16*field,bank);
+		float opacity = mix(smoothstep(.48,.71,field),.48+.20*field,bank);
 		float crest = smoothstep(.35,.79,field+.12*noise(p+vec2(.23,.16)));
 		vec3 shade = mix(vec3(.12,.17,.25),vec3(.58,.67,.75),uDay);
 		vec3 highlight = mix(vec3(.25,.29,.38),vec3(.94,.93,.89),uDay);
@@ -315,7 +336,9 @@ uniform vec3 uFoliageSpring, uFoliageSummer, uFoliageAutumn, uBlossom;
 uniform float uBloom;
 uniform vec4 uDowntownBounds, uWestBounds, uSouthBounds, uCityBounds;
 uniform vec2 uCoverage;
-uniform sampler2D uMirror, uShadow;
+uniform vec4 uCountyBounds, uCountyParentBounds;
+uniform float uCountyOpacity, uCountyParentOpacity;
+uniform sampler2D uMirror, uShadow, uCountyImage, uCountyParentImage;
 uniform vec2 uWindDirection;
 ${sky}
 ${shadowSpace}
@@ -332,8 +355,28 @@ float inset(vec2 p, vec4 bounds) {
 vec3 coveredColor(vec3 color, float mat) {
 	bool ground = mat == 4.0 || mat == 8.0 || mat == 9.0 || (mat >= 23.0 && mat <= 25.0);
 	bool onBase = uCityLayer < .5 && uBaseVisible > .5;
-	if (uCityLayer > 1.5 || (onBase && !ground)) return color;
+	if ((uCityLayer > 1.5 && !ground) || (onBase && !ground)) return color;
 	vec2 p = vPosition.xz;
+	if (ground && uCountyParentOpacity > 0.0 && uReflection < .5) {
+		vec2 parentUv = vec2((p.x-uCountyParentBounds.x)/(uCountyParentBounds.y-uCountyParentBounds.x),
+			(p.y-uCountyParentBounds.z)/(uCountyParentBounds.w-uCountyParentBounds.z));
+		if (parentUv.x >= 0.0 && parentUv.x <= 1.0 && parentUv.y >= 0.0 && parentUv.y <= 1.0) {
+			vec4 parentSample = texture2D(uCountyParentImage,parentUv);
+			vec3 nightColor = parentSample.rgb*vec3(.17,.22,.33)+vec3(.018,.023,.036);
+			color = mix(color, mix(parentSample.rgb,nightColor,uNight), uCountyParentOpacity*parentSample.a);
+		}
+	}
+	if (ground && uCountyOpacity > 0.0 && uReflection < .5) {
+		vec2 tileUv = vec2((p.x-uCountyBounds.x)/(uCountyBounds.y-uCountyBounds.x),
+			(p.y-uCountyBounds.z)/(uCountyBounds.w-uCountyBounds.z));
+		if (tileUv.x >= 0.0 && tileUv.x <= 1.0 && tileUv.y >= 0.0 && tileUv.y <= 1.0) {
+			float tileEdge = min(min(tileUv.x,1.0-tileUv.x),min(tileUv.y,1.0-tileUv.y));
+			float tileBlend = smoothstep(0.0,0.035,tileEdge);
+			vec4 tileSample = texture2D(uCountyImage,tileUv);
+			vec3 nightColor = tileSample.rgb*vec3(.17,.22,.33)+vec3(.018,.023,.036);
+			color = mix(color, mix(tileSample.rgb,nightColor,uNight), uCountyOpacity*tileBlend*tileSample.a);
+		}
+	}
 	float edge = uCityLayer > .5 ? inset(p,uCityBounds) : max(inset(p,uDowntownBounds),
 		max(inset(p,uWestBounds)-530.0*(1.0-uCoverage.x),inset(p,uSouthBounds)-530.0*(1.0-uCoverage.y)));
 	float cityFeather = mix(${CITY_EDGE_MARGIN.toFixed(1)},4900.0,smoothstep(2.0,14.0,uMapScale));
@@ -455,17 +498,19 @@ void main() {
 	vec3 eyeRay = normalize(vPosition-uEye);
 	float range = length(vPosition-uEye);
 	vec3 normal = normalize(vNormal);
-	vec3 ambient = mix(uAirNight,uAirDay,uDay)*.82 + uTwilight*vec3(.046,.065,.11);
-	ambient *= 1.0-uStorm*.22;
+	float nightFill = 1.0-uDay;
+	vec3 ambient = mix(uAirNight,uAirDay,uDay)*(.82+.30*nightFill)
+		+ uTwilight*vec3(.046,.065,.11) + vec3(.05,.06,.095)*nightFill;
+	ambient *= 1.0-uStorm*.12;
 	float lit = max(dot(normal,uSun),0.0)*uDay*(1.0-uClouds*.79);
 	vec3 surface = vec3(.35,.36,.36);
 	vec3 emit = vec3(0);
-	float fogRange = mix(220.0,3400.0,uVisibility);
+	float fogRange = mix(220.0,4930.0,uVisibility);
 	float fog = 1.0-exp(-max(0.0,range-85.0)/(fogRange*uMapScale));
 	vec3 air = mix(uAirNight,mix(uAirDay*.88,uAirDay,uVisibility),uDay);
 	air += uTwilight*vec3(.17,.16,.20);
 	air *= 1.0-uStorm*.33;
-	float haze = fog*mix(.87,.58,uVisibility);
+	float haze = fog*mix(.72,.58,uVisibility);
 	// Aerial contrast returns continuously as the camera comes down through the city layers.
 	float aerial = uBaseVisible*smoothstep(2.0,14.0,uMapScale);
 	haze = mix(haze,.88,aerial*mix(.22,.52,smoothstep(.75,1.75,range/(uMapScale*1550.0))));
@@ -649,8 +694,8 @@ float rainLayer(vec2 p, vec2 spacing, float phase, float depth) {
 	p.y += uTime*depth*(1.12+uStorm*.51);
 	vec3 drop = particle(p,spacing,phase);
 	float scale = mix(.58,1.24,drop.z);
-	float width = depth*.00125*scale;
-	float tail = depth*(.020+.012*uStorm)*scale;
+	float width = depth*.00175*scale;
+	float tail = depth*(.028+.019*uStorm)*scale;
 	float streak = (1.0-smoothstep(width*.28,width,abs(drop.x))) *
 		smoothstep(-tail,-tail*.10,drop.y)*(1.0-smoothstep(-tail*.08,tail*.18,drop.y));
 	return streak*step(mix(.49,.22,uStorm),drop.z)*scale;
@@ -660,7 +705,7 @@ float snowLayer(vec2 p, vec2 spacing, float phase, float depth) {
 	p.x += uTime*uWindAcross*.10+sin(p.y*7.0+uTime*.73+phase)*.018*depth;
 	p.y += uTime*(.064+.087*depth);
 	vec3 flake = particle(p,spacing,phase);
-	float radius = .0049*depth*mix(.64,1.41,flake.z);
+	float radius = .0064*depth*mix(.66,1.48,flake.z);
 	float spread = 1.0-smoothstep(radius*.20,radius,length(flake.xy*vec2(1.0,.83)));
 	return spread*step(.58,flake.z)*mix(.52,1.0,flake.z);
 }
@@ -670,19 +715,50 @@ void main() {
 	float rain = 0.0;
 	float snow = 0.0;
 	if (uPrecip != 2.0) {
-		rain = .25*rainLayer(pos,vec2(.037,.14),19.0,.54)
-			+.36*rainLayer(pos,vec2(.064,.24),7.0,1.0)
-			+.44*rainLayer(pos,vec2(.128,.40),33.0,1.55);
-		rain *= .84+.23*uStorm;
+		rain = .12*rainLayer(pos,vec2(.051,.20),19.0,.54)
+			+.20*rainLayer(pos,vec2(.087,.34),7.0,1.0)
+			+.25*rainLayer(pos,vec2(.153,.54),33.0,1.55);
+		rain *= .78+.18*uStorm;
 	}
 	if (uPrecip > 1.5) {
-		snow = .36*snowLayer(pos,vec2(.041,.056),18.0,.65)
-			+.55*snowLayer(pos,vec2(.076,.095),2.0,1.12)
-			+.59*snowLayer(pos,vec2(.145,.193),43.0,1.76);
+		snow = .20*snowLayer(pos,vec2(.050,.068),18.0,.65)
+			+.34*snowLayer(pos,vec2(.091,.117),2.0,1.12)
+			+.42*snowLayer(pos,vec2(.169,.211),43.0,1.76);
 	}
 	if (uPrecip == 3.0) { rain *= .64; snow *= .71; }
+	// Thunder gets one gentle sheet-lightning pulse every ~18 seconds. Reduced
+	// motion holds uTime at zero, so this stays on a static, unflashed frame.
+	float flashPhase = fract(uTime*.055);
+	float flash = exp(-pow((flashPhase-.18)/.045,2.0))*uStorm*.35;
 	vec3 tint = mix(vec3(.67,.80,.89),vec3(.97,.98,1.0),snow/max(.001,rain+snow));
-	gl_FragColor = vec4(tint,min(.70,rain+snow)*(.85+.15*uNight));
+	tint = mix(tint,vec3(.76,.86,1.0),flash*.45);
+	gl_FragColor = vec4(tint,min(.48,rain+snow+flash*.10)*(.72+.08*uNight));
+}
+`;
+
+const countyImageryVertex = `
+attribute vec3 aPosition;
+attribute vec2 aUv;
+varying vec2 vUv;
+${cameraUniforms}
+uniform vec2 uClip;
+void main() {
+	vec3 local = aPosition-uEye;
+	float depth = -dot(local,uBack);
+	gl_Position = vec4(dot(local,uRight)/uFocal.x+uShift*depth,dot(local,uUp)/uFocal.y,uClip.x*depth-uClip.y,depth);
+	vUv = aUv;
+}
+`;
+
+const countyImageryFragment = `
+precision mediump float;
+varying vec2 vUv;
+uniform sampler2D uImage;
+uniform float uOpacity, uNight;
+void main() {
+	vec4 sampleColor = texture2D(uImage,vUv);
+	vec3 nightColor = sampleColor.rgb*vec3(.17,.22,.33)+vec3(.018,.023,.036);
+	gl_FragColor = vec4(mix(sampleColor.rgb,nightColor,uNight),uOpacity*sampleColor.a);
 }
 `;
 
@@ -765,12 +841,14 @@ function writeGulls(buffer: Float32Array, time: number) {
 	}
 }
 
-export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array, landmarks: Float32Array) {
+export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array, landmarks: Float32Array, seasonalVertices: Float32Array) {
 	const context = canvas.getContext("webgl", { alpha: false, antialias: true, powerPreference: "low-power" });
 	if (!context) return null;
 	const gl: WebGLRenderingContext = context;
 	const cast = ENTITY_CAST;
 	const skyPass = shaderProgram(gl, skyVertex, skyFragment);
+	const overlayPass = shaderProgram(gl, overlayVertex, overlayFragment);
+	const overlayBuffer = gl.createBuffer();
 	// The living entities ride the world shader, so the palette uniforms come with
 	// the program. A renderer that rejects them falls back to the CPU cast path.
 	let world: ReturnType<typeof shaderProgram>;
@@ -782,6 +860,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 		world = shaderProgram(gl, worldVertex, worldFragment(Boolean(gl.getExtension("OES_standard_derivatives"))));
 	}
 	const weatherPass = shaderProgram(gl, skyVertex, weatherFragment);
+	const countyImageryPass = shaderProgram(gl, countyImageryVertex, countyImageryFragment);
 	const shadowPass = shaderProgram(gl, shadowVertex, shadowFragment);
 	const geometry = gl.createBuffer();
 	gl.bindBuffer(gl.ARRAY_BUFFER, geometry);
@@ -793,6 +872,12 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 	const foliage = new Map<string, Layer>();
 	const foliageAlphas = new Map<string, number>();
 	const seasonalLayers = new Map<string, Layer>();
+	type CountyImageLayer = { image: HTMLImageElement; bounds: readonly [number, number, number, number] };
+	const countyImages = new Map<string, CountyImageLayer>();
+	type CountyMosaic = { texture: WebGLTexture; bounds: readonly [number, number, number, number]; fadeStart: number };
+	let countyMosaic: CountyMosaic | undefined;
+	type CountyParent = { texture: WebGLTexture; buffer: WebGLBuffer; bounds: readonly [number, number, number, number]; fadeStart: number };
+	let countyParent: CountyParent | undefined;
 	let overview: Layer | undefined;
 	function upload(vertices: Float32Array): Layer | undefined {
 		const buffer = gl.createBuffer();
@@ -802,7 +887,8 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 		return { buffer, count: vertices.length / 8, fadeStart: performance.now() };
 	}
 	for (const item of seasonalGeometry) {
-		const layer = upload(new Float32Array(item.data));
+		if (item.offset + item.vertices * 8 > seasonalVertices.length) continue;
+		const layer = upload(seasonalVertices.subarray(item.offset, item.offset + item.vertices * 8));
 		if (layer) seasonalLayers.set(item.season, layer);
 	}
 	const birds = gl.createBuffer();
@@ -863,7 +949,7 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 		return weights;
 	}
 
-	function draw(view: OrbitView, target: Vec, env: RiverEnvironment, palette: string[], time: number, snow: number, pan: RiverPan, guide?: RiverGuide, reducedMotion = false, season: RiverSeason = "summer") {
+	function draw(view: OrbitView, target: Vec, env: RiverEnvironment, palette: string[], time: number, snow: number, pan: RiverPan, guide?: RiverGuide, reducedMotion = false, season: RiverSeason = "summer", overlay?: Float32Array) {
 		foliageAlphas.clear();
 		if (season !== currentSeason) {
 			const now = performance.now();
@@ -987,6 +1073,25 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			const skyIndex = skyPass.attribute("aPosition", 2, 0, 0);
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 			gl.disableVertexAttribArray(skyIndex);
+			if (!isReflection && countyParent) {
+				countyImageryPass.use();
+				setView(countyImageryPass);
+				countyImageryPass.pair("uClip", clip);
+				countyImageryPass.value("uOpacity", .92 * (reducedMotion ? 1 : smoothstep(0, 650, performance.now() - countyParent.fadeStart)));
+				countyImageryPass.value("uNight", Math.max(env.night, .64 * env.twilight));
+				countyImageryPass.sampler("uImage", 0);
+				gl.enable(gl.BLEND);
+				gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+				gl.depthMask(false);
+				gl.bindBuffer(gl.ARRAY_BUFFER, countyParent.buffer);
+				countyImageryPass.attribute("aPosition", 3, 20, 0);
+				countyImageryPass.attribute("aUv", 2, 20, 12);
+				gl.activeTexture(gl.TEXTURE0);
+				gl.bindTexture(gl.TEXTURE_2D, countyParent.texture);
+				gl.drawArrays(gl.TRIANGLES, 0, 6);
+				gl.depthMask(true);
+				gl.disable(gl.BLEND);
+			}
 			gl.enable(gl.DEPTH_TEST);
 			gl.depthFunc(gl.LEQUAL);
 			world.use();
@@ -1027,6 +1132,16 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			gl.activeTexture(gl.TEXTURE0);
 			gl.bindTexture(gl.TEXTURE_2D, isReflection ? null : reflection);
 			world.sampler("uMirror");
+			world.value("uCountyOpacity", countyMosaic ? .92 * (reducedMotion ? 1 : smoothstep(0, 420, performance.now() - countyMosaic.fadeStart)) : 0);
+			world.quad("uCountyBounds", countyMosaic?.bounds ?? [0, 1, 0, 1]);
+			gl.activeTexture(gl.TEXTURE4);
+			gl.bindTexture(gl.TEXTURE_2D, countyMosaic?.texture ?? null);
+			world.sampler("uCountyImage", 4);
+			world.value("uCountyParentOpacity", countyParent ? .78 * (reducedMotion ? 1 : smoothstep(0, 650, performance.now() - countyParent.fadeStart)) : 0);
+			world.quad("uCountyParentBounds", countyParent?.bounds ?? [0, 1, 0, 1]);
+			gl.activeTexture(gl.TEXTURE5);
+			gl.bindTexture(gl.TEXTURE_2D, countyParent?.texture ?? null);
+			world.sampler("uCountyParentImage", 5);
 			gl.bindBuffer(gl.ARRAY_BUFFER, geometry);
 			const inputs = [
 				world.attribute("aPosition", 3, 32, 0),
@@ -1158,6 +1273,26 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 
 		if (camera.distance < 5890) paintScene(true);
 		paintScene(false);
+		if (overlay?.length && overlayBuffer) {
+			gl.enable(gl.DEPTH_TEST);
+			gl.depthFunc(gl.LEQUAL);
+			gl.depthMask(true);
+			overlayPass.use();
+			overlayPass.vector("uEye", camera.eye);
+			overlayPass.vector("uRight", camera.right);
+			overlayPass.vector("uUp", camera.up);
+			overlayPass.vector("uBack", camera.back);
+			overlayPass.pair("uFocal", camera.focal);
+			overlayPass.pair("uClip", clip);
+			overlayPass.value("uShift", camera.shift);
+			gl.bindBuffer(gl.ARRAY_BUFFER, overlayBuffer);
+			gl.bufferData(gl.ARRAY_BUFFER, overlay, gl.DYNAMIC_DRAW);
+			const position = overlayPass.attribute("aPosition", 3, 28, 0);
+			const color = overlayPass.attribute("aColor", 4, 28, 12);
+			gl.drawArrays(gl.TRIANGLES, 0, overlay.length / 7);
+			gl.disableVertexAttribArray(position);
+			gl.disableVertexAttribArray(color);
+		}
 		if (precip) {
 			gl.disable(gl.DEPTH_TEST);
 			gl.enable(gl.BLEND);
@@ -1181,6 +1316,79 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 
 	return {
 		draw,
+		setCountyParentImagery(bounds: readonly [number, number, number, number], image: HTMLImageElement) {
+			const texture = gl.createTexture();
+			const buffer = gl.createBuffer();
+			if (!texture || !buffer) return false;
+			gl.activeTexture(gl.TEXTURE5);
+			gl.bindTexture(gl.TEXTURE_2D, texture);
+			gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+			try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); }
+			catch { gl.deleteTexture(texture); gl.deleteBuffer(buffer); return false; }
+			const [west, east, north, south] = bounds;
+			gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+			gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+				west, -4, north, 0, 0, east, -4, north, 1, 0, east, -4, south, 1, 1,
+				west, -4, north, 0, 0, east, -4, south, 1, 1, west, -4, south, 0, 1,
+			]), gl.STATIC_DRAW);
+			if (countyParent) { gl.deleteTexture(countyParent.texture); gl.deleteBuffer(countyParent.buffer); }
+			countyParent = { texture, buffer, bounds, fadeStart: performance.now() };
+			return true;
+		},
+		addCountyImagery(id: string, bounds: readonly [number, number, number, number], image: HTMLImageElement) {
+			if (countyImages.has(id)) return true;
+			countyImages.set(id, { image, bounds });
+			return true;
+		},
+		setCountyImagery(ids: string[]) {
+			(gl.canvas as HTMLCanvasElement).dataset.countyMosaic = "building";
+			const layers = ids.map((id) => ({ id, layer: countyImages.get(id) })).filter((entry) => entry.layer);
+			if (layers.length !== ids.length || !layers.length) { (gl.canvas as HTMLCanvasElement).dataset.countyMosaic = `missing:${layers.length}/${ids.length}`; return false; }
+			const parts = layers.map(({ id, layer }) => ({ id, layer: layer! }));
+			const columns = [...new Set(parts.map(({ id }) => Number(id.split("/")[1])))].sort((a, b) => a - b);
+			const rows = [...new Set(parts.map(({ id }) => Number(id.split("/")[2])))].sort((a, b) => a - b);
+			const cell = parts[0].layer.image.naturalWidth;
+			if (!cell || parts.some(({ layer }) => layer.image.naturalWidth !== cell || layer.image.naturalHeight !== cell)) { (gl.canvas as HTMLCanvasElement).dataset.countyMosaic = "invalid-dimensions"; return false; }
+			const canvas = document.createElement("canvas");
+			canvas.width = columns.length * cell;
+			canvas.height = rows.length * cell;
+			const context = canvas.getContext("2d");
+			if (!context) { (gl.canvas as HTMLCanvasElement).dataset.countyMosaic = "canvas-unavailable"; return false; }
+			for (const { id, layer } of parts) {
+				const [, xValue, yValue] = id.split("/");
+				context.drawImage(layer.image, columns.indexOf(Number(xValue)) * cell, rows.indexOf(Number(yValue)) * cell);
+			}
+			const minX = Math.min(...parts.map(({ layer }) => layer.bounds[0]));
+			const maxX = Math.max(...parts.map(({ layer }) => layer.bounds[1]));
+			const minZ = Math.min(...parts.map(({ layer }) => layer.bounds[2]));
+			const maxZ = Math.max(...parts.map(({ layer }) => layer.bounds[3]));
+			const texture = gl.createTexture();
+			if (!texture) { (gl.canvas as HTMLCanvasElement).dataset.countyMosaic = "texture-unavailable"; return false; }
+			gl.activeTexture(gl.TEXTURE4);
+			gl.bindTexture(gl.TEXTURE_2D, texture);
+			gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+			try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas); }
+			catch { gl.deleteTexture(texture); (gl.canvas as HTMLCanvasElement).dataset.countyMosaic = "texture-upload-failed"; return false; }
+			if (countyMosaic) gl.deleteTexture(countyMosaic.texture);
+			countyMosaic = { texture, bounds: [minX, maxX, minZ, maxZ], fadeStart: performance.now() };
+			(gl.canvas as HTMLCanvasElement).dataset.countyMosaic = `ready:${canvas.width}x${canvas.height}`;
+			return true;
+		},
+		keepCountyImagery(ids: string[]) {
+			for (const [id, tile] of countyImages) {
+				if (ids.includes(id)) continue;
+				countyImages.delete(id);
+			}
+		},
+		get countyImageryIds() { return [...countyImages.keys()].sort(); },
 		addOverview(mesh: Float32Array) {
 			overview ??= upload(mesh);
 			return Boolean(overview);
@@ -1240,6 +1448,8 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			for (const { buffer } of foliage.values()) gl.deleteBuffer(buffer);
 			for (const { buffer } of seasonalLayers.values()) gl.deleteBuffer(buffer);
 			if (overview) gl.deleteBuffer(overview.buffer);
+			if (countyMosaic) gl.deleteTexture(countyMosaic.texture);
+			gl.deleteProgram(countyImageryPass.program);
 			gl.deleteProgram(skyPass.program);
 			gl.deleteProgram(world.program);
 			gl.deleteProgram(weatherPass.program);
@@ -1254,6 +1464,8 @@ export function mountRiverRenderer(canvas: HTMLCanvasElement, mesh: Float32Array
 			gl.deleteFramebuffer(fbo);
 			gl.deleteRenderbuffer(depth);
 			gl.deleteTexture(reflection);
+			gl.deleteProgram(overlayPass.program);
+			if (overlayBuffer) gl.deleteBuffer(overlayBuffer);
 		},
 	};
 }

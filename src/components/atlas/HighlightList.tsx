@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { AtlasHighlight, HighlightCategory } from "@/content/atlas-highlights";
 
 /**
@@ -6,53 +7,51 @@ import type { AtlasHighlight, HighlightCategory } from "@/content/atlas-highligh
  * and the list carries the same records as the Dispatch place list.
  */
 
-const CATEGORIES: readonly { id: HighlightCategory; label: string }[] = [
-  { id: "restaurant", label: "Restaurants" },
-  { id: "seasonal", label: "Seasonal" },
-  { id: "public-space", label: "Public spaces" },
-  { id: "architecture", label: "Architecture" },
+const GUIDES: readonly { id: string; label: string; categories: readonly HighlightCategory[] }[] = [
+  { id: "landmarks", label: "Landmarks", categories: ["architecture"] },
+  { id: "restaurants", label: "Restaurants", categories: ["restaurant"] },
+  { id: "things-to-do", label: "Things to do", categories: ["public-space", "seasonal"] },
 ];
 
 export default function HighlightList({
   highlights,
   selected,
-  categories,
-  onCategoriesChange,
   onSelect,
+  onPreview,
 }: {
   highlights: readonly AtlasHighlight[];
   selected: string | null;
-  categories: readonly HighlightCategory[];
-  onCategoriesChange: (categories: HighlightCategory[]) => void;
   onSelect: (highlight: AtlasHighlight, trigger: HTMLElement) => void;
+  onPreview?: (id: string | null) => void;
 }) {
-  const shown = highlights.filter((highlight) => categories.includes(highlight.category));
-  const toggle = (category: HighlightCategory) => {
-    onCategoriesChange(categories.includes(category)
-      ? categories.filter((entry) => entry !== category)
-      : [...categories, category]);
-  };
+  const [guide, setGuide] = useState(GUIDES[0].id);
+  const activeGuide = GUIDES.find((entry) => entry.id === guide) ?? GUIDES[0];
+  const shown = highlights.filter((highlight) => activeGuide.categories.includes(highlight.category));
   return (
     <div className="highlight-tools">
-      <div className="highlight-filters" role="group" aria-label="Highlight categories">
-        {CATEGORIES.map((category) => (
-          <label key={category.id} className="highlight-filter">
-            <input type="checkbox" checked={categories.includes(category.id)}
-              onChange={() => toggle(category.id)} />
-            <span>{category.label}</span>
-          </label>
+      <p className="highlight-step">Browse places by type</p>
+      <div className="highlight-guides" role="group" aria-label="Chicago discovery guides">
+        {GUIDES.map((entry) => (
+          <button key={entry.id} type="button" aria-pressed={guide === entry.id}
+            onClick={() => setGuide(entry.id)}>
+            {entry.label}
+          </button>
         ))}
       </div>
-      <p className="highlight-count">{shown.length} of {highlights.length} places on the map</p>
+      <p className="highlight-count">{shown.length} places in this category</p>
       <ul className="highlight-list">
         {shown.map((highlight) => (
           <li key={highlight.id}>
             <button type="button" aria-pressed={selected === highlight.id}
               data-highlight-button={highlight.id}
+              onPointerEnter={() => onPreview?.(highlight.id)}
+              onPointerLeave={() => onPreview?.(null)}
+              onFocus={() => onPreview?.(highlight.id)}
+              onBlur={() => onPreview?.(null)}
               onClick={(event) => onSelect(highlight, event.currentTarget)}>
               <span className="highlight-list-name">{highlight.name}</span>
               <span className="highlight-list-meta">
-                {CATEGORIES.find((category) => category.id === highlight.category)?.label}
+                {activeGuide.label}
                 {highlight.neighborhood ? ` · ${highlight.neighborhood}` : ""}
               </span>
               <span className="highlight-list-lead">{highlight.lead}</span>

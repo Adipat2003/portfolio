@@ -6,6 +6,7 @@ type Face = { vertices: Point[]; normal: Point; material: "steel" | "rubber"; de
 
 const halfLength = 11;
 const modelScale = RAIL_CAR_LENGTH / (2 * halfLength);
+export const RAIL_ELEVATION = -3;
 // The stainless-steel CTA 7000-series profile, widened slightly for the Atlas scale.
 const section = [[-2.15, 0], [2.15, 0], [2.15, 4.5], [1.45, 5.25], [-1.45, 5.25], [-2.15, 4.5]] as const;
 const edges: Point[] = [[0, -1, 0], [0, 0, 1], [0, .7, .7], [0, 1, 0], [0, .7, -.7], [0, 0, -1]];
@@ -56,6 +57,46 @@ const palette: Record<string, string> = {
 	rubber: "#293742", glass: "#172b3a", seam: "#596e7b", headlight: "#fff2c6", taillight: "#fe7062",
 };
 
+const rgb = (hex: string): Point => [0, 2, 4].map((offset) => Number.parseInt(hex.slice(offset + 1, offset + 3), 16) / 255) as unknown as Point;
+
+/** World-space triangles for the shared WebGL depth buffer. */
+export function railcarWorldVertices(car: { point: readonly [number, number]; heading: number }, lineColor: string) {
+	const sin = Math.sin(car.heading), cos = Math.cos(car.heading);
+	const rotate = ([x, y, z]: Point): Point => [x * cos - z * sin, y, x * sin + z * cos];
+	const at = (local: Point): Point => {
+		const [x, y, z] = rotate(local);
+		return [car.point[0] + modelScale * x, RAIL_ELEVATION + modelScale * y, car.point[1] + modelScale * z];
+	};
+	const result: number[] = [];
+	const add = (vertices: Point[], hex: string) => {
+		const color = rgb(hex);
+		for (let i = 1; i < vertices.length - 1; i += 1) {
+			for (const local of [vertices[0], vertices[i], vertices[i + 1]]) result.push(...at(local), ...color, 1);
+		}
+	};
+	for (const face of faces) {
+		const base = face.material === "steel" ? "#aebfca" : palette[face.material];
+		add(face.vertices, base);
+		for (const detail of face.details) add(detail.vertices, detail.material === "route" ? lineColor : palette[detail.material]);
+	}
+	return result;
+}
+
+/** Thin world-space quads let CTA lines share the city's actual depth test. */
+export function railRouteWorldVertices(segments: readonly (readonly [number, number, number, number, string])[], y = RAIL_ELEVATION) {
+	const result: number[] = [];
+	for (const [x1, z1, x2, z2, hex] of segments) {
+		const length = Math.hypot(x2 - x1, z2 - z1);
+		if (!length) continue;
+		const dx = (z2 - z1) * 3 / length, dz = (x1 - x2) * 3 / length;
+		const color = [...rgb(hex), 1];
+		const a: Point = [x1 + dx, y, z1 + dz], b: Point = [x1 - dx, y, z1 - dz];
+		const c: Point = [x2 - dx, y, z2 - dz], d: Point = [x2 + dx, y, z2 + dz];
+		for (const point of [a, b, c, a, c, d]) result.push(...point, ...color);
+	}
+	return result;
+}
+
 export function projectRailcar(
 	car: { point: readonly [number, number]; heading: number },
 	camera: ReturnType<typeof riverCamera>,
@@ -69,8 +110,8 @@ export function projectRailcar(
 	const rotate = ([x, y, z]: Point): Point => [x * cos - z * sin, y, x * sin + z * cos];
 	const at = (local: Point): Point => {
 		const [x, y, z] = rotate(local);
-		// Float just above the subway diagram so street geometry cannot hide the train.
-		return [car.point[0] + modelScale * x, 2 + modelScale * y, car.point[1] + modelScale * z];
+		// Match the route overlay datum so the car stays seated on its track.
+		return [car.point[0] + modelScale * x, RAIL_ELEVATION + modelScale * y, car.point[1] + modelScale * z];
 	};
 	if (faces.some(({ vertices }) => vertices.some((vertex) => camera.depthOf(at(vertex)) <= 4))) return [];
 	const project = (vertices: Point[]) => vertices.map((vertex) => {

@@ -31,8 +31,8 @@ hooks.deregister();
 
 const manifest = JSON.parse(read("content/atlas-entities.json"));
 const report = JSON.parse(read("models/atlas-entities/export-report.json"));
-assert.equal(report.models.length, 10);
-assert.equal(manifest.models.length, 10);
+assert.equal(report.models.length, 14);
+assert.equal(manifest.models.length, 14);
 
 for (const cloudId of ["cumulus", "wisp"]) {
 	const cloud = manifest.models.find((model) => model.id === cloudId);
@@ -278,7 +278,11 @@ function buildingInBox(box) {
 	return null;
 }
 // Which behaviour belongs on the ground, on the water, or in the clear air.
-const PLACE_OF = { pigeon: "air", gull: "air", cumulus: "cloud", wisp: "cloud", blimp: "air", walker: "ground", standing: "ground", dog: "ground", squirrel: "ground", sailboat: "water" };
+const PLACE_OF = {
+	pigeon: "air", gull: "air", cumulus: "cloud", wisp: "cloud", blimp: "air",
+	walker: "ground", standing: "ground", dog: "ground", squirrel: "ground", cyclist: "ground", "riverwalk-cart": "ground",
+	sailboat: "water", kayak: "water", "river-taxi": "water",
+};
 // A stride dips the swinging sole a few centimetres under the street plane, so a
 // walker's lowest vertex may sit slightly below the surface it walks on.
 const FOOT_TOLERANCE = .35;
@@ -503,7 +507,7 @@ const paletteBytes = manifest.families.reduce((sum, family) => {
 const staticBytes = manifest.families.reduce((sum, family) => sum + cast.static(family).data.byteLength, 0);
 
 const totalFaces = manifest.models.reduce((sum, model) => sum + model.faces, 0);
-assert.equal(entityRequests.length, 10);
+assert.equal(entityRequests.length, 14);
 console.log(`atlas-entities-check: ${manifest.models.length} models, ${totalFaces} baked faces, ${packed} compressed bytes`);
 console.log(`  determinism: two runs match at 11.5s and 27.25s, ${frames[0].visible} then ${frames[1].visible} visible`);
 console.log(`  budget: ${budget.models} instances, ${budget.drawCalls} draw calls, ${manifest.budget.maxVisible} cap`);

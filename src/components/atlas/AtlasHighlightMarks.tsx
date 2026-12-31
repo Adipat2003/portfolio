@@ -1,4 +1,5 @@
-import type { AtlasHighlight, HighlightMark, LocalMetres } from "@/content/atlas-highlights";
+import type { AtlasHighlight, HighlightCategory, HighlightMark, LocalMetres } from "@/content/atlas-highlights";
+import styles from "./AtlasHighlightMarks.module.css";
 
 /**
  * City-anchored highlight marks, drawn over the riverfront canvas in the same
@@ -21,7 +22,9 @@ import type { AtlasHighlight, HighlightMark, LocalMetres } from "@/content/atlas
 export type HighlightShapeRef = {
   group: SVGGElement;
   shape: SVGPathElement;
+  orbit?: SVGPathElement;
   hit: SVGPathElement;
+  marker: SVGGElement;
   label: SVGTextElement;
   record: AtlasHighlight;
 };
@@ -66,6 +69,17 @@ const TRACE_MS = 320;
 const STAGGER_MS = 200;
 /** How much of the perimeter a balcony sweep leaves behind its leading edge. */
 const SWEEP_TAIL = 0.55;
+// Only this named building is rendered as an authored landmark mesh in the
+// city scene. Other registry footprints stay in the place card and are not
+// projected above unrelated geometry.
+const AUTHORED_BUILDING_MODELS = new Set(["building-willis-tower"]);
+
+const categoryGlyph: Record<HighlightCategory, string> = {
+  architecture: "M-4 5V-5H4V5ZM-2 3V1M0 3V1M2 3V1",
+  restaurant: "M-4 -5V-1M-2 -5V-1M0 -5V-1M-4 -1H0V5M3 -5V5M1 -2Q3 -4 5 -2",
+  seasonal: "M0 -5V5M-4 -3L4 3M4 -3L-4 3M-5 0H5",
+  "public-space": "M0 -5C-2 -2 -5 -1 -5 2A5 5 0 0 0 5 2C5 -1 2 -2 0 -5ZM0 1V5",
+};
 
 /** A heading in degrees clockwise from north, as a direction in x and z. */
 function headingVector(headingDegrees: number): [number, number] {
@@ -427,6 +441,15 @@ export function updateHighlightShapes(frame: HighlightFrame) {
   const claims: { id: string; category: string; x: number; y: number; keep: boolean; order: number }[] = [];
   for (const [id, ref] of refs) {
     const record = ref.record;
+    const emphasised = selected === id || related === id;
+    if (!emphasised) {
+      ref.group.setAttribute("hidden", "");
+      continue;
+    }
+    if (record.category === "architecture" && !AUTHORED_BUILDING_MODELS.has(id)) {
+      ref.group.setAttribute("hidden", "");
+      continue;
+    }
     // The city scale draws a sparse tier of every record; the record's own
     // minimumZoom is where its mark becomes the full mark.
     const showing = zoom >= Math.min(record.minimumZoom, CITY_SPARSE_FLOOR) &&
@@ -438,7 +461,6 @@ export function updateHighlightShapes(frame: HighlightFrame) {
     // A selected record traces the mark it names, so a restaurant awning becomes
     // the storefront band the record describes.
     const mark = selected === id ? record.selectedMark ?? record.mark : record.mark;
-    const emphasised = selected === id || related === id;
     // The reveal replays whenever the state it was scheduled for changes, so a
     // selection traces the selected mark and a settled mark paints at once.
     const shown = revealStates.get(id);
@@ -447,27 +469,20 @@ export function updateHighlightShapes(frame: HighlightFrame) {
       scheduleReveal(record, mark, refs, emphasised, now);
     }
     const plan = revealPlans.get(id);
-    const strokes = plan ? planStrokes(plan, now) : recordStrokes(record, mark, emphasised);
-    const height_metres = markHeight(mark);
+    const strokes = record.category === "architecture" && id === "building-willis-tower"
+      ? (record.setbacks ?? []).map((setback) => ({ line: closedRing(setback.ring), height: setback.height }))
+      : plan ? planStrokes(plan, now) : recordStrokes(record, mark, emphasised);
+    const height_metres = id === "building-willis-tower" ? 355 : markHeight(mark);
     // The mark decides its own visibility from its own points, so a bridge
     // deck that reaches into the frame draws even when its anchor sits outside.
     const painted = strokes.map((stroke) => stroke.line.map((point) => screen(point, stroke.height)));
-    const projected = markStrokes(record.category === "architecture" ? record.mark : mark)
-      .flatMap((stroke) => stroke.line.map((point) => screen(point, stroke.height)));
-    const span = (axis: 0 | 1) => Math.max(...projected.map((point) => point[axis])) -
-      Math.min(...projected.map((point) => point[axis]));
-    // City footprints become hairline slivers at shallow angles. Since this SVG
-    // sits above the canvas depth buffer, suppress those until selection brings
-    // the building close enough to read; the separate landmark star stays visible.
-    const edgeOn = record.category === "architecture" && !emphasised &&
-      Math.min(span(0) * (layer_box.width || width) / width, span(1) * (layer_box.height || height) / height) < 3;
     const anchor = screen(record.anchor, height_metres);
     ref.label.setAttribute("x", anchor[0].toFixed(1));
     ref.label.setAttribute("y", (anchor[1] - 12).toFixed(1));
     const onScreen = painted.some((line) => line.some(([x, y]) =>
       camera.depthOf([record.anchor[0], height_metres, record.anchor[1]]) > 0 &&
       x > -80 && x < width + 80 && y > -60 && y < height + 60));
-    if (!onScreen || edgeOn || painted.some((line) => line.some(([x, y]) => covered(x, y)))) {
+    if (!onScreen || painted.some((line) => line.some(([x, y]) => covered(x, y)))) {
       ref.group.setAttribute("hidden", "");
       continue;
     }
@@ -488,8 +503,16 @@ export function updateHighlightShapes(frame: HighlightFrame) {
     // The fade follows the mark's own trace, and a settled mark paints at full
     // opacity, so the layer never depends on a stylesheet rule to appear.
     ref.group.style.opacity = plan ? planFade(plan, now).toFixed(2) : "1";
-    ref.shape.setAttribute("d", toPath(strokes));
+    const path = toPath(strokes);
+    ref.shape.setAttribute("d", path);
+    ref.orbit?.setAttribute("d", path);
+    // Keep the map calm at city scale: the category beacon stays visible, and
+    // sourced footprints open when selected or named by the active route.
+    ref.shape.style.opacity = emphasised ? "1" : "0";
+    if (selected === id && record.category === "restaurant") ref.shape.style.opacity = "0";
     ref.hit.setAttribute("d", toPath(hitStrokes(mark)));
+    ref.marker.setAttribute("transform", `translate(${anchor[0].toFixed(1)} ${anchor[1].toFixed(1)})`);
+    ref.label.style.display = "initial";
   }
   // The city-scale cap. Below the sparse zoom the overview holds one record per
   // category, the one nearest the middle of the screen, so the city reads as a
@@ -567,10 +590,12 @@ export default function AtlasHighlightMarks({
               return;
             }
             const shape = group.querySelector(".highlight-shape");
+            const orbit = group.querySelector(`.${styles.footprintOrbit}`);
             const hit = group.querySelector(".highlight-hit");
+            const marker = group.querySelector(".highlight-marker");
             const label = group.querySelector(".highlight-label");
-            if (shape instanceof SVGPathElement && hit instanceof SVGPathElement && label instanceof SVGTextElement) {
-              refs.set(highlight.id, { group, shape, hit, label, record: highlight });
+            if (shape instanceof SVGPathElement && orbit instanceof SVGPathElement && hit instanceof SVGPathElement && marker instanceof SVGGElement && label instanceof SVGTextElement) {
+              refs.set(highlight.id, { group, shape, orbit, hit, marker, label, record: highlight });
             }
           }}
           onClick={(event) => onSelect(highlight, event.currentTarget)}
@@ -582,7 +607,13 @@ export default function AtlasHighlightMarks({
           }}
         >
           <path className="highlight-shape" />
+          <path className={styles.footprintOrbit} pathLength={100} aria-hidden="true" />
           <path className="highlight-hit" />
+          <g className={`${styles.marker} highlight-marker`} data-category={highlight.category} transform="translate(0 0)">
+            <circle className={styles.markerHit} r="14" aria-hidden="true" />
+            <circle className={styles.markerPlate} r="8" />
+            <path className={styles.markerGlyph} d={categoryGlyph[highlight.category]} />
+          </g>
           <text className="highlight-label" textAnchor="middle" aria-hidden="true">{highlight.name}</text>
         </g>
       ))}

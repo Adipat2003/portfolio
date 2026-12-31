@@ -171,7 +171,7 @@ export const WALKTHROUGH_CHOOSER = {
 	heading: "How would you like to see Chicago?",
 	lede: "Take a guided ride through the work, or step off the train and explore the city at your own pace.",
 	ride: { label: "Ride the L", description: "A stop-by-stop story, guided by the CTA network." },
-	explore: { label: "Explore Chicago", description: "Free roam with map, place, season, and time controls." },
+	explore: { label: "Explore Chicago", description: "Free roam with the map, places, time, and weather." },
 } as const;
 
 /**

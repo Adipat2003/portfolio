@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Low-poly river kayak plan view">
+<rect width="640" height="360" rx="20" fill="#edf3f2"/>
+<path d="M320 35 C356 78 370 126 370 180 C370 234 356 282 320 325 C284 282 270 234 270 180 C270 126 284 78 320 35Z" fill="#b93b2c" stroke="#28384b" stroke-width="6"/>
+<ellipse cx="320" cy="178" rx="32" ry="52" fill="#192633" stroke="#f2c36e" stroke-width="8"/>
+<path d="M240 190L400 166" stroke="#273844" stroke-width="8" stroke-linecap="round"/>
+<path d="M228 175L252 207M388 150L412 182" stroke="#273844" stroke-width="17" stroke-linecap="round"/>
+<text x="32" y="330" fill="#28384b" font-family="sans-serif" font-size="18" font-weight="700">RIVER KAYAK · PLAN VIEW · BOW +Y</text>
+</svg>

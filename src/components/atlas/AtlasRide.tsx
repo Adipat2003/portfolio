@@ -39,6 +39,7 @@ type ChapterStopMap = Partial<Record<ChapterId, number>>;
 
 const HASH_FOR_MODE: Record<Mode, string> = { guide: "#atlas-ride", explore: "#atlas-explore", choose: "#atlas" };
 const TERMINAL_ALIGNMENT_MAX_VIEWPORTS = 2;
+const INITIAL_EXPLORE_VIEW = { ...WILLIS_ORBIT_DEFAULT, pitch: 78, zoom: CITY_MIN_ZOOM };
 
 function modeFromHash(hash: string): Mode {
 	if (hash === "#atlas-ride") return "guide";
@@ -65,8 +66,9 @@ export default function AtlasRide() {
 
 	const [mode, setMode] = useState<Mode>(() => modeFromHash(typeof window === "undefined" ? "" : window.location.hash));
 	// Free roam keeps its own camera, hoisted so a mode round trip restores it.
+	const firstExplore = useRef(mode === "explore");
 	const willisLighting = useWillisLighting(mode === "explore");
-	const [exploreView, setExploreView] = useState(WILLIS_ORBIT_DEFAULT);
+	const [exploreView, setExploreView] = useState(mode === "explore" ? INITIAL_EXPLORE_VIEW : WILLIS_ORBIT_DEFAULT);
 	const exploreOrbit: TowerOrbit = useMemo(() => ({
 		view: exploreView,
 		lighting: willisLighting,
@@ -89,6 +91,11 @@ export default function AtlasRide() {
 	// it and records the hash so Back returns to the previous mode.
 	const changeMode = useCallback((next: Mode) => {
 		if (next === mode) return;
+		if (next === "explore" && !firstExplore.current) {
+			setExploreView(INITIAL_EXPLORE_VIEW);
+			setExplorePan([0, 0]);
+			firstExplore.current = true;
+		}
 		const url = new URL(window.location.href);
 		url.hash = HASH_FOR_MODE[next];
 		window.history.pushState(window.history.state, "", url);
@@ -105,7 +112,15 @@ export default function AtlasRide() {
 	}, [mode, guided]);
 
 	useEffect(() => {
-		const sync = () => setMode(modeFromHash(window.location.hash));
+		const sync = () => {
+			const next = modeFromHash(window.location.hash);
+			if (next === "explore" && !firstExplore.current) {
+				setExploreView(INITIAL_EXPLORE_VIEW);
+				setExplorePan([0, 0]);
+				firstExplore.current = true;
+			}
+			setMode(next);
+		};
 		window.addEventListener("hashchange", sync);
 		window.addEventListener("popstate", sync);
 		return () => {
@@ -467,6 +482,9 @@ export default function AtlasRide() {
 													Next chapter <span aria-hidden="true">·</span> {chapterRoute(NEXT_CHAPTER).name}
 												</button>
 											) : null}
+							<button type="button" className="terminal-next-chapter terminal-explore" onClick={() => changeMode("explore")}>
+								Explore Chicago
+							</button>
 											<button type="button" className="terminal-continue" onClick={skipRide}>Finish the ride</button>
 										</div>
 									</div>

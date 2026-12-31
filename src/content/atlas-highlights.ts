@@ -116,7 +116,6 @@ export const atlasHighlights: readonly AtlasHighlight[] = [
     sources: ["https://www.bavettessteakhouse.com/chicago/home", "https://www.bavettessteakhouse.com/chicago/about", "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=218%2BW%2BKinzie%2BSt%2C%2BChicago%2C%2BIL&benchmark=Public_AR_Current&format=json", "https://www.beli.com"],
     anchor: [-158.8, -490.7],
     mark: { kind: "awning", center: [-158.8, -490.7], heading: -90.8, width: 7.0 },
-    selectedMark: { kind: "storefront", center: [-158.8, -490.7], heading: -90.8, width: 16.0 },
     minimumZoom: 0.05,
   },
   {
@@ -132,7 +131,6 @@ export const atlasHighlights: readonly AtlasHighlight[] = [
     sources: ["https://www.indiennechicago.com/", "https://www.indiennechicago.com/information", "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=217%2BW%2BHuron%2BSt%2C%2BChicago%2C%2BIL&benchmark=Public_AR_Current&format=json", "https://www.beli.com"],
     anchor: [-201.8, -1102.2],
     mark: { kind: "awning", center: [-201.8, -1102.2], heading: -91.0, width: 7.0 },
-    selectedMark: { kind: "storefront", center: [-201.8, -1102.2], heading: -91.0, width: 16.0 },
     minimumZoom: 0.05,
   },
   {
@@ -148,7 +146,6 @@ export const atlasHighlights: readonly AtlasHighlight[] = [
     sources: ["https://www.armitagealehouse.com/about", "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=1000%2BW%2BArmitage%2BAve%2C%2BChicago%2C%2BIL&benchmark=Public_AR_Current&format=json", "https://www.beli.com"],
     anchor: [-1738.5, -3705.4],
     mark: { kind: "awning", center: [-1738.5, -3705.4], heading: -91.2, width: 7.0 },
-    selectedMark: { kind: "storefront", center: [-1738.5, -3705.4], heading: -91.2, width: 16.0 },
     minimumZoom: 0.05,
   },
   {
@@ -164,7 +161,6 @@ export const atlasHighlights: readonly AtlasHighlight[] = [
     sources: ["https://monteverdechicago.com/about/", "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=1020%2BW%2BMadison%2BSt%2C%2BChicago%2C%2BIL&benchmark=Public_AR_Current&format=json", "https://www.beli.com"],
     anchor: [-1710.8, 338.1],
     mark: { kind: "awning", center: [-1710.8, 338.1], heading: -91.3, width: 7.0 },
-    selectedMark: { kind: "storefront", center: [-1710.8, 338.1], heading: -91.3, width: 16.0 },
     minimumZoom: 0.05,
   },
   {
@@ -180,7 +176,6 @@ export const atlasHighlights: readonly AtlasHighlight[] = [
     sources: ["https://www.maxwellstrading.com/about", "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=1516%2BW%2BCarroll%2BAve%2C%2BChicago%2C%2BIL&benchmark=Public_AR_Current&format=json", "https://www.beli.com"],
     anchor: [-2713.1, -296.4],
     mark: { kind: "awning", center: [-2713.1, -296.4], heading: -91.1, width: 7.0 },
-    selectedMark: { kind: "storefront", center: [-2713.1, -296.4], heading: -91.1, width: 16.0 },
     minimumZoom: 0.05,
   },
   {
@@ -196,7 +191,6 @@ export const atlasHighlights: readonly AtlasHighlight[] = [
     sources: ["https://macysrestaurants.com/walnut-room/", "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=111%2BN%2BState%2BSt%2C%2BChicago%2C%2BIL&benchmark=Public_AR_Current&format=json", "https://www.opentable.com"],
     anchor: [389.4, 123.3],
     mark: { kind: "awning", center: [389.4, 123.3], heading: -1.7, width: 7.0 },
-    selectedMark: { kind: "storefront", center: [389.4, 123.3], heading: -1.7, width: 16.0 },
     minimumZoom: 0.05,
   },
   {
@@ -212,7 +206,6 @@ export const atlasHighlights: readonly AtlasHighlight[] = [
     sources: ["https://www.pizzeriaportofino.com/", "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=317%2BN%2BClark%2BSt%2C%2BChicago%2C%2BIL&benchmark=Public_AR_Current&format=json", "https://www.opentable.com"],
     anchor: [128.0, -363.2],
     mark: { kind: "awning", center: [128.0, -363.2], heading: -0.6, width: 7.0 },
-    selectedMark: { kind: "storefront", center: [128.0, -363.2], heading: -0.6, width: 16.0 },
     minimumZoom: 0.05,
   },
   {
@@ -228,7 +221,6 @@ export const atlasHighlights: readonly AtlasHighlight[] = [
     sources: ["https://www.naiarestaurant.com/food-drink/", "https://www.naiarestaurant.com/location/naia/", "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=300%2BN%2BLaSalle%2BSt%2C%2BChicago%2C%2BIL&benchmark=Public_AR_Current&format=json", "https://www.opentable.com"],
     anchor: [-9.6, -356.8],
     mark: { kind: "awning", center: [-9.6, -356.8], heading: -0.1, width: 7.0 },
-    selectedMark: { kind: "storefront", center: [-9.6, -356.8], heading: -0.1, width: 16.0 },
     minimumZoom: 0.05,
   },
   {
@@ -244,7 +236,6 @@ export const atlasHighlights: readonly AtlasHighlight[] = [
     sources: ["https://gibsonsitalia.com/", "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=233%2BN%2BCanal%2BSt%2C%2BChicago%2C%2BIL&benchmark=Public_AR_Current&format=json", "https://www.opentable.com"],
     anchor: [-603.4, -144.3],
     mark: { kind: "awning", center: [-603.4, -144.3], heading: -1.2, width: 7.0 },
-    selectedMark: { kind: "storefront", center: [-603.4, -144.3], heading: -1.2, width: 16.0 },
     minimumZoom: 0.05,
   },
   {
@@ -260,7 +251,6 @@ export const atlasHighlights: readonly AtlasHighlight[] = [
     sources: ["https://robertspizza.com/", "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=465%2BN%2BMcClurg%2BCt%2C%2BChicago%2C%2BIL&benchmark=Public_AR_Current&format=json", "https://www.opentable.com"],
     anchor: [1237.3, -700.7],
     mark: { kind: "awning", center: [1237.3, -700.7], heading: -1.3, width: 7.0 },
-    selectedMark: { kind: "storefront", center: [1237.3, -700.7], heading: -1.3, width: 16.0 },
     minimumZoom: 0.05,
   },
   {
@@ -465,7 +455,9 @@ export const architectureHighlights: readonly AtlasHighlight[] = ATLAS_BUILDING_
   category: "architecture",
   name: building.name,
   neighborhood: "Chicago",
-  lead: "A City footprint outline at " + building.city?.address + ".",
+  lead: building.id === "willis-tower"
+    ? "Sourced tower setbacks at " + building.city?.address + "."
+    : "Approximate map location near " + building.city?.address + ".",
   detail: "group" in building && building.group === "marina-city"
     ? `The ${building.name.endsWith("(east)") ? "east" : "west"} tower in Marina City's corncob pair, wrapped in petal-shaped balcony bands.`
     : ("feature" in building ? building.feature : undefined) ?? atlas.buildings.find((entry) => entry.name === building.name)?.feature

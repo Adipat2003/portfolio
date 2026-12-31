@@ -29,27 +29,27 @@ function FigureLine({ figure }: { figure: Figure }) {
 }
 
 /** The record behind a match, rendered so every claim carries its source. */
-function MatchBody({ match }: { match: Match }) {
+function MatchBody({ match, compact = false }: { match: Match; compact?: boolean }) {
   if (match.kind === "project") {
     const p = match.project;
     return (
       <div className="ask-result">
         <h3>{p.title}</h3>
         <p>{p.summary}</p>
-        {p.role ? (
+        {!compact && p.role ? (
           <p className="role">
             <b>Role:</b> {p.role}
           </p>
         ) : null}
-        {p.outcome ? <p>{p.outcome}</p> : null}
-        {p.approach.length ? (
+        {!compact && p.outcome ? <p>{p.outcome}</p> : null}
+        {!compact && p.approach.length ? (
           <ul className="steps">
             {p.approach.map((step) => (
               <li key={step}>{step}</li>
             ))}
           </ul>
         ) : null}
-        {p.figures.length ? (
+        {!compact && p.figures.length ? (
           <ul className="figs">
             {p.figures.map((f, i) => (
               <FigureLine key={`${f.value}-${i}`} figure={f} />
@@ -57,7 +57,7 @@ function MatchBody({ match }: { match: Match }) {
           </ul>
         ) : null}
         <p className="link">
-          <a href={`/portfolio/projects/${p.slug}/`}>Full project page</a>
+          <a href={`/portfolio/projects/${p.slug}/`}>Read the {p.title} project details</a>
         </p>
       </div>
     );
@@ -81,8 +81,10 @@ function MatchBody({ match }: { match: Match }) {
   }
   return (
     <div className="ask-result">
-      <h3>{match.title}</h3>
-      <p>{linkedText(match.body)}</p>
+      {!(compact && match.title === "CTA current service information") ? <h3>{match.title}</h3> : null}
+      {compact && match.title === "CTA current service information" ? (
+        <p>Static CTA line and station data only. No live arrivals, service alerts, schedules, or fare information. Check the <a href="https://www.transitchicago.com/tracker/" target="_blank" rel="noreferrer">CTA Train Tracker</a>, <a href="https://www.transitchicago.com/schedules/" target="_blank" rel="noreferrer">CTA schedules</a>, or <a href="https://www.transitchicago.com/fares/" target="_blank" rel="noreferrer">CTA fares</a>.</p>
+      ) : <p>{linkedText(match.body, compact)}</p>}
     </div>
   );
 }
@@ -98,17 +100,16 @@ function matchSource(match: Match): string {
 const ANSWER_LINK = /(https:\/\/[^\s]+|\/portfolio\/[A-Za-z0-9._~/-]+)/g;
 const SAFE_PORTFOLIO_PATH = /^\/portfolio\/(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9._~/-]+$/;
 
-function linkedText(text: string) {
+function linkedText(text: string, compact = false) {
   return text.split(ANSWER_LINK).map((part, index) => {
     const href = part.replace(/[.,;:!?]+$/, "");
     const external = /^https:\/\//.test(part);
     const internal = SAFE_PORTFOLIO_PATH.test(href);
     if (!external && !internal) return part;
-    return (
-      <a key={`${href}-${index}`} href={href} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined}>
-        {href}
-      </a>
-    );
+    const label = compact && href.includes("/tracker/") ? "CTA Train Tracker" :
+      compact && href.includes("/schedules/") ? "CTA schedules" :
+      compact && href.includes("/fares/") ? "CTA fares" : href;
+    return <a key={`${href}-${index}`} href={href} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined}>{label}</a>;
   });
 }
 
@@ -131,9 +132,11 @@ export default function AskBox({
   const [pending, setPending] = useState(false);
   const [polishing, setPolishing] = useState(false);
   const askedRequest = useRef<number | null>(null);
+  const examplesRef = useRef<HTMLDetailsElement>(null);
 
   function ask(question: string) {
     setQuery(question);
+    if (variant === "panel" && examplesRef.current) examplesRef.current.open = false;
     setPolished(null);
     setResults(null);
     if (SERVICE_URL) {
@@ -230,7 +233,7 @@ export default function AskBox({
       </div>
 
       <div className="answer" role="status" aria-live="polite">
-        {" "}
+        {variant === "panel" && query ? <p className="answer-question">{query}</p> : null}
         {polished ? (
           <>
             <div className="ask-result">
@@ -251,9 +254,9 @@ export default function AskBox({
           : null}
         {declined ? NO_ANSWER : null}
         {answered && !declined && !polished
-          ? results.map((match, i) => (
+          ? (variant === "panel" ? results.slice(0, 1) : results).map((match, i) => (
               <div key={`${match.kind}-${i}`}>
-                <MatchBody match={match} />
+                <MatchBody match={match} compact={variant === "panel"} />
                 <span className="src">{matchSource(match)}</span>
               </div>
             ))
@@ -272,7 +275,30 @@ export default function AskBox({
         <p className="sign" id={headingId}>
           {heading}
         </p>
-        {body}
+        <form
+          className="ask-row"
+          role="search"
+          onSubmit={(e) => { e.preventDefault(); const trimmed = query.trim(); if (trimmed) ask(trimmed); }}
+        >
+          <label className="sr-only" htmlFor={`ask-${headingId}`}>Ask a question about Aditya's work</label>
+          <input type="search" id={`ask-${headingId}`} className="ask-input" placeholder="Ask about his work" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <button type="submit" className="chip ask-submit">Ask</button>
+        </form>
+        <details className="ask-suggestions" ref={examplesRef}>
+          <summary>Try a question</summary>
+          <div className="ask-row" role="group" aria-label="Example questions">
+            {examples.slice(0, 4).map((ex) => <button key={ex.question} type="button" className="chip" aria-pressed={query === ex.question} onClick={() => ask(ex.question)}>{ex.question}</button>)}
+          </div>
+        </details>
+        <div className="answer" role="status" aria-live="polite">
+          {query ? <p className="answer-question">{query}</p> : null}
+          {polished ? <><div className="ask-result"><p>{polished.answer}</p></div><span className="src">Grounded sources: {polished.sources.join("; ")} · rephrased by the service</span></> : null}
+          {pending ? <div className="ask-result"><p className="booth-waiting">Checking the portfolio records…</p></div> : null}
+          {!answered && !polished && !pending ? <p className="answer-empty">Ask about a project, experience, or CTA station. Answers include their source.</p> : null}
+          {declined ? NO_ANSWER : null}
+          {answered && !declined && !polished ? results.slice(0, 1).map((match, i) => <div key={`${match.kind}-${i}`}><MatchBody match={match} compact /><span className="src">{matchSource(match)}</span></div>) : null}
+          {polishing && !polished ? <span className="src booth-polishing">rephrasing the answer…</span> : null}
+        </div>
       </div>
     );
   }

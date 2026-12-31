@@ -1,0 +1,517 @@
+[
+  {
+    "season": "spring",
+    "file": "spring-blossom.obj",
+    "placements": [
+      {
+        "sourcePoint": [
+          89,
+          1.2,
+          -251.8
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          95,
+          0,
+          -255.8
+        ],
+        "yaw": 8,
+        "scale": 5.5
+      },
+      {
+        "sourcePoint": [
+          133.1,
+          1.5,
+          -183.4
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          139.1,
+          0,
+          -187.4
+        ],
+        "yaw": 38,
+        "scale": 5.5
+      },
+      {
+        "sourcePoint": [
+          349.9,
+          0.3,
+          -254
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          355.9,
+          0,
+          -258
+        ],
+        "yaw": 82,
+        "scale": 5.5
+      },
+      {
+        "sourcePoint": [
+          463,
+          -1.2,
+          -268.3
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          469,
+          0,
+          -272.3
+        ],
+        "yaw": 145,
+        "scale": 5.5
+      },
+      {
+        "sourcePoint": [
+          498.3,
+          0.9,
+          -332.4
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          504.3,
+          0,
+          -336.4
+        ],
+        "yaw": 214,
+        "scale": 5.5
+      },
+      {
+        "sourcePoint": [
+          599.7,
+          -1.2,
+          -407.7
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          605.7,
+          0,
+          -411.7
+        ],
+        "yaw": 286,
+        "scale": 5.5
+      }
+    ],
+    "material": 39,
+    "materials": {
+      "stemA": 43,
+      "stemB": 43,
+      "stemC": 43,
+      "leafA": 44,
+      "leafB": 44,
+      "leafC": 44
+    },
+    "location": "six planting spots offset from riverfront OSM foliage centers",
+    "source": "public/atlas-river/riverfront.bin.gz material-5 triangle centroids, deterministic 6m east/4m north offset, base y=0",
+    "count": 6,
+    "vertices": 10368,
+    "offset": 0
+  },
+  {
+    "season": "summer",
+    "file": "summer-river-greenery.obj",
+    "placements": [
+      {
+        "sourcePoint": [
+          89,
+          1.2,
+          -251.8
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          95,
+          0,
+          -255.8
+        ],
+        "yaw": 8,
+        "scale": 5
+      },
+      {
+        "sourcePoint": [
+          133.1,
+          1.5,
+          -183.4
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          139.1,
+          0,
+          -187.4
+        ],
+        "yaw": 38,
+        "scale": 5
+      },
+      {
+        "sourcePoint": [
+          349.9,
+          0.3,
+          -254
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          355.9,
+          0,
+          -258
+        ],
+        "yaw": 82,
+        "scale": 5
+      },
+      {
+        "sourcePoint": [
+          463,
+          -1.2,
+          -268.3
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          469,
+          0,
+          -272.3
+        ],
+        "yaw": 145,
+        "scale": 5
+      },
+      {
+        "sourcePoint": [
+          498.3,
+          0.9,
+          -332.4
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          504.3,
+          0,
+          -336.4
+        ],
+        "yaw": 214,
+        "scale": 5
+      },
+      {
+        "sourcePoint": [
+          599.7,
+          -1.2,
+          -407.7
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          605.7,
+          0,
+          -411.7
+        ],
+        "yaw": 286,
+        "scale": 5
+      }
+    ],
+    "material": 40,
+    "materials": {
+      "stem": 43
+    },
+    "location": "six planting spots offset from riverfront OSM foliage centers",
+    "source": "public/atlas-river/riverfront.bin.gz material-5 triangle centroids, deterministic 6m east/4m north offset, base y=0",
+    "count": 6,
+    "vertices": 3096,
+    "offset": 82944
+  },
+  {
+    "season": "autumn",
+    "file": "autumn-leaf-cluster.obj",
+    "placements": [
+      {
+        "sourcePoint": [
+          89,
+          1.2,
+          -251.8
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          95,
+          0,
+          -255.8
+        ],
+        "yaw": 8,
+        "scale": 6
+      },
+      {
+        "sourcePoint": [
+          133.1,
+          1.5,
+          -183.4
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          139.1,
+          0,
+          -187.4
+        ],
+        "yaw": 38,
+        "scale": 6
+      },
+      {
+        "sourcePoint": [
+          349.9,
+          0.3,
+          -254
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          355.9,
+          0,
+          -258
+        ],
+        "yaw": 82,
+        "scale": 6
+      },
+      {
+        "sourcePoint": [
+          463,
+          -1.2,
+          -268.3
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          469,
+          0,
+          -272.3
+        ],
+        "yaw": 145,
+        "scale": 6
+      },
+      {
+        "sourcePoint": [
+          498.3,
+          0.9,
+          -332.4
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          504.3,
+          0,
+          -336.4
+        ],
+        "yaw": 214,
+        "scale": 6
+      },
+      {
+        "sourcePoint": [
+          599.7,
+          -1.2,
+          -407.7
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          605.7,
+          0,
+          -411.7
+        ],
+        "yaw": 286,
+        "scale": 6
+      }
+    ],
+    "material": 41,
+    "location": "six ground spots offset from riverfront OSM foliage centers",
+    "source": "public/atlas-river/riverfront.bin.gz material-5 triangle centroids, deterministic 6m east/4m north offset, base y=0",
+    "count": 6,
+    "vertices": 4320,
+    "offset": 107712
+  },
+  {
+    "season": "winter",
+    "file": "winter-snow-drift.obj",
+    "placements": [
+      {
+        "sourcePoint": [
+          89,
+          1.2,
+          -251.8
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          95,
+          0,
+          -255.8
+        ],
+        "yaw": 8,
+        "scale": 4.5
+      },
+      {
+        "sourcePoint": [
+          133.1,
+          1.5,
+          -183.4
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          139.1,
+          0,
+          -187.4
+        ],
+        "yaw": 38,
+        "scale": 4.5
+      },
+      {
+        "sourcePoint": [
+          349.9,
+          0.3,
+          -254
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          355.9,
+          0,
+          -258
+        ],
+        "yaw": 82,
+        "scale": 4.5
+      },
+      {
+        "sourcePoint": [
+          463,
+          -1.2,
+          -268.3
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          469,
+          0,
+          -272.3
+        ],
+        "yaw": 145,
+        "scale": 4.5
+      },
+      {
+        "sourcePoint": [
+          498.3,
+          0.9,
+          -332.4
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          504.3,
+          0,
+          -336.4
+        ],
+        "yaw": 214,
+        "scale": 4.5
+      },
+      {
+        "sourcePoint": [
+          599.7,
+          -1.2,
+          -407.7
+        ],
+        "offset": [
+          6,
+          0,
+          -4
+        ],
+        "anchor": [
+          605.7,
+          0,
+          -411.7
+        ],
+        "yaw": 286,
+        "scale": 4.5
+      }
+    ],
+    "material": 42,
+    "location": "six snow spots offset from riverfront OSM foliage centers",
+    "source": "public/atlas-river/riverfront.bin.gz material-5 triangle centroids, deterministic 6m east/4m north offset, base y=0",
+    "count": 6,
+    "vertices": 2592,
+    "offset": 142272
+  }
+]

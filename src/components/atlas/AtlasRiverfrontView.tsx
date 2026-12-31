@@ -1,6 +1,7 @@
 "use client";
 
 import { riverLandmarks, type RiverLandmark } from "@/content/river-landmarks";
+import seasonalGeometry from "../../../content/atlas-seasonal-geometry.json" with { type: "json" };
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent, RefObject } from "react";
@@ -11,12 +12,14 @@ import { CITY_CAPTURE_ZOOM, CITY_CPU_TILES, CITY_DESCENT_ZOOM, CITY_DESTINATIONS
 import type { CityDestination } from "@/lib/atlas-city";
 import type { getRiverEnvironment } from "@/lib/atlas-river-environment";
 import type { ChicagoSeason } from "@/content/atlas-seasons";
-import { projectRailcar } from "@/lib/atlas-railcar";
+import { railcarWorldVertices, railRouteWorldVertices, RAIL_ELEVATION } from "@/lib/atlas-railcar";
 import { createEntityEngine, entityRequests } from "@/lib/atlas-entities";
 import { atlasDiscoveries, type AtlasDiscovery } from "@/content/atlas-discoveries";
 import { riverPointFromCoordinate } from "@/lib/atlas-geo";
-import { measurePinch, panForZoomAnchor } from "@/lib/atlas-cursor-zoom";
+import { countyImageryParent, countyImageryTiles } from "@/lib/atlas-county-imagery";
+import { groundPointAt, measurePinch, panForZoomAnchor } from "@/lib/atlas-cursor-zoom";
 import { orbitKeys } from "./WillisTowerOrbit";
+import highlightStyles from "./AtlasHighlightMarks.module.css";
 import { guidedPositionOn, guidedTrainOn, type ChapterRoute } from "@/lib/atlas-guided-route";
 import { riverCtaRoutes, riverCtaStations } from "@/lib/atlas-river-cta";
 import type { RiverGuide, RiverPan } from "@/lib/atlas-river-renderer";
@@ -64,6 +67,7 @@ type Props = {
 	selectHighlight?: (highlight: AtlasHighlight, trigger: SVGGElement) => void;
 	discoveries?: readonly AtlasDiscovery[];
 	activeDiscovery?: AtlasDiscovery | null;
+	showDiscoveries?: boolean;
 	onSelectDiscovery?: (discovery: AtlasDiscovery | null, trigger: SVGGElement) => void;
 	pan: RiverPan;
 	setPan: (pan: RiverPan) => void;
@@ -94,6 +98,8 @@ const foliageCacheBytes = new Map<string, number>();
 const FOLIAGE_CPU_CACHE_BYTES = 6_000_000;
 const FOLIAGE_TILE_BYTES = 2_000_000;
 let foliageCacheTotalBytes = 0;
+const SEASONAL_GEOMETRY_FLOATS = seasonalGeometry.reduce((end, item) => Math.max(end, item.offset + item.vertices * 8), 0);
+let seasonalGeometryPromise: Promise<Float32Array> | undefined;
 const discoveryHighlightPairs: Readonly<Record<string, string>> = {
 	"spring-desusable-bridge": "seasonal-spring-desusable-bridge",
 	"spring-jackson-park-blossoms": "seasonal-spring-jackson-park-blossoms",
@@ -129,6 +135,19 @@ function loadMesh(id: string) {
 	cache.set(id, promise);
 	if (!permanent && cache.size > CITY_CPU_TILES) cache.delete(cache.keys().next().value!);
 	return promise;
+}
+
+function loadSeasonalGeometry() {
+	seasonalGeometryPromise ??= fetch("/portfolio/atlas-river/seasonal-geometry.bin.gz").then(async (response) => {
+		if (!response.ok || !response.body || typeof DecompressionStream === "undefined") throw Error("Seasonal geometry unavailable");
+		const bytes = await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+		if (bytes.byteLength !== SEASONAL_GEOMETRY_FLOATS * Float32Array.BYTES_PER_ELEMENT) throw Error("Invalid seasonal geometry");
+		return new Float32Array(bytes);
+	}).catch((error) => {
+		seasonalGeometryPromise = undefined;
+		throw error;
+	});
+	return seasonalGeometryPromise;
 }
 
 function loadFoliage(id: string) {
@@ -187,7 +206,7 @@ type GroundPoint = [number, number, number];
 
 /** The chapter's own overlay: its line paths and designated stops. */
 function chapterOverlay(route: ChapterRoute) {
-	const ground = -3;
+	const ground = RAIL_ELEVATION;
 	const spans: GroundPoint[][] = route.legs.map((leg) => leg.transfer ? [] :
 		leg.segments.flatMap(({ start, end }) =>
 			[[start[0], ground, start[1]] as GroundPoint, [end[0], ground, end[1]] as GroundPoint]));
@@ -216,6 +235,8 @@ export default function AtlasRiverfrontView(props: Props) {
 	const highlightLayer = useRef<SVGSVGElement>(null);
 	const discoveryLayer = useRef<SVGSVGElement>(null);
 	const highlightFrame = useRef("");
+	const highlightSelection = useRef<{ selected: string | null; related: string | null; focus: readonly [number, number] | null }>({ selected: null, related: null, focus: null });
+	highlightSelection.current = { selected: props.selectedHighlight ?? null, related: props.relatedHighlight ?? null, focus: props.highlightFocus ?? null };
 	const highlightShapes = useRef<HighlightShapeRefs>(new Map());
 	const discoveryPoints = useMemo(() => (props.discoveries ?? atlasDiscoveries).map((discovery) => ({
 		discovery,
@@ -304,7 +325,6 @@ export default function AtlasRiverfrontView(props: Props) {
 			".willis-details,.riverfront-discovery-panel,.riverfront-discovery-guide,details[open] > .riverfront-popover",
 		) ?? []).map((panel) => panel.getBoundingClientRect()).filter((rect) => rect.width > 0 && rect.height > 0);
 		layer.setAttribute("viewBox", `0 0 ${width} ${height}`);
-		const placed: Array<readonly [number, number]> = [];
 		for (const { discovery, point } of discoveryPoints) {
 			const marker = layer.querySelector<SVGGElement>(`[data-discovery="${discovery.id}"]`);
 			if (!marker) continue;
@@ -313,17 +333,15 @@ export default function AtlasRiverfrontView(props: Props) {
 			const active = current.current.activeDiscovery?.id === discovery.id;
 			const onScreen = x >= 24 && x <= width - 24 && y >= 24 && y <= height - 24;
 			const inFront = camera.depthOf([point[0], 2, point[1]]) > 4;
-			const crowded = placed.some(([left, top]) => Math.hypot(left - x, top - y) < 38);
 			const underPanel = panels.some((rect) => rect.left <= layerRect.left + x && rect.right >= layerRect.left + x &&
 				rect.top <= layerRect.top + y && rect.bottom >= layerRect.top + y);
-			const visible = !underPanel && (active || (current.current.mode === "explore" && view.zoom >= discovery.minimumZoom && onScreen && inFront && !crowded));
+			const visible = !underPanel && (active || current.current.showDiscoveries) && onScreen && inFront;
 			marker.style.display = visible ? "" : "none";
 			marker.setAttribute("tabindex", visible ? "0" : "-1");
 			marker.setAttribute("aria-hidden", String(!visible));
 			marker.setAttribute("aria-pressed", String(active));
 			if (visible) {
 				marker.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
-				if (!active) placed.push([x, y]);
 			}
 		}
 	}
@@ -339,7 +357,7 @@ export default function AtlasRiverfrontView(props: Props) {
 		if (key === ctaFrame.current) return;
 		ctaFrame.current = key;
 		layer.setAttribute("viewBox", `0 0 ${width} ${height}`);
-		const ground = -3;
+		const ground = RAIL_ELEVATION;
 		const near = 4;
 		function screen(x: number, z: number) {
 			const [u, v] = camera.project([x, ground, z]);
@@ -348,29 +366,13 @@ export default function AtlasRiverfrontView(props: Props) {
 
 		const marker = trainMarker.current;
 		if (marker) {
-			const { env } = current.current;
-			const { point, cars, color } = displayedTrain.current!;
-		const [x, y] = screen(...point);
-		const visible = camera.depthOf([point[0], ground, point[1]]) > near &&
-			x >= -40 && x <= width + 40 && y >= -24 && y <= height + 24;
-		marker.style.display = visible ? "" : "none";
+			const { point } = displayedTrain.current!;
+			const [x, y] = screen(...point);
+			const visible = camera.depthOf([point[0], ground, point[1]]) > near &&
+				x >= -40 && x <= width + 40 && y >= -24 && y <= height + 24;
+			marker.style.display = visible && current.current.mode === "guide" ? "" : "none";
 			if (visible) {
 				marker.querySelector("[data-train-anchor]")?.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
-				const groups = Array.from(marker.querySelectorAll("[data-train-car]"));
-				const ordered = [...cars].sort((a, b) =>
-					camera.depthOf([b.point[0], 2, b.point[1]]) - camera.depthOf([a.point[0], 2, a.point[1]]));
-				for (const [index, car] of ordered.entries()) {
-					const group = groups[index];
-					if (!group) continue;
-					const polygons = projectRailcar(car, camera, width, height, env.sun.direction, env.daylight, color);
-					for (const [face, { points, fill, shell }] of polygons.entries()) {
-						const polygon = group.children[face] ?? group.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "polygon"));
-						polygon.setAttribute("points", points);
-						polygon.setAttribute("fill", fill);
-						polygon.classList.toggle("riverfront-railcar-shell", shell);
-					}
-					while (group.children.length > polygons.length) group.lastElementChild?.remove();
-				}
 			}
 		}
 		const drawing = current.current;
@@ -485,12 +487,19 @@ export default function AtlasRiverfrontView(props: Props) {
 		const unavailable = () => current.current.status("fallback");
 		element.addEventListener("webglcontextlost", unavailable);
 
-		loadMesh("riverfront").then((mesh) => {
+		const seasonal = loadSeasonalGeometry().then((vertices) => {
+			if (!stopped) element.dataset.seasonalGeometry = "ready";
+			return vertices;
+		}).catch(() => {
+			if (!stopped) element.dataset.seasonalGeometry = "fallback";
+			return new Float32Array();
+		});
+		Promise.all([loadMesh("riverfront"), seasonal]).then(([mesh, seasonalVertices]) => {
 			if (stopped) return;
 			const landmarks: number[] = [];
 			addWillisTower(landmarks, RIVER_WILLIS[0], RIVER_WILLIS[2]);
 			addMarinaCity(landmarks);
-			const renderer = mountRiverRenderer(element, mesh, new Float32Array(landmarks));
+			const renderer = mountRiverRenderer(element, mesh, new Float32Array(landmarks), seasonalVertices);
 			if (!renderer) return unavailable();
 			void loadEntities().then((models) => {
 				if (!stopped && models.length) {
@@ -510,6 +519,15 @@ export default function AtlasRiverfrontView(props: Props) {
 			const failed = new Set<string>();
 			const pendingFoliage = new Set<string>();
 			const failedFoliage = new Set<string>();
+			const pendingCounty = new Set<string>();
+			const failedCounty = new Set<string>();
+			const countyParent = countyImageryParent();
+			let countyParentPending = false;
+			let countyParentReady = false;
+			let countyParentFailed = false;
+			let activeCountyIds: string[] = [];
+			let targetCountyIds: string[] = [];
+			let previousCountyCenter: readonly [number, number] | undefined;
 			let wanted: string[] = [];
 			let overviewRetry: ReturnType<typeof setTimeout> | undefined;
 			function loadOverview(retry = true) {
@@ -572,8 +590,100 @@ export default function AtlasRiverfrontView(props: Props) {
 				const animating = inView && !document.hidden && !reduced.matches;
 				if (animating && ambientFrame !== undefined) ambientTime += Math.min(140, time - ambientFrame) / 1000;
 				ambientFrame = animating ? time : undefined;
+				const overlaySegments: [number, number, number, number, string][] = [];
+				if (guided && current.current.route) {
+					for (const [index, span] of (displayedOverlay.current?.spans ?? []).entries()) {
+						const color = current.current.route.legs[index]?.color ?? "#d9d4c7";
+						for (let i = 1; i < span.length; i += 1) overlaySegments.push([span[i - 1][0], span[i - 1][2], span[i][0], span[i][2], color]);
+					}
+				}
+				const overlayVertices = railRouteWorldVertices(overlaySegments);
+				const ride = displayedTrain.current;
+				if (ride) for (const car of ride.cars) overlayVertices.push(...railcarWorldVertices(car, ride.color));
 				const camera = renderer.draw(view, target,
-					env, scheduledColors, reduced.matches ? 0 : ambientTime, snow, cameraPan, cameraGuide, reduced.matches, activeSeason.current);
+					env, scheduledColors, reduced.matches ? 0 : ambientTime, snow, cameraPan, cameraGuide, reduced.matches, activeSeason.current,
+					overlayVertices.length ? new Float32Array(overlayVertices) : undefined);
+				let countyCenter = camera.center;
+				if (previousCountyCenter) {
+					const dx = camera.center[0] - previousCountyCenter[0];
+					const dz = camera.center[1] - previousCountyCenter[1];
+					const step = Math.hypot(dx, dz);
+					if (step > .01) {
+						const lead = Math.min(1200, camera.distance * .18);
+						const scale = Math.min(8, lead / step);
+						countyCenter = [camera.center[0] + dx * scale, camera.center[1] + dz * scale];
+					}
+				}
+				previousCountyCenter = camera.center;
+				const footprint = [[0, 0], [element.width, 0], [0, element.height], [element.width, element.height]]
+					.map(([x, y]) => groundPointAt(camera, x, y, element.width, element.height))
+					.filter((point): point is readonly [number, number] => Boolean(point));
+				const visibleBounds = footprint.length ? [
+					Math.min(...footprint.map((point) => point[0])), Math.max(...footprint.map((point) => point[0])),
+					Math.min(...footprint.map((point) => point[1])), Math.max(...footprint.map((point) => point[1])),
+				] as const : undefined;
+			const forecastX = countyCenter[0] - camera.center[0];
+			const forecastZ = countyCenter[1] - camera.center[1];
+			const forecastBounds = visibleBounds ? [visibleBounds[0] + forecastX, visibleBounds[1] + forecastX,
+				visibleBounds[2] + forecastZ, visibleBounds[3] + forecastZ] as const : undefined;
+			const countyTiles = exploring || guided ? countyImageryTiles(countyCenter, camera.distance, forecastBounds) : [];
+				const countyIds = countyTiles.map((tile) => tile.id);
+				if ((exploring || guided) && !countyParentReady && !countyParentPending && !countyParentFailed) {
+					countyParentPending = true;
+					const image = new Image();
+					image.crossOrigin = "anonymous";
+					image.onload = () => {
+						countyParentPending = false;
+						countyParentReady = !stopped && renderer.setCountyParentImagery(countyParent.bounds, image);
+						countyParentFailed = !countyParentReady;
+						if (countyParentReady) schedule();
+					};
+					image.onerror = () => { countyParentPending = false; countyParentFailed = true; schedule(); };
+					image.src = countyParent.url;
+				}
+				if (countyIds.join(",") !== targetCountyIds.join(",")) {
+					targetCountyIds = countyIds;
+					if (!countyIds.length) {
+						activeCountyIds = [];
+						failedCounty.clear();
+						renderer.keepCountyImagery([]);
+					}
+				}
+				if (countyIds.length) {
+					renderer.keepCountyImagery([...activeCountyIds, ...countyIds]);
+					for (const tile of countyTiles) {
+						if (renderer.countyImageryIds.includes(tile.id) || pendingCounty.has(tile.id) || failedCounty.has(tile.id) || pendingCounty.size + Number(countyParentPending) >= 2) continue;
+						pendingCounty.add(tile.id);
+						const image = new Image();
+						image.crossOrigin = "anonymous";
+						image.onload = () => {
+							pendingCounty.delete(tile.id);
+							if (!stopped && targetCountyIds.includes(tile.id)) {
+								if (!renderer.addCountyImagery(tile.id, tile.bounds, image)) failedCounty.add(tile.id);
+								const resident = renderer.countyImageryIds;
+								if (targetCountyIds.every((id) => resident.includes(id))) {
+									activeCountyIds = [...targetCountyIds];
+									renderer.setCountyImagery(activeCountyIds);
+									renderer.keepCountyImagery(activeCountyIds);
+								}
+								schedule();
+							} else if (!stopped) schedule();
+						};
+						image.onerror = () => { pendingCounty.delete(tile.id); failedCounty.add(tile.id); if (!stopped) schedule(); };
+						image.src = tile.url;
+					}
+				}
+				if (countyIds.length) {
+					element.dataset.countyImagery = renderer.countyImageryIds.length === countyIds.length ? "ready" : failedCounty.size ? "limited" : "loading";
+					element.dataset.countyImageryTiles = String(renderer.countyImageryIds.length);
+					element.dataset.countyImageryTarget = String(countyIds.length);
+					element.dataset.countyImageryParent = countyParentReady ? "ready" : countyParentFailed ? "fallback" : "loading";
+				} else {
+					delete element.dataset.countyImagery;
+					delete element.dataset.countyImageryTiles;
+					delete element.dataset.countyImageryTarget;
+					delete element.dataset.countyImageryParent;
+				}
 				updateDiscoveries(camera, element);
 				const entityState = renderer.entityState;
 				element.dataset.entities = String(entityState?.models ?? 0);
@@ -654,7 +764,8 @@ export default function AtlasRiverfrontView(props: Props) {
 				updateCta(camera, element, frameKey);
 				// The marks ride the same frame key as the CTA overlay: they
 				// re-trace when the camera moves and skip when it does not.
-				const highlightKey = frameKey + ":" + (props.selectedHighlight ?? "") + ":" + (props.relatedHighlight ?? "") + ":" + (props.highlightFocus ? "1" : "0");
+				const highlightState = highlightSelection.current;
+				const highlightKey = frameKey + ":" + (highlightState.selected ?? "") + ":" + (highlightState.related ?? "") + ":" + (highlightState.focus ? "1" : "0");
 				if (props.highlights?.length && highlightKey !== highlightFrame.current) {
 					highlightFrame.current = highlightKey;
 					updateHighlightShapes({
@@ -664,11 +775,11 @@ export default function AtlasRiverfrontView(props: Props) {
 						width: element.clientWidth,
 						height: element.clientHeight,
 						zoom: view.zoom,
-						selected: props.selectedHighlight ?? null,
-						related: props.relatedHighlight ?? null,
+						selected: highlightState.selected,
+						related: highlightState.related,
 						sparseZoom: .07,
-						focus: props.highlightFocus ?? null,
-						revealRadius: props.highlightFocus ? 450 : Infinity,
+						focus: highlightState.focus,
+						revealRadius: highlightState.focus ? 450 : Infinity,
 					});
 				}
 				element.dataset.frame = `${orbit.view.yaw}:${orbit.view.pitch}:${orbit.view.zoom}:${place}:${env.sun.elevation.toFixed(2)}`;
@@ -967,6 +1078,10 @@ export default function AtlasRiverfrontView(props: Props) {
 					}
 				}}
 			/>
+			{exploring || guided ? <div className="riverfront-imagery-credit" role="note">
+				<a href="https://gis.cookcountyil.gov/imagery/rest/services/CookOrtho2025/ImageServer/info/iteminfo" target="_blank" rel="noreferrer">Cook County 2025 aerial imagery</a>
+				<span>{guided ? "2025 aerial ground texture; night lighting is simulated." : "Live stream; availability and reuse terms are not guaranteed."}</span>
+			</div> : null}
 			{exploring && CITY_DESTINATIONS.map((destination, i) => (
 				<button type="button" className="riverfront-city-label" key={destination.name} hidden
 					aria-label={`Fly to ${destination.name}`}
@@ -980,7 +1095,7 @@ export default function AtlasRiverfrontView(props: Props) {
 					related={props.relatedHighlight ?? null} onSelect={(highlight, trigger) => props.selectHighlight?.(highlight, trigger)}
 					layerRef={highlightLayer} refs={highlightShapes.current} />
 			) : null}
-			<svg className="riverfront-discoveries" ref={discoveryLayer} role="group" aria-label="Seasonal Chicago discoveries">
+			<svg className="riverfront-discoveries" ref={discoveryLayer} role="group" aria-label="Chicago discoveries">
 				{discoveryPoints.map(({ discovery }) => (
 					<g key={discovery.id} data-discovery={discovery.id} className="riverfront-discovery" role="button" tabIndex={0}
 						aria-label={discovery.accessibleLabel} aria-pressed={props.activeDiscovery?.id === discovery.id}
@@ -990,9 +1105,9 @@ export default function AtlasRiverfrontView(props: Props) {
 							event.preventDefault();
 							props.onSelectDiscovery?.(props.activeDiscovery?.id === discovery.id ? null : discovery, event.currentTarget);
 						}}>
-						<circle r="22" fill="transparent" />
-						<path className="riverfront-discovery-star" d="M0 -8.4 2.5 -2.7 8.5 -1.8 4 2.7 5 8.9 0 5.6 -5 8.9 -4 2.7 -8.5 -1.8 -2.5 -2.7Z" />
-						<circle className="riverfront-discovery-dot" r="2.4" />
+						<circle r="14" fill="transparent" />
+						<path className="riverfront-discovery-star" d="M0 -9 7.8 -4.5 7.8 4.5 0 9 -7.8 4.5 -7.8 -4.5Z" />
+						<path className={highlightStyles.discoveryGlyph} d="M-4 -2H4M-4 2H4M-2 -4V4M2 -4V4" />
 						<text y="-13">{discovery.title}</text>
 					</g>
 				))}
@@ -1047,15 +1162,15 @@ export default function AtlasRiverfrontView(props: Props) {
 						</g>
 					)) : null}
 					{shownTrain ? (
-						<g ref={trainMarker} className="riverfront-ride-train" role="img"
-							aria-label={train?.transfer ? "Your position in the transfer" : "Your train on the walkthrough route"}
+						<g ref={trainMarker} className="riverfront-ride-train riverfront-ride-position-marker" role="img"
+							aria-label={train?.transfer ? "Schematic position in the transfer" : "Schematic train position on the walkthrough route"}
 							data-train-progress={progress.toFixed(4)}
 							data-transfer-marker={train?.transfer}>
 							<g data-train-anchor="">
-								<circle r={train?.transfer ? 8 : 2.5} />
-								{train?.transfer ? <path d="M0 -4.4h.1M-3 0l2-2 2 .6 1.2 1.5H4M1-1.4L0 1l2 3M0 1l-2 3" /> : null}
+								<circle className="riverfront-ride-position-ring" r="10" />
+								<circle className="riverfront-ride-position-dot" r="3.5" />
+								<text x="14" y="3.5">TRAIN</text>
 							</g>
-							{!train?.transfer ? <><g data-train-car="0" /><g data-train-car="1" /></> : null}
 						</g>
 					) : null}
 				</svg>

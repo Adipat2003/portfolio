@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./fonts.css";
+import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 import { seasons, site } from "@/content/load";
 import { riverDyeActive } from "@/content/season";
