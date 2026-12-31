@@ -489,8 +489,9 @@ float streetLamp(vec2 position, float bridge) {
 
 void main() {
 	if (uDetailAlpha < 1.0 && hash(floor(gl_FragCoord.xy)) > uDetailAlpha) discard;
-	float mat = floor(vStyle.x), seed = vStyle.y;
-	float fade = fract(vStyle.x);
+	// Flat material codes can interpolate a few ULPs below an integer at edges.
+	float mat = floor(vStyle.x + .0001), seed = vStyle.y;
+	float fade = max(0.0, vStyle.x - mat);
 	if (mat == 22.0) {
 		gl_FragColor = vec4(mix(vec3(.245,.30,.34),vec3(.87,.90,.89),seed),1.0);
 		return;

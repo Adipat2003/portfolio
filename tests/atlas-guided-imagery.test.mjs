@@ -45,3 +45,8 @@ test("Cook County aerial textures preserve north-to-south map orientation and re
 	assert.equal((imagery.match(/adjustAspectRatio: "false"/g) ?? []).length, 2,
 		"ArcGIS must preserve the bbox that the renderer maps into local space");
 });
+
+test("interpolated material codes cannot floor into the preceding city material", () => {
+	assert.match(webgl, /float mat = floor\(vStyle\.x \+ \.0001\), seed = vStyle\.y;/);
+	assert.match(webgl, /float fade = max\(0\.0, vStyle\.x - mat\);/);
+});

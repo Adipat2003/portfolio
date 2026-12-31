@@ -19,6 +19,8 @@ test("a docked train yields the active station label and sole interactive target
 	assert.match(riverfront, /marker\.setAttribute\("aria-hidden", String\(!visible \|\| trainDocked\)\)/);
 	assert.match(riverfront, /data-chapter-stop=.*?role="button" tabIndex=\{0\}/);
 	assert.match(styles, /\.riverfront-cta-stop\{pointer-events:auto;cursor:pointer/);
+	assert.match(styles, /\.riverfront-cta\{position:absolute;z-index:1/);
+	assert.match(styles, /paint-order:stroke;font:600 12px var\(--sans\);pointer-events:none/);
 	assert.match(styles, /\.riverfront-ride-position-marker\{pointer-events:none\}/);
 	assert.match(askLauncher, /\.concept-bar,[^\"]*\.guide-conditions/);
 });
