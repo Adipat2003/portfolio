@@ -96,6 +96,7 @@ export default function AtlasRide() {
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [rideHelpOpen, setRideHelpOpen] = useState(true);
 	const rideHelpTrigger = useRef<HTMLButtonElement>(null);
+	const restartFocus = useRef(false);
 	const closeMenu = useCallback(() => setMenuOpen(false), []);
 	const followMode = useRef(false);
 	const [explorePan, setExplorePan] = useState<RiverPan>([0, 0]);
@@ -470,6 +471,11 @@ export default function AtlasRide() {
 			? `STOP ${phase} OF ${declaredStops}`
 			: "";
 	const compactCounter = atTerminal ? "END" : phase >= 1 && phase <= declaredStops ? `${phase} / ${declaredStops}` : "";
+	useLayoutEffect(() => {
+		if (!restartFocus.current || atTerminal) return;
+		restartFocus.current = false;
+		stripRef.current?.querySelector<HTMLElement>(".trip-stop")?.focus({ preventScroll: true });
+	}, [atTerminal, phase]);
 
 	return (
 		<div id="atlas-ride" data-city-active={mode !== "guide"} data-guide-chapter={guided ? chapter : undefined} data-guide-phase={guided ? Math.round(liveProgress) : undefined} className={`ride${mode === "choose" ? " ride-preview" : ""}${phase === 0 ? " ride-phase-0" : ""}`} ref={rideRef}
@@ -537,8 +543,8 @@ export default function AtlasRide() {
 											) : null}
 											<button type="button" className="terminal-next-chapter terminal-explore" onClick={() => changeMode("explore")}>Explore Chicago</button>
 											<button type="button" className="terminal-next-chapter terminal-restart" onClick={() => {
+								restartFocus.current = true;
 												jumpToStop(1);
-												requestAnimationFrame(() => stripRef.current?.querySelector<HTMLElement>(".trip-stop")?.focus({ preventScroll: true }));
 											}}>Ride again</button>
 											<button type="button" className="terminal-continue" onClick={skipRide}>Finish ride</button>
 										</div>

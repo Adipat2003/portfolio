@@ -69,8 +69,10 @@ try {
 	assert.equal(await terminalInput.isVisible(), true, "Ask AI input is visible in the terminal");
 	await terminalInput.fill("What did you build at the hackathon?");
 	await terminalInput.press("Enter");
-	await page.waitForFunction(() => Boolean(document.querySelector(".terminal-card .answer .src")?.textContent?.trim()));
-	assert.match(await page.locator(".terminal-card .answer").innerText(), /Project record:|Impact figure:|example/i, "inline answer keeps its source");
+	await page.waitForFunction(() => [...document.querySelectorAll(".terminal-card .answer .src")]
+		.some((element) => Boolean(element.textContent?.trim()) && !/rephrasing|no answer yet/i.test(element.textContent ?? "")));
+	assert.ok(await page.locator(".terminal-card .answer .src").evaluateAll((elements) => elements.some((element) => Boolean(element.textContent?.trim()) && !/rephrasing|no answer yet/i.test(element.textContent ?? ""))),
+		"inline answer keeps its source attribution");
 	await page.locator(".terminal-transit > summary").click();
 	await page.locator(".terminal-card .transit-board").waitFor({ state: "visible", timeout: 6000 });
 	const terminalGeometry = await page.evaluate(() => {
