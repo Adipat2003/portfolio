@@ -336,7 +336,7 @@ section{padding:76px 0}
 .terminal-card .ask-suggestions>summary::after{content:"+";float:right;color:#ffbf55;font:16px/1 var(--mono)}
 .terminal-card .ask-suggestions[open]>summary::after{content:"−"}
 .terminal-card .ask-suggestions .ask-row{flex-wrap:wrap;padding:0 10px 10px}
-.terminal-card .answer{max-height:none;overflow:visible;overscroll-behavior:auto;color:#f4e8d0}
+.terminal-card .answer{min-height:0;max-height:none;overflow:visible;overscroll-behavior:auto;margin:0;padding:9px 12px;border-radius:8px;color:#f4e8d0;font-size:12px;line-height:1.45}
 .terminal-card .answer .answer-question{margin:0 0 8px;color:#ffcf85;font-weight:700}
 .terminal-card .terminal-actions{position:sticky;bottom:0;z-index:3;display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px max(12px,env(safe-area-inset-bottom));border-top:1px solid rgba(255,182,66,.17);background:rgba(11,14,21,.98);box-shadow:0 -12px 24px rgba(11,14,21,.62)}
 .terminal-card .terminal-actions button{flex:1 1 auto;justify-content:center;min-height:44px}
@@ -637,6 +637,9 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
 @media (min-width:861px){
   .ride-stage:has(.building-angle) .ride-overlay{left:auto;right:24px;translate:0 0}
   .ride-stage:has(.building-angle) .terminal-overlay{left:auto;right:24px;translate:0 0}
+}
+@media (min-width:861px) and (max-height:620px){
+  #atlas-ride .terminal-overlay{left:24px;right:auto;translate:0 0}
 }
 .chi-map g[role="button"]:focus,.chi-map g[role="button"]:focus-visible{outline:none !important}
 .chi-map .atlas-building:focus-visible .building-body,.chi-map .station:focus-visible circle{stroke:var(--signal);stroke-width:3}
