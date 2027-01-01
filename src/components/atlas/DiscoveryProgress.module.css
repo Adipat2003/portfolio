@@ -1,0 +1,43 @@
+.progress {
+  margin: 0 0 14px;
+  padding: 10px 12px 11px;
+  border: 1px solid rgb(75 95 99 / 18%);
+  border-radius: 10px;
+  background: linear-gradient(115deg, rgb(231 221 201 / 74%), rgb(248 246 239 / 88%));
+}
+
+.progressLabel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: #33474b;
+  font: 600 11px/1.35 var(--mono);
+  letter-spacing: .025em;
+}
+
+.progressLabel strong {
+  color: #b44836;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  height: 4px;
+  margin-top: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #d4d0c3;
+}
+
+.track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #c84b38;
+  transition: width 220ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track span { transition: none; }
+}

@@ -1,0 +1,52 @@
+.atlasRoute {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  color: #536c73;
+  font: 600 9px/1.1 var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.atlasRoute img {
+  width: 25px;
+  height: 29px;
+  object-fit: contain;
+  object-position: bottom;
+}
+
+.atlasRoute svg {
+  width: min(100%, 112px);
+  height: 24px;
+  overflow: visible;
+}
+
+.route {
+  fill: none;
+  stroke: #aab6ae;
+  stroke-width: 2;
+  stroke-dasharray: 3 4;
+}
+
+.stop {
+  fill: #f5f0e5;
+  stroke: #536c73;
+  stroke-width: 2;
+}
+
+.train {
+  fill: #cf503e;
+  stroke: #fff7e9;
+  stroke-width: 1.5;
+  transition: transform 360ms cubic-bezier(.2,.8,.2,1);
+}
+
+:global(.hero-action-atlas:hover) .train,
+:global(.hero-action-atlas:focus-visible) .train {
+  transform: translateX(104px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .train { transition: none; }
+}
