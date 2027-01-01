@@ -24,17 +24,74 @@ export default function FacadeSwitch() {
     return () => window.removeEventListener("hashchange", syncFromHash);
   }, []);
 
+  useEffect(() => {
+    const captureReturn = (event: Event) => {
+      if (event.type === "click" && (event as MouseEvent).button !== 0) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const link = target.closest<HTMLAnchorElement>("a[href]");
+      if (!link) return;
+      try {
+        const projectUrl = new URL(link.href, window.location.href);
+        const match = projectUrl.origin === window.location.origin && projectUrl.pathname.match(/^\/portfolio\/projects\/([^/]+)\/?$/);
+        if (!match) return;
+        const ride = document.querySelector<HTMLElement>("#atlas-ride");
+        sessionStorage.setItem(`portfolio:return:${match[1]}`, JSON.stringify({
+          href: `${window.location.pathname}${window.location.search}${window.location.hash}`,
+          scrollY: Math.round(window.scrollY),
+          rideChapter: window.location.hash === "#atlas-ride" ? ride?.dataset.guideChapter : undefined,
+          ridePhase: window.location.hash === "#atlas-ride" ? Number(ride?.dataset.guidePhase) : undefined,
+          savedAt: Date.now(),
+        }));
+      } catch {
+        // Regular browser history remains the fallback when storage is unavailable.
+      }
+    };
+    document.addEventListener("click", captureReturn, true);
+    return () => {
+      document.removeEventListener("click", captureReturn, true);
+    };
+  }, []);
+
+  useEffect(() => {
+    let restore: { scrollY: number; rideChapter?: string; ridePhase?: number } | null = null;
+    try {
+      const raw = sessionStorage.getItem("portfolio:return-scroll");
+      if (raw) restore = JSON.parse(raw) as { scrollY: number; rideChapter?: string; ridePhase?: number };
+    } catch {
+      return;
+    }
+    if (!restore || !Number.isFinite(restore.scrollY) || restore.scrollY < 0) return;
+    sessionStorage.removeItem("portfolio:return-scroll");
+    const atlasHash = ["#atlas", "#atlas-ride", "#atlas-explore", "#map", "#view-atlas"].includes(window.location.hash);
+    if (window.location.hash === "#atlas-ride" && restore.rideChapter && Number.isFinite(restore.ridePhase)) {
+      sessionStorage.setItem("portfolio:return-ride", JSON.stringify({ chapter: restore.rideChapter, phase: restore.ridePhase }));
+      return;
+    }
+    const hasFilterState = new URLSearchParams(window.location.search).has("q") || new URLSearchParams(window.location.search).has("tag");
+    const restoreWhenReady = () => {
+      const atlasReady = !atlasHash || (document.querySelector("#view-atlas") && !document.querySelector(".atlas-loading") && (window.location.hash !== "#atlas-ride" || document.querySelector("#atlas-ride .ride-stage")));
+      const dispatchReady = atlasHash || !hasFilterState || document.querySelector('.filter-bar[data-filter-ready="true"]');
+      if (!atlasReady || !dispatchReady) return false;
+      window.scrollTo(0, restore!.scrollY);
+      return true;
+    };
+    if (restoreWhenReady()) return;
+    const observer = new MutationObserver(() => {
+      if (restoreWhenReady()) observer.disconnect();
+    });
+    observer.observe(document.documentElement, { attributes: true, childList: true, subtree: true, attributeFilter: ["data-filter-ready"] });
+    return () => observer.disconnect();
+  }, []);
+
   const setFacadeWithHash = (next: "dispatch" | "atlas") => {
     setFacade(next);
     if (typeof window === "undefined") return;
     if (next !== facade) window.scrollTo({ top: 0, behavior: "instant" });
-    const nextHash = next === "atlas" ? "#atlas" : "";
-    if (window.location.hash !== nextHash) {
-      if (nextHash) {
-        window.history.replaceState(null, "", `${window.location.pathname}${nextHash}`);
-      } else {
-        window.history.replaceState(null, "", window.location.pathname);
-      }
+    const nextUrl = new URL(window.location.href);
+    nextUrl.hash = next === "atlas" ? "#atlas" : "";
+    if (window.location.href !== nextUrl.href) {
+      window.history.replaceState(window.history.state, "", nextUrl);
     }
   };
 
