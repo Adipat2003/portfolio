@@ -1167,6 +1167,7 @@ body:has(.explore-drawer) .ask-launcher{display:none!important}
   .explore-chrome{left:10px;right:10px;translate:0 0;width:auto;max-width:none;gap:8px}
   .explore-dock{width:100%;justify-content:center;gap:2px;padding:4px}
   .explore-dock button{min-width:38px;min-height:40px;padding:0 8px;font-size:11px}
+  .explore-context-help button{margin-right:52px}
   .explore-dock-brand{gap:5px!important;padding-inline:6px!important}
   .explore-dock-brand b{display:none}
   .explore-dock-rule{margin:0 1px}
