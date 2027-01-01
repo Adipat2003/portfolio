@@ -168,7 +168,7 @@ const chicagoHour = new Intl.DateTimeFormat("en-US", {
  */
 export default function WillisRiverfront({
 	orbit, active, close, mode, route, guideProgress = 0, reveal = 0, guideStop,
-	enterGuide, enterGuideLabel = "Ride the L", onSelectStop, onChooseRide, onChooseExplore, onOpenMenu,
+	enterGuide, enterGuideLabel = "Ride the L", onSelectStop, onChooseRide, onChooseExplore,
 	pan: panProp, setPan: setPanProp, onFallback,
 }: {
 	orbit: TowerOrbit;
@@ -184,7 +184,6 @@ export default function WillisRiverfront({
 	onSelectStop?: (id: string) => void;
 	onChooseRide?: () => void;
 	onChooseExplore?: () => void;
-	onOpenMenu?: () => void;
 	pan?: RiverPan;
 	setPan?: (pan: RiverPan) => void;
 	onFallback?: () => void;
@@ -603,7 +602,6 @@ export default function WillisRiverfront({
 				<h2 id="willis-heading" className="sr-only">{stopForLabel?.name ?? "The walkthrough"}</h2>
 				<p id="atlas-riverfront-guide-help" className="sr-only">Scroll to ride. Open Routes to explore.</p>
 				<button ref={guideTrigger} type="button" className="riverfront-details-toggle" aria-pressed={guideOpen} onClick={() => setGuideOpen((open) => !open)}>Field guide</button>
-				{onOpenMenu ? <button type="button" className="riverfront-menu" onClick={onOpenMenu}>Route menu</button> : null}
 			</div> : null}
 		</section>
 	);

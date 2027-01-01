@@ -580,7 +580,6 @@ export default function AtlasRide() {
 							const index = route.stopIds.indexOf(id);
 							if (index >= 0) jumpToStop(index + 1);
 						}}
-						onOpenMenu={() => { cancelSettle(); setMenuOpen(true); }}
 						pan={explorePan}
 						setPan={setExplorePan}
 						onFallback={() => undefined}

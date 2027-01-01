@@ -178,8 +178,7 @@ try {
 	await openTerminal(page);
 	await page.getByRole("button", { name: /Next chapter.*Brown Line/ }).click({ timeout: 6000 });
 	await page.waitForFunction(() => document.querySelector("#atlas-ride")?.getAttribute("data-guide-chapter") === "brn");
-	const canvasMenu = page.getByRole("button", { name: "Route menu", exact: true });
-	await canvasMenu.click({ timeout: 6000 });
+	await page.locator(".trip-strip-menu").click({ timeout: 6000 });
 	const routeDialog = page.getByRole("dialog", { name: "Routes" });
 	await routeDialog.waitFor({ timeout: 6000 });
 	await routeDialog.getByRole("button", { name: /Blue Line.*Downtown subway/ }).click({ timeout: 6000 });
@@ -324,10 +323,10 @@ try {
 	try {
 		await touchPage.goto(new URL("#atlas-ride", baseUrl).href, { waitUntil: "domcontentloaded", timeout: 15000 });
 		await touchPage.locator(".trip-strip").waitFor({ timeout: 12000 });
-		await touchPage.getByRole("button", { name: "Route menu", exact: true }).click({ timeout: 6000 });
+		await touchPage.locator(".trip-strip-menu").click({ timeout: 6000 });
 		await touchPage.getByRole("dialog", { name: "Routes" }).waitFor({ timeout: 6000 });
 		await touchPage.keyboard.press("Escape");
-		assert.equal(await touchPage.evaluate(() => document.activeElement?.getAttribute("class")), "riverfront-menu", "Escape returns focus to the phone route menu control");
+		assert.equal(await touchPage.evaluate(() => document.activeElement?.getAttribute("class")), "trip-strip-menu", "Escape returns focus to the phone trip-strip Routes control");
 		await touchPage.getByRole("button", { name: "Jump to The terminal", exact: true }).click({ timeout: 6000 });
 		await touchPage.locator(".terminal-transit > summary").click();
 		await touchPage.locator(".terminal-card .transit-board").waitFor({ timeout: 6000 });

@@ -720,7 +720,7 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
 .willis-details :is(h1,h2){margin:4px 0 8px;font:600 clamp(34px,3.9vw,62px)/.98 var(--serif);letter-spacing:-.035em;text-wrap:balance}
 .willis-feature{margin:4px 0;color:var(--night-soft);font-size:15px;line-height:1.4;max-width:36ch}
 .willis-riverfront[data-mode="guide"] .willis-details{position:absolute;z-index:4;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px;padding:0;overflow:visible;pointer-events:none}
-.willis-riverfront[data-mode="guide"] .willis-details :is(.riverfront-details-toggle,.riverfront-menu){position:relative;z-index:1;pointer-events:auto}
+.willis-riverfront[data-mode="guide"] .willis-details .riverfront-details-toggle{position:relative;z-index:1;pointer-events:auto}
 #atlas-ride:has(.terminal-overlay) .willis-riverfront[data-mode="guide"] .willis-details{display:none}
 .tower-orbit-tools{display:grid;gap:10px;margin-top:16px}
 .tower-orbit-tools p{margin:0;color:var(--night-soft);font-size:12px;line-height:1.4}
