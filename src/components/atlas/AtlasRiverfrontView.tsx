@@ -250,6 +250,7 @@ export default function AtlasRiverfrontView(props: Props) {
 	const ctaLayer = useRef<SVGSVGElement>(null);
 	const [selectedStop, setSelectedStop] = useState<string | null>(null);
 	const ctaFrame = useRef("");
+	const discoveryFrame = useRef("");
 	const current = useRef(props);
 	const activeSeason = useRef(props.season);
 	activeSeason.current = props.season;
@@ -286,7 +287,7 @@ export default function AtlasRiverfrontView(props: Props) {
 			Math.max(0, Math.min(1, (CITY_LABEL_ZOOM - zoom) / (CITY_LABEL_ZOOM - CITY_CAPTURE_ZOOM)));
 		const rect = opacity > 0 ? element.getBoundingClientRect() : null;
 		const scene = rect && element.closest(".willis-riverfront");
-		const panels = scene ? Array.from(scene.querySelectorAll(".riverfront-dock, .willis-details, details[open] > .riverfront-popover"))
+		const panels = scene ? Array.from(scene.querySelectorAll(".riverfront-dock, .explore-chrome, .explore-drawer, .willis-details, details[open] > .riverfront-popover"))
 			.map((panel) => panel.getBoundingClientRect()) : [];
 		const header = scene?.ownerDocument.getElementById("concept-bar")?.getBoundingClientRect().bottom ?? 0;
 		for (const [i, pin] of cityPins.current.entries()) {
@@ -316,14 +317,19 @@ export default function AtlasRiverfrontView(props: Props) {
 		}
 	}
 
-	function updateDiscoveries(camera: ReturnType<typeof riverCamera>, element: HTMLCanvasElement) {
+	function updateDiscoveries(camera: ReturnType<typeof riverCamera>, element: HTMLCanvasElement, frameKey: string) {
 		const layer = discoveryLayer.current;
 		if (!layer) return;
 		const width = element.clientWidth, height = element.clientHeight;
-		const layerRect = layer.getBoundingClientRect();
 		const panels = Array.from(layer.closest(".willis-riverfront")?.querySelectorAll(
-			".willis-details,.riverfront-discovery-panel,.riverfront-discovery-guide,details[open] > .riverfront-popover",
+			".explore-chrome,.explore-drawer,.willis-details,.guide-conditions,.riverfront-discovery-panel,.riverfront-discovery-guide,details[open] > .riverfront-popover",
 		) ?? []).map((panel) => panel.getBoundingClientRect()).filter((rect) => rect.width > 0 && rect.height > 0);
+		const panelKey = panels.map(({ left, top, width: panelWidth, height: panelHeight }) =>
+			`${left.toFixed(1)},${top.toFixed(1)},${panelWidth.toFixed(1)},${panelHeight.toFixed(1)}`).join(";");
+		const key = `${frameKey}:${width}:${height}:${current.current.mode}:${current.current.showDiscoveries}:${current.current.activeDiscovery?.id ?? ""}:${panelKey}`;
+		if (key === discoveryFrame.current) return;
+		discoveryFrame.current = key;
+		const layerRect = layer.getBoundingClientRect();
 		layer.setAttribute("viewBox", `0 0 ${width} ${height}`);
 		for (const { discovery, point } of discoveryPoints) {
 			const marker = layer.querySelector<SVGGElement>(`[data-discovery="${discovery.id}"]`);
@@ -692,7 +698,7 @@ export default function AtlasRiverfrontView(props: Props) {
 					delete element.dataset.countyImageryTarget;
 					delete element.dataset.countyImageryParent;
 				}
-				updateDiscoveries(camera, element);
+				updateDiscoveries(camera, element, `${place}:${view.yaw}:${view.pitch}:${view.zoom}:${cameraPan}:${cameraGuide?.progress}:${cameraGuide?.point}`);
 				const entityState = renderer.entityState;
 				element.dataset.entities = String(entityState?.models ?? 0);
 				element.dataset.entityVisible = String(entityState?.visible ?? 0);
@@ -1067,15 +1073,16 @@ export default function AtlasRiverfrontView(props: Props) {
 			onPointerLeave={(event) => { if (!pointer.current?.dragging) finish(event); }}
 			onLostPointerCapture={(event) => { if (event.target === event.currentTarget) finish(event); }} onPointerCancel={finish}>
 			<canvas ref={canvas} className={`riverfront-canvas tower-orbit-model${guided ? "" : " tower-orbit-drag"}`}
-				role="application" tabIndex={0} aria-label="Chicago River 3D view"
-				aria-describedby={guided ? "atlas-riverfront-guide-help" : "atlas-tower-orbit-help"} data-yaw={view.yaw} data-pitch={view.pitch} data-zoom={view.zoom} data-pan={props.pan.join(",")}
+				role={choosing ? "img" : "application"} tabIndex={choosing ? -1 : 0}
+				aria-label={choosing ? "Preview of the Chicago River 3D scene" : "Chicago River 3D view"}
+				aria-describedby={guided ? "atlas-riverfront-guide-help" : exploring ? "atlas-explore-controls-help" : undefined} data-yaw={view.yaw} data-pitch={view.pitch} data-zoom={view.zoom} data-pan={props.pan.join(",")}
 				onKeyDown={(event) => {
 					if (event.key === "Escape") {
 						if (guided) return;
 						event.stopPropagation();
 						const interrupted = interruptCityFlight();
 						if (props.landmarkSelected || !interrupted) props.close();
-					} else if (!guided) {
+					} else if (exploring) {
 						orbitKeys(event, (yaw, pitch, zoom) => {
 							if (zoom && exploring) zoomAt(zoom);
 							else {
