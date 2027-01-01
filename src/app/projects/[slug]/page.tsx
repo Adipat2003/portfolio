@@ -62,9 +62,7 @@ export default async function ProjectPage({
       <header className="detail-head">
         <div className="wrap">
           <p className="back">
-            <ProjectReturnLink slug={project.slug} /> &middot;{" "}
-            <a href="/portfolio/">The Dispatch</a> &middot;{" "}
-            <a href="/portfolio/#atlas">The Atlas</a>
+            <ProjectReturnLink slug={project.slug} />
           </p>
           {project.course ? <span className="kicker">{project.course}</span> : null}{" "}
           <span className="kicker">{project.line} line</span>
