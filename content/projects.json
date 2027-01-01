@@ -9,10 +9,10 @@
       "problem": "The previous app lost edits and photos when a ramp lost connectivity, and stranded uploads retried forever after a failed acknowledgement.",
       "role": "Owned the offline flow end to end: state model, sync engine, photo pipeline, and the recovery paths.",
       "approach": [
-        "Single-writer fact logs so one ramp's writes cannot interleave and lose another ramp's",
-        "Per-ramp store keys, which killed cross-ramp data loss",
-        "Recovery from lost-acknowledgement conflicts, stale-version mismatches, and retry loops",
-        "Resumable partial photo sync with per-slot persistence to stop duplicate uploads"
+        "Serialize writes through one fact log per ramp, so writes from different ramps cannot interleave",
+        "Namespace local stores by ramp to prevent cross-ramp data loss",
+        "Recover from lost acknowledgements and stale-version conflicts without retrying forever",
+        "Persist photo progress per slot so interrupted uploads resume without duplicate uploads"
       ],
       "outcome": "The sync engine prevents cross-ramp data loss and recovers interrupted uploads and retries.",
       "figures": [
@@ -35,14 +35,14 @@
     {
       "slug": "inspection-platform-api",
       "title": "Access control for a 75-path inspection API",
-      "summary": "Role and facility permissions resolved on every request and enforced by one shared gate at every write path, so users only see and edit what their role and ramps allow.",
+      "summary": "Role and facility permissions resolve on every request and pass through one shared gate across portal and write paths, so users only see and edit what their role and ramps allow. Access changes leave a filterable audit trail.",
       "problem": "Authorization rules were scattered and easy to bypass, with no audit trail of who could reach what.",
       "role": "Designed and built the role and facility access model, the shared request gate, the refusal error surface, and the access-assignment audit trail.",
       "approach": [
-        "Roles plus facility scoping, resolved per request rather than cached per session",
-        "One declarative gate on every portal and write endpoint",
-        "Machine-readable refusal errors following a standard problem-details format",
-        "Filterable audit trail of access changes"
+        "Resolve role and facility scope per request instead of caching permissions for a session",
+        "Apply one declarative authorization gate to portal and write endpoints",
+        "Return machine-readable refusals in a standard problem-details format",
+        "Record access assignments and changes in a filterable audit trail"
       ],
       "outcome": "Authorization lives in one contract instead of scattered checks, and every access change is attributable.",
       "figures": [
@@ -127,14 +127,14 @@
     {
       "slug": "supervised-automation",
       "title": "Supervised automation that a human still approves",
-      "summary": "A competition runner where an AI agent plans each step, deterministic scripts do all the screen work, and the operator approves every write before it happens.",
+      "summary": "An agent proposes a plan, an operator approves its digest, and deterministic scripts execute the screen work. Every write stays behind a human approval step.",
       "problem": "The competition scenarios called for human approval of write actions and a way to recover interrupted runs.",
       "role": "Built the agent run layer, the operator console, the run journals, and the documentation.",
       "approach": [
-        "Hash-chained run journals so an interrupted run can be recovered and audited",
-        "Plan-digest approval: the operator approves what the agent intends to do, before it writes",
-        "Deterministic scripts own all screen work, so the agent never improvises against production",
-        "Operator stop controls and automated test coverage"
+        "Hash-chain run journals to recover interrupted work and inspect the run history",
+        "Show the planned actions as a digest for operator approval before any write",
+        "Keep screen interactions in deterministic scripts instead of agent-generated actions",
+        "Give the operator stop controls and cover the workflow with automated tests"
       ],
       "outcome": "The team reported that two full scenarios ran with zero halts, retries, or unplanned operator interventions and that the combined scenario met the time target.",
       "figures": [
@@ -267,10 +267,10 @@
       "problem": "The kernel had to virtualize memory and devices with no modern OS safety net: allocation, paging, file access, and input and output all had to work in C at the system level.",
       "role": "Sole author of the repository work, following the course's OS project specification.",
       "approach": [
-        "Dynamic memory allocator tracking free pages, with a malloc system call that adds pages to a program's page table",
-        "File system with an open system call for access",
-        "System call path followed end to end, the way the course's OS project requires",
-        "Demo-able functionality so the memory and file work could be shown, not assumed"
+        "Track free pages in the allocator and add allocated pages to a program through the malloc system call",
+        "Implement file opening through the kernel's open system call",
+        "Carry the required system-call path from user request through kernel behavior",
+        "Document and demonstrate the memory and file-system work"
       ],
       "outcome": "Final grade B+ in the course; the repository carries the allocator, file system, and syscall work with documentation.",
       "figures": [
@@ -300,10 +300,10 @@
       "problem": "The game had to run as a hardware/software co-design: real peripherals, real timing, and a soft processor coordinating game state, display, and input on one chip.",
       "role": "Sole author. Owned the SoC platform, the SystemVerilog, and the C game layer.",
       "approach": [
-        "MicroBlaze soft-CPU system-on-chip built through the platform configurator",
-        "SystemVerilog for the digital hardware layer",
-        "C for the game logic running on the soft CPU",
-        "Peripherals wired through the FPGA development board"
+        "Configure the MicroBlaze soft-CPU system-on-chip on the AMD Spartan-7",
+        "Build the digital hardware layer in SystemVerilog",
+        "Run the game logic in C on the soft CPU",
+        "Connect the board peripherals to the system"
       ],
       "outcome": "Final grade A+ in the course. The repository documents the hardware and software design.",
       "figures": [
@@ -451,14 +451,15 @@
     {
       "slug": "portfolio-atlas",
       "title": "The Atlas, a Chicago transit portfolio",
-      "summary": "An interactive Chicago transit map with project stops. A classic scrolling portfolio presents the same project records.",
-      "problem": null,
-      "role": null,
+      "summary": "A Chicago map turns projects into transit stops, while the Dispatch presents the same records as a classic portfolio and remains readable without JavaScript.",
+      "problem": "The portfolio needed an exploratory map without hiding project information behind the map or making the primary reading path depend on JavaScript.",
+      "role": "Built the shared project-data path and the Dispatch and Atlas views that present it.",
       "approach": [
-        "Render both views from one content model, with route geometry and stops defined in data.",
+        "Render both views from one project content model instead of maintaining separate copies.",
+        "Define route geometry and project stops in data so the map remains editable and diffable.",
         "Keep the Dispatch and project pages readable without JavaScript."
       ],
-      "outcome": null,
+      "outcome": "The Dispatch and Atlas share project records. Readers can use the classic project index and detail pages directly, or explore the same work on the map.",
       "figures": [],
       "tags": [
         "next.js",
