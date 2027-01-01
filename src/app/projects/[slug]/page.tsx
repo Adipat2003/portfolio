@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { projects } from "@/content/load";
+import { projects, site } from "@/content/load";
 import ProjectReturnLink from "@/components/ProjectReturnLink";
 import styles from "./project-detail.module.css";
 
@@ -56,14 +56,22 @@ export default async function ProjectPage({
   }
 
   const steps = project.approach.length > 0 ? project.approach : null;
+  const relatedExperienceSlugs = new Set(
+    site.experience
+      .filter((experience) => experience.case_studies?.includes(project.slug))
+      .flatMap((experience) => experience.case_studies ?? [])
+      .filter((slug) => slug !== project.slug),
+  );
+  const broadTags = new Set(["personal", "school"]);
   const relatedProjects = projects
     .filter((candidate) => candidate.slug !== project.slug && candidate.status !== "pending-content")
     .map((candidate) => ({
       project: candidate,
-      sharedTags: candidate.tags.filter((tag) => project.tags.includes(tag)),
+      sharedTags: candidate.tags.filter((tag) => project.tags.includes(tag) && !broadTags.has(tag)),
+      sameExperience: relatedExperienceSlugs.has(candidate.slug),
     }))
-    .filter(({ sharedTags }) => sharedTags.length > 0)
-    .sort((a, b) => b.sharedTags.length - a.sharedTags.length || a.project.title.localeCompare(b.project.title))
+    .filter(({ sharedTags, sameExperience }) => sharedTags.length > 0 || sameExperience)
+    .sort((a, b) => Number(b.sameExperience) - Number(a.sameExperience) || b.sharedTags.length - a.sharedTags.length || a.project.title.localeCompare(b.project.title))
     .slice(0, 3);
 
   return (
@@ -148,7 +156,7 @@ export default async function ProjectPage({
                 <li key={related.slug}>
                   <a href={`/portfolio/projects/${related.slug}/`}>
                     <span>{related.title}</span>
-                    <small>Shared focus: {sharedTags.join(", ")}</small>
+                    <small>{sameExperience ? "Related experience case study" : `Shared focus: ${sharedTags.join(", ")}`}</small>
                   </a>
                 </li>
               ))}
