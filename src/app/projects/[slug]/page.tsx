@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { projects } from "@/content/load";
+import ProjectReturnLink from "@/components/ProjectReturnLink";
 
 export function generateStaticParams() {
   return projects.flatMap(({ slug, legacy_slug }) =>
@@ -61,7 +62,8 @@ export default async function ProjectPage({
       <header className="detail-head">
         <div className="wrap">
           <p className="back">
-            <a href="/portfolio/">&larr; The Dispatch</a> &middot;{" "}
+            <ProjectReturnLink slug={project.slug} /> &middot;{" "}
+            <a href="/portfolio/">The Dispatch</a> &middot;{" "}
             <a href="/portfolio/#atlas">The Atlas</a>
           </p>
           {project.course ? <span className="kicker">{project.course}</span> : null}{" "}

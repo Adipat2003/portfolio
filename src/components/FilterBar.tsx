@@ -1,12 +1,30 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ProjectCard from "./ProjectCard";
 import type { Project } from "@/content/schema";
 
 export default function ProjectGrid({ projects }: { projects: Project[] }) {
   const [query, setQuery] = useState("");
   const [activeTag, setActiveTag] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setQuery(params.get("q") ?? "");
+    setActiveTag(params.get("tag"));
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    const url = new URL(window.location.href);
+    if (query.trim()) url.searchParams.set("q", query);
+    else url.searchParams.delete("q");
+    if (activeTag) url.searchParams.set("tag", activeTag);
+    else url.searchParams.delete("tag");
+    window.history.replaceState(window.history.state, "", url);
+  }, [query, activeTag, ready]);
 
   const tags = useMemo(() => {
     const seen: string[] = [];
@@ -33,7 +51,7 @@ export default function ProjectGrid({ projects }: { projects: Project[] }) {
 
   return (
     <>
-      <div className="filter-bar">
+      <div className="filter-bar" data-filter-ready={ready}>
         <div className="filter-search">
           <label htmlFor="project-filter">Find a project</label>
           <div className="filter-bar-top">

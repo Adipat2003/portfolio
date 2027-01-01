@@ -180,7 +180,8 @@
 #view-dispatch .hero-action-primary { border-radius: 3px; }
 #view-dispatch .hero-action-atlas {
   display: inline-flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 9px;
   min-height: 44px;
   color: var(--ink);
@@ -189,7 +190,9 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
 }
-#view-dispatch .hero-action-atlas span { color: #31596a; font-size: 17px; }
+#view-dispatch .hero-action-atlas > span { color: inherit; }
+#view-dispatch .hero-action-atlas i { color: #31596a; font-size: 17px; font-style: normal; }
+#view-dispatch .hero-action-atlas small { max-width: 32ch; color: var(--ink-soft); font-size: 11px; font-weight: 450; line-height: 1.35; text-decoration: none; }
 #view-dispatch .hero-action-atlas:hover { color: #31596a; }
 
 #view-dispatch .dispatch-index {

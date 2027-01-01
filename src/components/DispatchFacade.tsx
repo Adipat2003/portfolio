@@ -26,7 +26,10 @@ export default function DispatchFacade() {
             <p className="lede">{site.intro}</p>
             <div className="hero-actions">
               <a className="hero-action-primary" href="#f1-featured">Browse selected work</a>
-              <a className="hero-action-atlas" href="#atlas">Explore the Atlas <span aria-hidden="true">↗</span></a>
+              <a className="hero-action-atlas" href="#atlas">
+                <span>Explore the Atlas <i aria-hidden="true">↗</i></span>
+                <small>A guided ride through the work, or free exploration of Chicago</small>
+              </a>
               {site.contact?.github ? (
                 <a className="hero-action-secondary" href={site.contact.github}>GitHub profile</a>
               ) : null}
