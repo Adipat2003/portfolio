@@ -35,9 +35,12 @@ export default function FacadeSwitch() {
         const projectUrl = new URL(link.href, window.location.href);
         const match = projectUrl.origin === window.location.origin && projectUrl.pathname.match(/^\/portfolio\/projects\/([^/]+)\/?$/);
         if (!match) return;
+        const ride = document.querySelector<HTMLElement>("#atlas-ride");
         sessionStorage.setItem(`portfolio:return:${match[1]}`, JSON.stringify({
           href: `${window.location.pathname}${window.location.search}${window.location.hash}`,
           scrollY: Math.round(window.scrollY),
+          rideChapter: window.location.hash === "#atlas-ride" ? ride?.dataset.guideChapter : undefined,
+          ridePhase: window.location.hash === "#atlas-ride" ? Number(ride?.dataset.guidePhase) : undefined,
           savedAt: Date.now(),
         }));
       } catch {
@@ -51,16 +54,20 @@ export default function FacadeSwitch() {
   }, []);
 
   useEffect(() => {
-    let restore: { scrollY: number } | null = null;
+    let restore: { scrollY: number; rideChapter?: string; ridePhase?: number } | null = null;
     try {
       const raw = sessionStorage.getItem("portfolio:return-scroll");
-      if (raw) restore = JSON.parse(raw) as { scrollY: number };
+      if (raw) restore = JSON.parse(raw) as { scrollY: number; rideChapter?: string; ridePhase?: number };
     } catch {
       return;
     }
     if (!restore || !Number.isFinite(restore.scrollY) || restore.scrollY < 0) return;
     sessionStorage.removeItem("portfolio:return-scroll");
     const atlasHash = ["#atlas", "#atlas-ride", "#atlas-explore", "#map", "#view-atlas"].includes(window.location.hash);
+    if (window.location.hash === "#atlas-ride" && restore.rideChapter && Number.isFinite(restore.ridePhase)) {
+      sessionStorage.setItem("portfolio:return-ride", JSON.stringify({ chapter: restore.rideChapter, phase: restore.ridePhase }));
+      return;
+    }
     const hasFilterState = new URLSearchParams(window.location.search).has("q") || new URLSearchParams(window.location.search).has("tag");
     const restoreWhenReady = () => {
       const atlasReady = !atlasHash || (document.querySelector("#view-atlas") && !document.querySelector(".atlas-loading") && (window.location.hash !== "#atlas-ride" || document.querySelector("#atlas-ride .ride-stage")));

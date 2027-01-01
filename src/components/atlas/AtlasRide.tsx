@@ -22,7 +22,7 @@ import StationPanel from "@/components/atlas/StationPanel";
 import WillisRiverfront from "@/components/atlas/WillisRiverfront";
 import type { RiverfrontMode } from "@/components/atlas/AtlasRiverfrontView";
 import { chapterRoute, legInfoOn } from "@/lib/atlas-guided-route";
-import { NEXT_CHAPTER, type ChapterId } from "@/content/atlas-walkthrough";
+import { CHAPTERS, NEXT_CHAPTER, type ChapterId } from "@/content/atlas-walkthrough";
 import { WELLS_STREET_BRIDGE } from "@/content/atlas-walkthrough";
 import { jumpInstantly, ridePhaseAtProgress, ridePhaseOffset, rideSkipOffset, rideSettleTarget, settleEase, springRide, RIDE_IDLE_MS, RIDE_SETTLE_MS } from "@/content/ride-navigation";
 import CtaLive from "@/components/atlas/CtaLive";
@@ -36,6 +36,7 @@ import type { TowerOrbit } from "@/components/atlas/WillisTowerOrbit";
 
 type Mode = RiverfrontMode;
 type ChapterStopMap = Partial<Record<ChapterId, number>>;
+type RideReturn = { chapter: ChapterId; phase: number };
 
 const HASH_FOR_MODE: Record<Mode, string> = { guide: "#atlas-ride", explore: "#atlas-explore", choose: "#atlas" };
 const TERMINAL_ALIGNMENT_MAX_VIEWPORTS = 2;
@@ -45,6 +46,18 @@ function modeFromHash(hash: string): Mode {
 	if (hash === "#atlas-ride") return "guide";
 	if (hash === "#atlas-explore" || hash === "#map") return "explore";
 	return "choose";
+}
+
+function readRideReturn(): RideReturn | null {
+	try {
+		const value = JSON.parse(sessionStorage.getItem("portfolio:return-ride") ?? "null") as { chapter?: string; phase?: number } | null;
+		if (!value || typeof value.phase !== "number" || !Number.isFinite(value.phase)) return null;
+		const chapter = value.chapter;
+		if (chapter !== "featured" && !CHAPTERS.some((item) => item.id === chapter)) return null;
+		return { chapter: chapter as ChapterId, phase: value.phase };
+	} catch {
+		return null;
+	}
 }
 
 function smoothstep(edge0: number, edge1: number, value: number) {
@@ -63,6 +76,8 @@ export default function AtlasRide() {
 	const rideRef = useRef<HTMLDivElement>(null);
 	const stageRef = useRef<HTMLDivElement>(null);
 	const stripRef = useRef<HTMLDivElement>(null);
+	const [rideReturn] = useState(readRideReturn);
+	const restoredPhase = useRef(rideReturn?.phase ?? null);
 
 	const [mode, setMode] = useState<Mode>(() => modeFromHash(typeof window === "undefined" ? "" : window.location.hash));
 	// Free roam keeps its own camera, hoisted so a mode round trip restores it.
@@ -76,7 +91,7 @@ export default function AtlasRide() {
 		setView: setExploreView,
 		reset: () => setExploreView(WILLIS_ORBIT_DEFAULT),
 	}), [exploreView, willisLighting]);
-	const [chapter, setChapter] = useState<ChapterId>("featured");
+	const [chapter, setChapter] = useState<ChapterId>(() => rideReturn?.chapter ?? "featured");
 	const settled = useRef<ChapterStopMap>({});
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [rideHelpOpen, setRideHelpOpen] = useState(true);
@@ -193,7 +208,14 @@ export default function AtlasRide() {
 	// The jump repeats after native hash navigation has positioned the page.
 	useLayoutEffect(() => {
 		if (!guided) return;
-		const target = settled.current[chapter] ?? 1;
+		const target = restoredPhase.current === null
+			? settled.current[chapter] ?? 1
+			: Math.min(route.phases, Math.max(1, Math.round(restoredPhase.current)));
+		if (restoredPhase.current !== null) {
+			settled.current[chapter] = target;
+			restoredPhase.current = null;
+			sessionStorage.removeItem("portfolio:return-ride");
+		}
 		jumpToStop(target);
 		const frame = requestAnimationFrame(() => jumpToStop(target));
 		return () => cancelAnimationFrame(frame);
@@ -444,7 +466,7 @@ export default function AtlasRide() {
 	const compactCounter = atTerminal ? "END" : phase >= 1 && phase <= declaredStops ? `${phase} / ${declaredStops}` : "";
 
 	return (
-		<div id="atlas-ride" data-city-active={mode !== "guide"} className={`ride${mode === "choose" ? " ride-preview" : ""}${phase === 0 ? " ride-phase-0" : ""}`} ref={rideRef}
+		<div id="atlas-ride" data-city-active={mode !== "guide"} data-guide-chapter={guided ? chapter : undefined} data-guide-phase={guided ? Math.round(liveProgress) : undefined} className={`ride${mode === "choose" ? " ride-preview" : ""}${phase === 0 ? " ride-phase-0" : ""}`} ref={rideRef}
 			style={{ ["--ride-phases" as string]: route.phases + 4 }}>
 			<div className="ride-stage atlas-hero" ref={stageRef}>
 				<AtlasScene>
