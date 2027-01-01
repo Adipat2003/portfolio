@@ -46,7 +46,7 @@ export function ridePhaseAtProgress(progress: number, stopCount: number): number
  */
 export function settleEase(elapsed: number): number {
 	const t = Math.min(1, Math.max(0, elapsed));
-	return t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+	return t * t * t * (t * (t * 6 - 15) + 10);
 }
 
 /**

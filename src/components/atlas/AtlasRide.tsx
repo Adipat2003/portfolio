@@ -369,8 +369,11 @@ export default function AtlasRide() {
 			onInput();
 		};
 		const onKey = (event: KeyboardEvent) => {
-			if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key) &&
-				!(event.target as HTMLElement).closest("button,a,input,select,textarea,[role=slider]")) onInput();
+			if (!["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) return;
+			const target = event.target;
+			if (target instanceof Element && target.closest("input,textarea,select,[role=slider],[contenteditable=true]")) return;
+			if (event.key === " " && target instanceof Element && target.closest("button,a,[role=button],[role=application]")) return;
+			onInput();
 		};
 		const listeners = new AbortController();
 		const passive = { passive: true, signal: listeners.signal };

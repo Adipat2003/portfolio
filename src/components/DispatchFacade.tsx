@@ -33,6 +33,9 @@ export default function DispatchFacade() {
               {site.contact?.github ? (
                 <a className="hero-action-secondary" href={site.contact.github}>GitHub profile</a>
               ) : null}
+              {site.resumes.map(({ label, file }) => (
+                <a className="hero-action-secondary" href={`/portfolio/resumes/${file}`} download key={file}>{label}</a>
+              ))}
             </div>
             <nav className="dispatch-index" aria-label="Portfolio sections">
               <a href="#f1-work"><span>01</span> Project index</a>

@@ -55,6 +55,10 @@ export default function ProjectCard({ project }: { project: Project }) {
           ))}
         </ul>
       ) : null}
+
+      {project.outcome ? (
+        <p className="project-outcome"><strong>Result</strong> {project.outcome}</p>
+      ) : null}
     </article>
   );
 }

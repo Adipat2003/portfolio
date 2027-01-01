@@ -541,6 +541,7 @@ export default function WillisRiverfront({
 					<p><b>Explore</b> by dragging or swiping to pan. Pinch or use + and − to zoom, then pick a place for notes.</p>
 					<button type="button" onClick={() => { setExploreHelpOpen(false); requestAnimationFrame(() => exploreHelpTrigger.current?.focus({ preventScroll: true })); }}>Dismiss</button>
 				</aside> : null}
+				<p id="atlas-explore-controls-help" className="sr-only">Arrow keys pan the map. Shift plus arrow keys orbit. Plus and minus zoom. Press Escape to close a selected place.</p>
 				</div>
 				{placeDrawerOpen ? <aside className="explore-drawer" aria-label={selection ? "Selected place" : "Places in Chicago"}>
 					{selection ? <>

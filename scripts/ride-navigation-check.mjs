@@ -52,6 +52,7 @@ let previous = -1;
 for (let step = 0; step <= 20; step++) {
   const value = settleEase(step / 20);
   assert.ok(value > previous && value >= 0 && value <= 1, "the settle curve only moves forward");
+  assert.ok(Math.abs(value + settleEase(1 - step / 20) - 1) < 1e-12, "the settle curve is symmetric around its midpoint");
   previous = value;
 }
 assert.ok(Math.abs(settleEase(0)) === 0 && Math.abs(settleEase(1) - 1) < 1e-12, "the sweep spans the whole target");

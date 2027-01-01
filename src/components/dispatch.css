@@ -335,6 +335,26 @@
   font-size: 14px;
   line-height: 1.55;
 }
+#view-dispatch .hero-action-secondary:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+#view-dispatch .project-outcome {
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.55;
+}
+#view-dispatch .project-outcome strong {
+  margin-right: 5px;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
 @media (max-width: 760px) {
   #view-dispatch .dispatch-hero { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   #view-dispatch .dispatch-landmark-art { min-height: 250px; }
