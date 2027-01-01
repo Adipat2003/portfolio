@@ -152,7 +152,7 @@ export default async function ProjectPage({
             <p className={styles.eyebrow}>Continue through the work</p>
             <h2 id="d-related">Related projects</h2>
             <ul>
-              {relatedProjects.map(({ project: related, sharedTags }) => (
+              {relatedProjects.map(({ project: related, sharedTags, sameExperience }) => (
                 <li key={related.slug}>
                   <a href={`/portfolio/projects/${related.slug}/`}>
                     <span>{related.title}</span>
