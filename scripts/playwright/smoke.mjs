@@ -262,7 +262,22 @@ try {
 		await page.locator(".station-panel .station-heading").waitFor();
 		// The post-deploy spot check runs three viewports; MATRIX_FULL runs all nine.
 		const matrix = await checkMatrix(page, "guide", process.env.MATRIX_FULL !== "1");
-		console.log(JSON.stringify({ result: "passed", baseUrl: baseUrl.href, cacheDisabled: true, matrix }, null, 2));
+		await page.goto(new URL("#atlas-explore", baseUrl).href, { waitUntil: "domcontentloaded" });
+		await page.locator(".explore-context-help").waitFor();
+		const exploreHelpMatrix = [];
+		for (const viewport of [{ width: 320, height: 844 }, { width: 390, height: 844 }, { width: 1280, height: 600 }]) {
+			await page.setViewportSize(viewport);
+			const geometry = await page.evaluate(() => {
+				const dock = document.querySelector(".explore-dock").getBoundingClientRect();
+				const hint = document.querySelector(".explore-context-help").getBoundingClientRect();
+				return { dockBottom: dock.bottom, hintTop: hint.top, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+			});
+			assert.ok(geometry.hintTop >= geometry.dockBottom, `${viewport.width}x${viewport.height}: Explore hint clears the dock`);
+			assert.ok(geometry.overflow <= 0, `${viewport.width}x${viewport.height}: Explore has no horizontal overflow`);
+			await capture(page, `spot-explore-help-${viewport.width}x${viewport.height}`);
+			exploreHelpMatrix.push({ viewport: `${viewport.width}x${viewport.height}`, dockBottom: Math.round(geometry.dockBottom), hintTop: Math.round(geometry.hintTop), overflow: geometry.overflow });
+		}
+		console.log(JSON.stringify({ result: "passed", baseUrl: baseUrl.href, cacheDisabled: true, matrix, exploreHelpMatrix }, null, 2));
 	} else {
 		// Keyboard focus is visible from the first control, and the facade switch
 		// keeps both titles.
@@ -306,6 +321,11 @@ try {
 		await dispatchOnlyDetail.goto(await dispatchOnlyLink.evaluate((link) => link.href));
 		await dispatchOnlyDetail.getByRole("heading", { name: "Glanss" }).waitFor();
 		assert.ok(await dispatchOnlyDetail.getByText(/moving the backend to Rust/).isVisible(), "project detail includes the Rust decision");
+		const dispatchFallback = dispatchOnlyDetail.locator(".detail-head .back a").first();
+		assert.equal(await dispatchFallback.getAttribute("href"), "/portfolio/", "direct project entry keeps a no-JavaScript Dispatch fallback");
+		await dispatchFallback.click();
+		await dispatchOnlyDetail.waitForURL("**/portfolio/");
+		assert.ok(await dispatchOnlyDetail.locator("#view-dispatch").isVisible(), "the no-JavaScript return link opens Dispatch");
 		await dispatchOnlyDetail.goto(new URL("projects/metaglasses/", baseUrl).href);
 		await dispatchOnlyDetail.waitForURL("**/projects/glanss/");
 		await dispatchOnlyDetail.getByRole("heading", { name: "Glanss" }).waitFor();
@@ -462,6 +482,39 @@ try {
 		// Explore uses an interactive MapLibre map with a dock and drawers.
 		await page.locator('.willis-riverfront[data-mode="explore"][data-renderer="ready"] .atlas-maplibre-explore .maplibregl-canvas').waitFor({ timeout: 90_000 });
 		await aerialTile;
+		const exploreHelp = page.locator("#atlas-explore-help");
+		const exploreHelpToggle = page.getByRole("button", { name: "Help", exact: true });
+		assert.ok(await exploreHelp.isVisible(), "first entry to Explore explains the map controls");
+		assert.equal(await exploreHelpToggle.getAttribute("aria-expanded"), "true");
+		await exploreHelpToggle.click();
+		assert.equal(await exploreHelp.count(), 0, "the Explore help toggle dismisses the hint");
+		await exploreHelpToggle.click();
+		await exploreHelp.waitFor();
+		await exploreHelp.getByRole("button", { name: "Dismiss" }).click();
+		assert.equal(await exploreHelp.count(), 0, "the Explore hint has a working Dismiss action");
+		await exploreHelpToggle.click();
+		await exploreHelp.waitFor();
+		for (const viewport of [{ width: 320, height: 844 }, { width: 390, height: 844 }, { width: 1280, height: 600 }]) {
+			await page.setViewportSize(viewport);
+			const chrome = await page.evaluate(() => {
+				const dock = document.querySelector(".explore-dock").getBoundingClientRect();
+				const hint = document.querySelector(".explore-context-help").getBoundingClientRect();
+				return { dock: { top: dock.top, bottom: dock.bottom }, hint: { top: hint.top, bottom: hint.bottom }, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+			});
+			assert.ok(chrome.hint.top >= chrome.dock.bottom, `${viewport.width}x${viewport.height}: Explore hint clears the wrapped dock`);
+			assert.ok(chrome.overflow <= 0, `${viewport.width}x${viewport.height}: Explore dock and hint do not cause page overflow`);
+		}
+		await page.setViewportSize({ width: 390, height: 844 });
+		const mobileDismiss = page.locator("#atlas-explore-help button");
+		const dismissReceivesPointer = await mobileDismiss.evaluate((button) => {
+			const bounds = button.getBoundingClientRect();
+			const hit = document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);
+			return hit === button || button.contains(hit);
+		});
+		assert.ok(dismissReceivesPointer, "the phone Explore hint Dismiss button receives pointer input above the Ask launcher");
+		await mobileDismiss.click();
+		assert.equal(await page.locator("#atlas-explore-help").count(), 0, "the phone Explore hint dismisses on a real click");
+		await page.setViewportSize({ width: 1440, height: 900 });
 		const exploreScroll = await page.evaluate(() => scrollY);
 		await page.mouse.move(720, 450);
 		await page.mouse.wheel(0, -400);
@@ -538,6 +591,16 @@ try {
 		await page.locator(".station-panel .station-heading").waitFor();
 		assert.equal(await page.locator(".station-panel .station-heading").textContent(), "Clark/Lake");
 		assert.equal(await page.locator(".trip-strip .strip-counter").textContent(), "STOP 1 OF 9");
+		const rideHelp = page.locator("#atlas-ride-help");
+		const rideHelpToggle = page.getByRole("button", { name: "Ride help", exact: true });
+		assert.ok(await rideHelp.isVisible(), "first entry to the guided ride explains scrolling and stops");
+		assert.equal(await rideHelpToggle.getAttribute("aria-expanded"), "true");
+		await rideHelpToggle.click();
+		assert.equal(await rideHelp.count(), 0, "the Ride help toggle dismisses the hint");
+		await rideHelpToggle.click();
+		await rideHelp.waitFor();
+		await rideHelp.getByRole("button", { name: "Dismiss" }).click();
+		assert.equal(await rideHelp.count(), 0, "the Ride hint has a working Dismiss action");
 		assert.equal((await page.locator(".trip-strip .trip-line").textContent()).trim(), "Blue Line");
 		assert.ok(await page.locator(".station-panel .station-project a").isVisible(), "the project stop links its Dispatch detail page");
 		await capture(page, "ride-clark-lake");
@@ -758,6 +821,24 @@ try {
 		await dispatchGuideDialog.locator(".answer .ask-result").first().waitFor();
 		assert.ok(await dispatchGuideDialog.locator(".answer .src").first().isVisible(), "the Dispatch guide answer keeps its source");
 		await page.getByRole("button", { name: "Close guide" }).click();
+		await page.getByRole("group", { name: "Filter by tag" }).getByRole("button", { name: "offline-first" }).click();
+		await projectSearch.fill("offline");
+		const dispatchReturnScroll = await page.evaluate(() => scrollY);
+		await page.locator(".project-card a[href^='/portfolio/projects/offline-sync-engine/']").first().click();
+		await page.waitForURL(/\/projects\/offline-sync-engine\/$/);
+		const returnLink = page.getByRole("link", { name: /Return to previous view/ });
+		const filteredReturn = new URL(await returnLink.getAttribute("href"), baseUrl);
+		assert.equal(filteredReturn.searchParams.get("q"), "offline", "the project return link preserves the text filter");
+		assert.equal(filteredReturn.searchParams.get("tag"), "offline-first", "the project return link preserves the tag filter");
+		await returnLink.click();
+		await page.waitForFunction(() => {
+			const url = new URL(location.href);
+			return url.pathname === "/portfolio/" && url.searchParams.get("q") === "offline" && url.searchParams.get("tag") === "offline-first";
+		});
+		assert.equal(await projectSearch.inputValue(), "offline", "returning from a project restores the text filter");
+		assert.equal(await page.getByRole("group", { name: "Filter by tag" }).getByRole("button", { name: "offline-first" }).getAttribute("aria-pressed"), "true", "returning from a project restores the tag filter");
+		await page.waitForFunction((expected) => Math.abs(scrollY - expected) <= 2, dispatchReturnScroll);
+		await page.getByRole("button", { name: "Clear filters" }).click();
 		await Promise.all([
 			page.waitForURL(/\/projects\/offline-sync-engine\/?$/),
 			page.locator(".dispatch-experience").getByRole("link", { name: "Offline sync for rail-yard inspections" }).click(),
@@ -770,9 +851,24 @@ try {
 		await page.setViewportSize({width:1440,height:900});
 		await Promise.all([
 			page.waitForURL(/\/portfolio\/?$/),
-			page.locator('.detail-head a[href="/portfolio/"]').click(),
+			page.locator('.detail-head .back a').getByText("The Dispatch", { exact: true }).click(),
 		]);
 		assert.ok(await page.locator("#view-dispatch").count());
+
+		await page.goto(new URL("#atlas-ride", baseUrl).href, { waitUntil: "domcontentloaded" });
+		await page.locator(".station-panel .station-heading").waitFor();
+		await page.locator(".trip-stop").nth(4).click();
+		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.guideStop === "40560");
+		const atlasScroll = await page.evaluate(() => scrollY);
+		const atlasProject = page.locator(".station-panel .station-project a");
+		await Promise.all([page.waitForURL(/\/projects\/[^/]+\/$/), atlasProject.click()]);
+		assert.ok(await page.locator('.detail-head .back a').getByText("The Dispatch", { exact: true }).count() >= 1, "Atlas-origin project detail keeps a direct Dispatch link");
+		assert.ok(await page.locator('.detail-head .back a').getByText("The Atlas", { exact: true }).count() >= 1, "Atlas-origin project detail keeps a direct Atlas link");
+		await page.getByRole("link", { name: /Return to previous view/ }).click();
+		await page.waitForURL(/#atlas-ride$/);
+		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.guideStop === "40560");
+		await page.waitForFunction((expected) => Math.abs(scrollY - expected) <= 2, atlasScroll);
+		assert.equal(new URL(page.url()).hash, "#atlas-ride", "Atlas project return restores the ride facade");
 		await page.close();
 
 		// The phone: two full phases by touch, and the strip drags horizontally.
