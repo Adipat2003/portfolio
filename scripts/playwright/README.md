@@ -41,6 +41,12 @@ For the full run against a Pages-format static build, set
 `http://localhost:3000/atlas-fixture`. The browser intercepts the service
 arrival requests used in the terminal checks.
 
+The shared guide race and service-fault regressions use
+`https://portfolio-qa.invalid` as a browser-intercepted fixture host. Build the
+local preview with `NEXT_PUBLIC_SERVICE_URL=https://portfolio-qa.invalid`; the
+browser script fulfills every matching request locally. Do not deploy this
+fixture build.
+
 The default pass checks the Atlas preview, guided ride and independent free
 roam, plus the static Dispatch. It verifies the nine ride stage geometries
 in `AGENTS.md` at a settled mid-ride stop. It also exercises the guided wheel

@@ -388,6 +388,27 @@ try {
 		await motionPage.close();
 
 		const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+		let failNextGlanss = false;
+		await page.route("**/ask-model", async (route) => {
+			const question = route.request().postDataJSON()?.question;
+			if (question === "tell me about glanss" && failNextGlanss) {
+				failNextGlanss = false;
+				await route.fulfill({ status: 503, body: "service unavailable" });
+				return;
+			}
+			if (question === "tell me about glanss") {
+				await new Promise((resolve) => setTimeout(resolve, 2200));
+				try {
+					await route.fulfill({ json: { grounded: true, answer: "STALE answer from the earlier question", sources: [] } });
+				} catch { /* The client should abort superseded requests. */ }
+				return;
+			}
+			if (question === "how do I contact Aditya") {
+				await route.fulfill({ json: { grounded: true, answer: "CURRENT answer for the latest question", sources: [] } });
+				return;
+			}
+			await route.fulfill({ json: { grounded: false, answer: "" } });
+		});
 		const lightingDate = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", dateStyle: "long" }).format(new Date());
 		await page.route("**/willis-lighting", (route) => route.fulfill({
 			json: { lighting: { date: lightingDate, colors: "Red & Black", palette: ["#e24353", "#33333b"] } },
@@ -816,11 +837,29 @@ try {
 		await projectSearch.fill("offline");
 		assert.match(await page.getByRole("status").first().innerText(), /[1-9]\d* of \d+ projects/i);
 		await page.getByRole("button", { name: "Clear filters" }).click();
-		await page.getByRole("button", { name: "How does the offline sync stay correct?" }).click();
+		const offlinePrompt = page.getByRole("button", { name: "How does the offline sync stay correct?" });
+		await offlinePrompt.click();
 		const dispatchGuideDialog = page.getByRole("dialog", { name: "Ask about Aditya's work" });
 		await dispatchGuideDialog.locator(".answer .ask-result").first().waitFor();
 		assert.ok(await dispatchGuideDialog.locator(".answer .src").first().isVisible(), "the Dispatch guide answer keeps its source");
-		await page.getByRole("button", { name: "Close guide" }).click();
+		await page.keyboard.press("Escape");
+		await dispatchGuideDialog.waitFor({ state: "hidden" });
+		assert.equal(await offlinePrompt.evaluate((button) => document.activeElement === button), true, "closing a prompt-opened guide restores focus to its prompt");
+		await askLauncher.click();
+		const qaAskDialog = page.getByRole("dialog", { name: "Ask about Aditya's work" });
+		const qaAskInput = qaAskDialog.getByRole("searchbox", { name: "Ask a question about Aditya's work" });
+		await qaAskInput.fill("tell me about glanss");
+		await qaAskDialog.getByRole("button", { name: "Ask", exact: true }).click();
+		await qaAskInput.fill("how do I contact Aditya");
+		await qaAskDialog.getByRole("button", { name: "Ask", exact: true }).click();
+		await qaAskDialog.getByText("CURRENT answer for the latest question", { exact: true }).waitFor();
+		await page.waitForTimeout(2400);
+		assert.equal(await qaAskDialog.getByText("STALE answer from the earlier question", { exact: true }).count(), 0, "a late service response cannot replace the latest answer");
+		failNextGlanss = true;
+		await qaAskInput.fill("tell me about glanss");
+		await qaAskDialog.getByRole("button", { name: "Ask", exact: true }).click();
+		await qaAskDialog.getByRole("heading", { name: "Glanss", exact: true }).waitFor();
+		await page.keyboard.press("Escape");
 		await page.getByRole("group", { name: "Filter by tag" }).getByRole("button", { name: "offline-first" }).click();
 		await projectSearch.fill("offline");
 		const dispatchReturnScroll = await page.evaluate(() => scrollY);

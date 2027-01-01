@@ -132,23 +132,50 @@ export default function AskBox({
   const [pending, setPending] = useState(false);
   const [polishing, setPolishing] = useState(false);
   const askedRequest = useRef<number | null>(null);
+  const requestVersion = useRef(0);
+  const requestController = useRef<AbortController | null>(null);
+  const graceTimer = useRef<number | null>(null);
+  const lifecycle = useRef(0);
   const examplesRef = useRef<HTMLDetailsElement>(null);
 
+  useEffect(() => {
+    const version = ++lifecycle.current;
+    return () => {
+      queueMicrotask(() => {
+        if (lifecycle.current !== version) return;
+        requestVersion.current += 1;
+        requestController.current?.abort();
+        requestController.current = null;
+        if (graceTimer.current !== null) window.clearTimeout(graceTimer.current);
+        graceTimer.current = null;
+      });
+    };
+  }, []);
+
   function ask(question: string) {
+    const version = ++requestVersion.current;
+    requestController.current?.abort();
+    requestController.current = null;
+    if (graceTimer.current !== null) window.clearTimeout(graceTimer.current);
+    graceTimer.current = null;
     setQuery(question);
     if (variant === "panel" && examplesRef.current) examplesRef.current.open = false;
     setPolished(null);
     setResults(null);
+    setPolishing(false);
     if (SERVICE_URL) {
       // The visitor never waits on the model. The grounded retrieval
       // answer renders after a short grace period (a warm model usually
       // answers within it), and the polished rephrase swaps in whenever
       // the hosted service lands. A cold service is never a dead screen.
+      const controller = new AbortController();
+      requestController.current = controller;
+      const isCurrent = () => version === requestVersion.current && requestController.current === controller && !controller.signal.aborted;
       setPending(true);
       let settled = false;
       const local = retrieve(question);
-      const grace = window.setTimeout(() => {
-        if (!settled) {
+      graceTimer.current = window.setTimeout(() => {
+        if (!settled && isCurrent()) {
           setResults(local);
           setPending(false);
           setPolishing(true);
@@ -158,23 +185,30 @@ export default function AskBox({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question }),
+        signal: controller.signal,
       })
         .then(async (res) => {
           if (!res.ok) throw new Error(`service ${res.status}`);
           const data = await res.json();
           if (data?.grounded !== true) throw new Error("not grounded");
+          if (!isCurrent()) return;
           settled = true;
-          window.clearTimeout(grace);
+          if (graceTimer.current !== null) window.clearTimeout(graceTimer.current);
+          graceTimer.current = null;
           setPolished({ answer: String(data.answer), sources: Array.isArray(data.sources) ? data.sources : [] });
         })
         .catch(() => {
+          if (!isCurrent()) return;
           settled = true;
-          window.clearTimeout(grace);
+          if (graceTimer.current !== null) window.clearTimeout(graceTimer.current);
+          graceTimer.current = null;
           setResults(local);
         })
         .finally(() => {
+          if (!isCurrent()) return;
           setPending(false);
           setPolishing(false);
+          requestController.current = null;
         });
       return;
     }
