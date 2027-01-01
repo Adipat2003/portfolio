@@ -79,6 +79,8 @@ export default function AtlasRide() {
 	const [chapter, setChapter] = useState<ChapterId>("featured");
 	const settled = useRef<ChapterStopMap>({});
 	const [menuOpen, setMenuOpen] = useState(false);
+	const [rideHelpOpen, setRideHelpOpen] = useState(true);
+	const rideHelpTrigger = useRef<HTMLButtonElement>(null);
 	const closeMenu = useCallback(() => setMenuOpen(false), []);
 	const followMode = useRef(false);
 	const [explorePan, setExplorePan] = useState<RiverPan>([0, 0]);
@@ -297,6 +299,7 @@ export default function AtlasRide() {
 			const y = window.scrollY;
 			schedule();
 			if (y === lastScroll) return;
+			if (!jumped.current && performance.now() - lastExplicitScrollInput < 400) setRideHelpOpen(false);
 			lastDirection = Math.sign(y - lastScroll);
 			lastScroll = y;
 			cancelSettle();
@@ -344,7 +347,8 @@ export default function AtlasRide() {
 			onInput();
 		};
 		const onKey = (event: KeyboardEvent) => {
-			if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) onInput();
+			if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key) &&
+				!(event.target as HTMLElement).closest("button,a,input,select,textarea,[role=slider]")) onInput();
 		};
 		const listeners = new AbortController();
 		const passive = { passive: true, signal: listeners.signal };
@@ -451,6 +455,7 @@ export default function AtlasRide() {
 					{mode === "guide" ? (
 						<>
 							<div className="trip-strip" ref={stripRef} role="group" aria-label="Trip progress">
+								<button ref={rideHelpTrigger} type="button" className="atlas-ride-help-toggle" aria-expanded={rideHelpOpen} aria-controls="atlas-ride-help" onClick={() => setRideHelpOpen((open) => !open)}>Ride help</button>
 								<span className="trip-line" style={{ ["--line-accent" as string]: lineBadge?.color ?? route.stops[0].color }}>
 									<span className="trip-line-badge" aria-hidden="true" />
 									{lineBadge?.lineName ?? route.stops[0].lineName}
@@ -464,7 +469,7 @@ export default function AtlasRide() {
 											aria-current={phase === index + 1 ? "step" : undefined}
 											className={`trip-stop${phase === index + 1 ? " hit" : index + 1 < phase ? " past" : ""}${stop.covered ? "" : " is-schematic"}`}
 											style={{ ["--accent-dot" as string]: stop.color }}
-											onClick={() => jumpToStop(index + 1)}
+											onClick={() => { setRideHelpOpen(false); jumpToStop(index + 1); }}
 										>
 											<i className="trip-stop-dot" aria-hidden="true" />
 											<em>{stop.terminal ? "Terminal" : stop.name}</em>
@@ -478,6 +483,10 @@ export default function AtlasRide() {
 									Routes
 								</button>
 							</div>
+							{rideHelpOpen ? <aside id="atlas-ride-help" className="atlas-context-help" aria-label="Ride controls">
+								<p><b>Ride</b> by scrolling. Pick a stop to jump, or open Routes to switch lines.</p>
+								<button type="button" onClick={() => { setRideHelpOpen(false); requestAnimationFrame(() => rideHelpTrigger.current?.focus({ preventScroll: true })); }}>Dismiss</button>
+							</aside> : null}
 
 							{atTerminal ? (
 								<div className="ride-overlay terminal-overlay" role="status" aria-live="polite">

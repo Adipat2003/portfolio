@@ -203,6 +203,8 @@ export default function WillisRiverfront({
 	const [activeDiscovery, setActiveDiscovery] = useState<AtlasDiscovery | null>(null);
 	const [guideOpen, setGuideOpen] = useState(false);
 	const [explorePanel, setExplorePanel] = useState<"places" | "conditions" | null>(null);
+	const [exploreHelpOpen, setExploreHelpOpen] = useState(true);
+	const exploreHelpTrigger = useRef<HTMLButtonElement>(null);
 	const guideTrigger = useRef<HTMLButtonElement>(null);
 	const placesTrigger = useRef<HTMLButtonElement>(null);
 	const placeCloseTrigger = useRef<HTMLButtonElement>(null);
@@ -434,7 +436,10 @@ export default function WillisRiverfront({
 		placesTrigger.current?.focus({ preventScroll: true });
 	};
 	return (
-		<section className="willis-riverfront" aria-label={guided ? "Guided Chicago ride" : exploring ? "Explore Chicago map" : "Choose an Atlas route"} data-renderer={renderer} data-mode={mode} data-guide-stop={guideStop?.id} data-time={time} data-weather={weather} onKeyDown={(event) => {
+		<section className="willis-riverfront" aria-label={guided ? "Guided Chicago ride" : exploring ? "Explore Chicago map" : "Choose an Atlas route"} data-renderer={renderer} data-mode={mode} data-guide-stop={guideStop?.id} data-time={time} data-weather={weather} onPointerDown={(event) => {
+			if (exploring && (event.target as HTMLElement).closest(".atlas-maplibre-explore,.riverfront-vista")) setExploreHelpOpen(false);
+		}} onKeyDown={(event) => {
+			if (exploring && ["Enter", " "].includes(event.key) && (event.target as HTMLElement).closest(".atlas-maplibre-explore,.riverfront-vista")) setExploreHelpOpen(false);
 			if (event.key !== "Escape" || event.defaultPrevented) return;
 			if (selection) closeDetail();
 			else if (explorePanel) setExplorePanel(null);
@@ -505,6 +510,7 @@ export default function WillisRiverfront({
 				setGuideOpen(false);
 			}} />
 			{exploring ? <>
+				<div className="explore-chrome">
 				<nav className="explore-dock" aria-label="Explore map">
 					<button type="button" className="explore-dock-brand" onClick={() => { setExplorePanel(null); setSelection(null); mapLibreExplore.current?.fitCity(); }} aria-label="Return to Chicago overview"><span aria-hidden="true">✳</span><b>Chicago</b></button>
 					<span className="explore-dock-rule" aria-hidden="true" />
@@ -523,9 +529,19 @@ export default function WillisRiverfront({
 					}}>Conditions</button>
 					<button type="button" aria-label="Zoom out" disabled={!cityReady} onClick={() => mapLibreExplore.current?.zoomBy(1 / 1.5)}>−</button>
 					<button type="button" aria-label="Zoom in" disabled={!cityReady} onClick={() => mapLibreExplore.current?.zoomBy(1.5)}>+</button>
+					<button ref={exploreHelpTrigger} type="button" className="explore-help-toggle" aria-expanded={exploreHelpOpen} aria-controls="atlas-explore-help" onClick={() => setExploreHelpOpen((open) => {
+						const opening = !open;
+						if (opening) { setExplorePanel(null); setSelection(null); setActiveDiscovery(null); }
+						return opening;
+					})}>Help</button>
 					<button type="button" aria-pressed={ctaVisible} disabled={!cityReady} onClick={() => setShowCta(!ctaVisible)}>CTA</button>
 					<button type="button" className="explore-dock-ride" onClick={enterGuide}>{enterGuideLabel ?? "Ride the L"}</button>
 				</nav>
+				{exploreHelpOpen && !placeDrawerOpen && !conditionsDrawerOpen ? <aside id="atlas-explore-help" className="atlas-context-help explore-context-help" aria-label="Explore controls">
+					<p><b>Explore</b> by dragging or swiping to pan. Pinch or use + and − to zoom, then pick a place for notes.</p>
+					<button type="button" onClick={() => { setExploreHelpOpen(false); requestAnimationFrame(() => exploreHelpTrigger.current?.focus({ preventScroll: true })); }}>Dismiss</button>
+				</aside> : null}
+				</div>
 				{placeDrawerOpen ? <aside className="explore-drawer" aria-label={selection ? "Selected place" : "Places in Chicago"}>
 					{selection ? <>
 						<div className="explore-drawer-head"><p>PLACE / FIELD NOTES</p><button ref={placeCloseTrigger} type="button" onClick={closeDetail} aria-label="Close place details"><CloseIcon /></button></div>
