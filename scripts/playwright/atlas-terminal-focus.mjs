@@ -15,13 +15,18 @@ const browser = await chromium.launch({ headless: true, args: ["--enable-unsafe-
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 let releaseSelected;
 const selectedPending = new Promise((resolve) => { releaseSelected = resolve; });
+let selectedCalls = 0;
 await page.route("**/transit?*", async (route) => {
 	const stationId = new URL(route.request().url()).searchParams.get("station");
-	if (stationId === "40260") await selectedPending;
+	if (stationId === "40260") {
+		selectedCalls += 1;
+		if (selectedCalls === 1) await selectedPending;
+	}
+	const available = stationId !== "40260" || selectedCalls > 1;
 	await route.fulfill({
 		status: 200,
 		json: {
-			available: true,
+			available,
 			station_id: stationId,
 			stations: [
 				{ id: "40380", name: "Clark/Lake" },
@@ -29,17 +34,73 @@ await page.route("**/transit?*", async (route) => {
 				{ id: "40730", name: "Washington/Wells" },
 				{ id: "40040", name: "Quincy/Wells" },
 			],
-			arrivals: [],
+			arrivals: available ? [
+				{ line: "blue", destination: "Forest Park", direction: "Approaching", minutes: 0, isApproaching: true, isDelayed: false, isScheduled: false },
+				{ line: "green", destination: "Ashland/63rd", direction: "Inner Loop platform", minutes: 3, isApproaching: false, isDelayed: false, isScheduled: false },
+				{ line: "orange", destination: "Midway", direction: "Inner Loop platform", minutes: 5, isApproaching: false, isDelayed: false, isScheduled: false },
+			] : [],
 		},
 	});
 });
+
+async function openTerminal(targetPage) {
+	await targetPage.getByRole("button", { name: "Jump to The terminal", exact: true }).click({ timeout: 6000 });
+	await targetPage.locator(".terminal-card").waitFor({ timeout: 6000 });
+	await targetPage.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.guideStop === "terminal");
+}
+
+async function selectChapter(targetPage, id, label) {
+	await targetPage.locator(".trip-strip-menu").click({ timeout: 6000 });
+	const menu = targetPage.getByRole("dialog", { name: "Routes" });
+	await menu.getByRole("button", { name: new RegExp(label) }).click({ timeout: 6000 });
+	await targetPage.waitForFunction((chapter) => document.querySelector("#atlas-ride")?.getAttribute("data-guide-chapter") === chapter, id);
+}
 
 try {
 	await page.goto(new URL("#atlas-ride", baseUrl).href, { waitUntil: "domcontentloaded", timeout: 15000 });
 	await page.locator(".trip-strip").waitFor({ timeout: 12000 });
 	await page.getByRole("button", { name: "Jump to The terminal", exact: true }).click({ timeout: 6000 });
-	await page.locator(".terminal-card .transit-board").waitFor({ timeout: 6000 });
+	await page.locator(".terminal-card").waitFor({ timeout: 6000 });
 	await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.guideStop === "terminal");
+	assert.equal(await page.locator(".terminal-card").getAttribute("role"), "region", "terminal content is a labeled region, not a live status wrapper");
+	assert.equal(await page.locator(".terminal-transit").evaluate((element) => element.open), false, "Loop arrivals are folded on arrival");
+	assert.equal(await page.locator(".terminal-card .transit-board").isVisible(), false, "folded arrivals do not cover the terminal question field");
+	const terminalInput = page.getByRole("searchbox", { name: "Ask a question about Aditya's work" });
+	assert.equal(await terminalInput.isVisible(), true, "Ask AI input is visible in the terminal");
+	await terminalInput.fill("What did you build at the hackathon?");
+	await terminalInput.press("Enter");
+	await page.waitForFunction(() => Boolean(document.querySelector(".terminal-card .answer .src")?.textContent?.trim()));
+	assert.match(await page.locator(".terminal-card .answer").innerText(), /Project record:|Impact figure:|example/i, "inline answer keeps its source");
+	await page.locator(".terminal-transit > summary").click();
+	await page.locator(".terminal-card .transit-board").waitFor({ state: "visible", timeout: 6000 });
+	const terminalGeometry = await page.evaluate(() => {
+		const bounds = (selector) => {
+			const element = document.querySelector(selector);
+			if (!element) return null;
+			const rect = element.getBoundingClientRect();
+			return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, height: rect.height };
+		};
+		return {
+			viewport: { width: innerWidth, height: innerHeight },
+			card: bounds(".terminal-card"),
+			strip: bounds(".trip-strip"),
+			input: bounds(".terminal-card .ask-input"),
+			actions: bounds(".terminal-actions"),
+			overflow: document.documentElement.scrollWidth - innerWidth,
+			launcherVisible: (() => {
+				const launcher = document.querySelector(".ask-launcher");
+				return Boolean(launcher && getComputedStyle(launcher).display !== "none" && getComputedStyle(launcher).visibility !== "hidden");
+			})(),
+		};
+	});
+	assert.ok(terminalGeometry.card && terminalGeometry.strip && terminalGeometry.card.top >= terminalGeometry.strip.bottom,
+		`terminal clears the measured trip strip: ${JSON.stringify(terminalGeometry)}`);
+	assert.ok(terminalGeometry.card && terminalGeometry.card.bottom <= terminalGeometry.viewport.height + 1, `terminal fits viewport: ${JSON.stringify(terminalGeometry)}`);
+	assert.ok(terminalGeometry.input && terminalGeometry.input.top >= terminalGeometry.card.top && terminalGeometry.input.bottom <= terminalGeometry.viewport.height,
+		`inline question field is visible: ${JSON.stringify(terminalGeometry)}`);
+	assert.ok(terminalGeometry.actions && terminalGeometry.actions.bottom <= terminalGeometry.viewport.height + 1, `journey actions are visible: ${JSON.stringify(terminalGeometry)}`);
+	assert.equal(terminalGeometry.overflow, 0, "terminal has no horizontal overflow");
+	assert.equal(terminalGeometry.launcherVisible, false, "terminal uses inline Ask AI without the floating dot");
 	const selectedStation = page.getByRole("button", { name: "State/Lake", exact: true });
 	await page.evaluate(() => {
 		const board = document.querySelector(".transit-board");
@@ -73,6 +134,10 @@ try {
 		`programmatic correction stays within two stage heights: ${JSON.stringify(selection.alignment)}`);
 	assert.equal(selection.sameBoard, true, "station selection does not remount the transit board");
 	assert.equal(selection.pressed, "State/Lake", "the station selection completes");
+	releaseSelected();
+	await page.locator('.transit-board[data-station="40260"][data-state="unavailable"]').waitFor({ timeout: 6000 });
+	await page.getByRole("button", { name: /Retry live arrivals/i }).click({ timeout: 6000 });
+	await page.locator('.transit-board[data-station="40260"][data-state="available"]').waitFor({ timeout: 6000 });
 	await page.waitForTimeout(1250);
 	const settled = await page.evaluate(() => ({
 		stop: document.querySelector(".willis-riverfront")?.dataset.guideStop,
@@ -108,6 +173,57 @@ try {
 	});
 	await page.locator(".terminal-overlay").waitFor({ state: "detached", timeout: 3000 });
 
+	await openTerminal(page);
+	await page.getByRole("button", { name: /Next chapter.*Brown Line/ }).click({ timeout: 6000 });
+	await page.waitForFunction(() => document.querySelector("#atlas-ride")?.getAttribute("data-guide-chapter") === "brn");
+	const canvasMenu = page.getByRole("button", { name: "Route menu", exact: true });
+	await canvasMenu.click({ timeout: 6000 });
+	const routeDialog = page.getByRole("dialog", { name: "Routes" });
+	await routeDialog.waitFor({ timeout: 6000 });
+	await routeDialog.getByRole("button", { name: /Blue Line.*Downtown subway/ }).click({ timeout: 6000 });
+	await page.waitForFunction(() => document.querySelector("#atlas-ride")?.getAttribute("data-guide-chapter") === "blue");
+
+	await openTerminal(page);
+	await page.locator(".trip-strip-menu").click({ timeout: 6000 });
+	const stripDialog = page.getByRole("dialog", { name: "Routes" });
+	await stripDialog.getByRole("button", { name: /Red Line.*North through downtown/ }).click({ timeout: 6000 });
+	await page.waitForFunction(() => document.querySelector("#atlas-ride")?.getAttribute("data-guide-chapter") === "red");
+
+	for (const next of [
+		{ id: "brn", label: "Brown Line" },
+		{ id: "g", label: "Green Line" },
+		{ id: "org", label: "Orange Line" },
+		{ id: "pink", label: "Pink Line" },
+		{ id: "p", label: "Purple Line" },
+		{ id: "y", label: "Yellow Line" },
+	]) {
+		await openTerminal(page);
+		await page.getByRole("button", { name: new RegExp(`Next chapter.*${next.label}`) }).click({ timeout: 6000 });
+		await page.waitForFunction((chapter) => document.querySelector("#atlas-ride")?.getAttribute("data-guide-chapter") === chapter, next.id);
+	}
+	await openTerminal(page);
+	assert.equal(await page.getByRole("button", { name: /Next chapter/ }).count(), 0, "the last chapter has no unavailable next action");
+	const firstStopLabel = await page.locator(".trip-stop").first().getAttribute("aria-label");
+	await page.getByRole("button", { name: "Ride again", exact: true }).click({ timeout: 6000 });
+	await page.waitForFunction(() => document.querySelector("#atlas-ride")?.getAttribute("data-guide-phase") === "1");
+	assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), firstStopLabel, "Ride again restores focus to the first stop");
+	await openTerminal(page);
+	await page.getByRole("button", { name: "Explore Chicago", exact: true }).click({ timeout: 6000 });
+	await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.mode === "explore");
+	assert.match(new URL(page.url()).hash, /atlas-explore/, "Explore Chicago changes to the free exploration chapter");
+
+	const finishPage = await browser.newPage({ viewport: { width: 1280, height: 600 } });
+	try {
+		await finishPage.goto(new URL("#atlas-ride", baseUrl).href, { waitUntil: "domcontentloaded", timeout: 15000 });
+		await finishPage.locator(".trip-strip").waitFor({ timeout: 12000 });
+		await openTerminal(finishPage);
+		await finishPage.getByRole("button", { name: "Finish ride", exact: true }).click({ timeout: 6000 });
+		await finishPage.waitForFunction(() => document.activeElement === document.querySelector("#atlas-end a"));
+		assert.equal(await finishPage.locator("#atlas-end").isVisible(), true, "Finish ride reaches the portfolio end chapter");
+	} finally {
+		await finishPage.close();
+	}
+
 	const shortPage = await browser.newPage({ viewport: { width: 1280, height: 600 } });
 	let releaseShortSelected;
 	const shortSelectedPending = new Promise((resolve) => { releaseShortSelected = resolve; });
@@ -133,6 +249,7 @@ try {
 		await shortPage.goto(new URL("#atlas-ride", baseUrl).href, { waitUntil: "domcontentloaded", timeout: 15000 });
 		await shortPage.locator(".trip-strip").waitFor({ timeout: 12000 });
 		await shortPage.getByRole("button", { name: "Jump to The terminal", exact: true }).click({ timeout: 6000 });
+		await shortPage.locator(".terminal-transit > summary").click();
 		await shortPage.locator('.transit-board[data-station="40380"][data-state="empty"]').waitFor({ timeout: 6000 });
 		await shortPage.evaluate(() => {
 			const board = document.querySelector(".transit-board");
@@ -163,6 +280,18 @@ try {
 		assert.equal(shortResult.stop, "terminal", "short laptop alignment keeps terminal mounted");
 		assert.equal(shortResult.sameBoard, true, "short laptop station click does not remount the board");
 		assert.equal(shortResult.alignmentWithinBound, true, "short laptop auto alignment stays within two stage heights");
+		assert.equal(await shortPage.locator(".terminal-card .ask-input").isVisible(), true, "short laptop keeps inline Ask AI visible");
+		assert.equal(await shortPage.getByRole("button", { name: "Finish ride", exact: true }).isVisible(), true, "short laptop keeps finish visible");
+		const shortScrollY = await shortPage.evaluate(() => window.scrollY);
+		assert.equal(await shortPage.evaluate(() => {
+			const card = document.querySelector(".terminal-card");
+			return Boolean(card && card.scrollHeight > card.clientHeight);
+		}), true, "short laptop terminal content is scrollable");
+		await shortPage.locator(".terminal-card").focus();
+		await shortPage.locator(".terminal-card").press("PageDown");
+		await shortPage.waitForFunction(() => (document.querySelector(".terminal-card")?.scrollTop ?? 0) > 0);
+		assert.equal(await shortPage.evaluate(() => window.scrollY), shortScrollY, "keyboard scrolling stays inside the short laptop terminal");
+		assert.equal(await shortPage.locator(".terminal-card").count(), 1, "keyboard scrolling keeps the terminal mounted");
 	} finally {
 		releaseShortSelected();
 		await shortPage.close();
@@ -193,9 +322,18 @@ try {
 	try {
 		await touchPage.goto(new URL("#atlas-ride", baseUrl).href, { waitUntil: "domcontentloaded", timeout: 15000 });
 		await touchPage.locator(".trip-strip").waitFor({ timeout: 12000 });
+		await touchPage.getByRole("button", { name: "Route menu", exact: true }).click({ timeout: 6000 });
+		await touchPage.getByRole("dialog", { name: "Routes" }).waitFor({ timeout: 6000 });
+		await touchPage.keyboard.press("Escape");
+		assert.equal(await touchPage.evaluate(() => document.activeElement?.getAttribute("class")), "riverfront-menu", "Escape returns focus to the phone route menu control");
 		await touchPage.getByRole("button", { name: "Jump to The terminal", exact: true }).click({ timeout: 6000 });
+		await touchPage.locator(".terminal-transit > summary").click();
 		await touchPage.locator(".terminal-card .transit-board").waitFor({ timeout: 6000 });
 		await touchPage.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.guideStop === "terminal");
+		assert.equal(await touchPage.locator(".terminal-card .ask-input").isVisible(), true, "phone keeps inline Ask AI visible");
+		assert.equal(await touchPage.getByRole("button", { name: "Finish ride", exact: true }).isVisible(), true, "phone keeps finish visible");
+		assert.equal(await touchPage.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "phone terminal has no horizontal overflow");
+		assert.equal(await touchPage.locator(".ask-launcher").isVisible(), false, "phone terminal has no duplicate Ask AI dot");
 		await touchPage.evaluate(() => {
 			const board = document.querySelector(".transit-board");
 			if (!board) throw new Error("Touch transit board did not mount");

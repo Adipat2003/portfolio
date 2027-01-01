@@ -26,7 +26,7 @@ import { CHAPTERS, NEXT_CHAPTER, type ChapterId } from "@/content/atlas-walkthro
 import { WELLS_STREET_BRIDGE } from "@/content/atlas-walkthrough";
 import { jumpInstantly, ridePhaseAtProgress, ridePhaseOffset, rideSkipOffset, rideSettleTarget, settleEase, springRide, RIDE_IDLE_MS, RIDE_SETTLE_MS } from "@/content/ride-navigation";
 import CtaLive from "@/components/atlas/CtaLive";
-import AskPrompts from "@/components/AskPrompts";
+import AskBox from "@/components/AskBox";
 import { site } from "@/content/load";
 import type { RiverPan } from "@/lib/atlas-river-renderer";
 import { CITY_MIN_ZOOM } from "@/lib/atlas-city";
@@ -457,6 +457,9 @@ export default function AtlasRide() {
 	}, [reveal]);
 
 	const atTerminal = guided && arrived === route.phases;
+	const nextChapter = chapter === "featured"
+		? NEXT_CHAPTER
+		: CHAPTERS[CHAPTERS.findIndex((item) => item.id === chapter) + 1]?.id ?? null;
 	const stop = guided && arrived !== null && arrived <= declaredStops ? route.stops[arrived - 1] : null;
 	const nextStop = guided ? route.stops[Math.max(0, Math.min(route.phases - 1, Math.ceil(liveProgress) - 1))] : undefined;
 	const lineBadge = stop ?? (guided ? route.stops[Math.max(0, Math.min(route.phases - 1, Math.floor(liveProgress) - 1))] : null);
@@ -514,23 +517,30 @@ export default function AtlasRide() {
 							</aside> : null}
 
 							{atTerminal ? (
-								<div className="ride-overlay terminal-overlay" role="status" aria-live="polite">
-									<div className="chi-card terminal-card" key="terminal">
-										<CtaLive />
-										<div className="ask-box terminal-ask-prompts">
-											<p className="sign">Ask the guide</p>
-											<AskPrompts examples={site.ask_examples} />
-										</div>
-										<div className="terminal-actions">
-											{chapter === "featured" ? (
-												<button type="button" className="terminal-next-chapter" onClick={() => selectChapter(NEXT_CHAPTER)}>
-													Next chapter <span aria-hidden="true">·</span> {chapterRoute(NEXT_CHAPTER).name}
+								<div className="ride-overlay terminal-overlay">
+									<div className="chi-card terminal-card" key="terminal" role="region" aria-labelledby="terminal-title" tabIndex={0}>
+										<header className="terminal-summary">
+											<p className="terminal-kicker">Your Atlas ride</p>
+											<h2 id="terminal-title">End of the line</h2>
+											<p>{route.name} <span aria-hidden="true">·</span> {declaredStops} stops</p>
+										</header>
+										<details className="terminal-transit">
+											<summary>Show Loop arrivals and stations</summary>
+											<CtaLive />
+										</details>
+										<AskBox examples={site.ask_examples} headingId="terminal-ask-heading" heading="Ask AI" variant="panel" />
+										<div className="terminal-actions" role="group" aria-label="Continue your Atlas journey">
+											{nextChapter ? (
+												<button type="button" className="terminal-next-chapter" onClick={() => selectChapter(nextChapter)}>
+													Next chapter <span aria-hidden="true">·</span> {chapterRoute(nextChapter).name}
 												</button>
 											) : null}
-							<button type="button" className="terminal-next-chapter terminal-explore" onClick={() => changeMode("explore")}>
-								Explore Chicago
-							</button>
-											<button type="button" className="terminal-continue" onClick={skipRide}>Finish the ride</button>
+											<button type="button" className="terminal-next-chapter terminal-explore" onClick={() => changeMode("explore")}>Explore Chicago</button>
+											<button type="button" className="terminal-next-chapter terminal-restart" onClick={() => {
+												jumpToStop(1);
+												requestAnimationFrame(() => stripRef.current?.querySelector<HTMLElement>(".trip-stop")?.focus({ preventScroll: true }));
+											}}>Ride again</button>
+											<button type="button" className="terminal-continue" onClick={skipRide}>Finish ride</button>
 										</div>
 									</div>
 								</div>
