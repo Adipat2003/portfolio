@@ -177,7 +177,7 @@ export default function AtlasRide() {
 	}, []);
 
 	const [phase, setPhase] = useState(0);
-	useLayoutEffect(() => {
+	const alignActiveStop = useCallback(() => {
 		if (!guided) return;
 		const lane = stripRef.current?.querySelector<HTMLElement>(".trip-dots");
 		const active = lane?.querySelector<HTMLElement>(".trip-stop[aria-current=step]");
@@ -186,7 +186,13 @@ export default function AtlasRide() {
 		const right = left + active.offsetWidth;
 		if (left < lane.scrollLeft) lane.scrollLeft = left;
 		else if (right > lane.scrollLeft + lane.clientWidth) lane.scrollLeft = right - lane.clientWidth;
-	}, [guided, phase]);
+	}, [guided]);
+	useLayoutEffect(() => alignActiveStop(), [alignActiveStop, phase]);
+	useEffect(() => {
+		if (!guided) return;
+		window.addEventListener("resize", alignActiveStop);
+		return () => window.removeEventListener("resize", alignActiveStop);
+	}, [alignActiveStop, guided]);
 	const [arrived, setArrived] = useState<number | null>(null);
 	const [liveProgress, setLiveProgress] = useState(0);
 	useEffect(() => {
@@ -520,6 +526,8 @@ export default function AtlasRide() {
 	const stop = guided && arrived !== null && arrived <= declaredStops ? route.stops[arrived - 1] : null;
 	const nextStop = guided ? route.stops[Math.max(0, Math.min(route.phases - 1, Math.ceil(liveProgress) - 1))] : undefined;
 	const lineBadge = stop ?? (guided ? route.stops[Math.max(0, Math.min(route.phases - 1, Math.floor(liveProgress) - 1))] : null);
+	const lineName = lineBadge?.lineName ?? route.stops[0].lineName;
+	const compactLineName = lineName.replace(/\s+Line\b/g, "").replace(/\s+to\s+/g, " → ");
 	const resumeLabel = Object.keys(settled.current).length ? "Resume ride" : "Ride the L";
 	const counter = atTerminal
 		? "TERMINAL"
@@ -545,14 +553,14 @@ export default function AtlasRide() {
 					{mode === "guide" ? (
 						<>
 							<div className="trip-strip" ref={stripRef} role="group" aria-label="Trip progress" aria-describedby="atlas-ride-controls-help">
-								<button ref={rideHelpTrigger} type="button" className="atlas-ride-help-toggle" aria-expanded={rideHelpOpen} aria-controls="atlas-ride-help" onClick={() => {
+								<button ref={rideHelpTrigger} type="button" className="atlas-ride-help-toggle" aria-label="Ride help" aria-expanded={rideHelpOpen} aria-controls="atlas-ride-help" onClick={() => {
 									const opening = !rideHelpOpen;
 									setRideHelpOpen(opening);
 										setHintsEnabled("guide", opening);
-								}}>Ride help</button>
-								<span className="trip-line" style={{ ["--line-accent" as string]: lineBadge?.color ?? route.stops[0].color }}>
+								}}><span className="trip-help-full">Ride help</span><span className="trip-help-short" aria-hidden="true">Help</span></button>
+								<span className="trip-line" role="img" aria-label={lineName} style={{ ["--line-accent" as string]: lineBadge?.color ?? route.stops[0].color }}>
 									<span className="trip-line-badge" aria-hidden="true" />
-									{lineBadge?.lineName ?? route.stops[0].lineName}
+									<span className="trip-line-label" data-compact={compactLineName}>{lineName}</span>
 								</span>
 								<span className="trip-dots">
 									{route.stops.map((stop, index) => (

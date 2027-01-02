@@ -636,6 +636,7 @@ try {
 		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.mode === "guide");
 		await page.getByRole("button", { name: "Routes", exact: true }).click();
 		await page.locator(".atlas-route-menu").waitFor();
+		assert.equal(await page.locator(".ask-launcher:visible").count(), 0, "the Ask AI pill hides while the Routes dialog is open");
 		assert.equal(await page.locator(".atlas-route-option").count(), 9, "the route menu lists the featured ride and eight chapters");
 		const mapLines = await page.locator(".atlas-route-map-line").evaluateAll((lines) => lines.map((line) => ({
 			active: line.classList.contains("is-active"),
@@ -645,6 +646,7 @@ try {
 		assert.ok(mapLines.some((line) => !line.active && line.opacity < 1), "the shared map mutes inactive lines");
 		await page.keyboard.press("Escape");
 		await page.locator(".atlas-route-menu").waitFor({ state: "hidden" });
+		assert.equal(await page.locator(".ask-launcher:visible").count(), 1, "the Ask AI pill returns after the Routes dialog closes");
 		assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Routes", "Escape returns focus to the menu button");
 
 		// Ride the L: the walkthrough starts at Clark/Lake with the card visible.
@@ -951,7 +953,7 @@ try {
 		await page.setViewportSize({width:1440,height:900});
 		await Promise.all([
 			page.waitForURL(/\/portfolio\/?$/),
-			page.locator('.detail-head .back a').getByText("The Dispatch", { exact: true }).click(),
+			page.getByRole("link", { name: /Return to previous view/ }).click(),
 		]);
 		assert.ok(await page.locator("#view-dispatch").count());
 
@@ -1020,6 +1022,16 @@ try {
 			"the active phone stop label stays inside its pill");
 		assert.ok(phoneActiveLabel.left >= phoneActiveLabel.laneLeft && phoneActiveLabel.right <= phoneActiveLabel.laneRight,
 			"the active phone stop label stays inside the visible stop lane");
+		await touchPage.setViewportSize({ width: 320, height: 844 });
+		await touchPage.waitForTimeout(120);
+		const narrowActiveLabel = await touchPage.locator('.trip-stop[aria-current="step"] em').evaluate((label) => {
+			const bounds = label.getBoundingClientRect();
+			const lane = label.closest(".trip-dots").getBoundingClientRect();
+			return { text: label.textContent?.trim(), left: bounds.left, right: bounds.right, laneLeft: lane.left, laneRight: lane.right };
+		});
+		assert.ok(narrowActiveLabel.text && narrowActiveLabel.left >= narrowActiveLabel.laneLeft && narrowActiveLabel.right <= narrowActiveLabel.laneRight,
+			"the active phone stop label remains inside the strip after narrowing to 320px");
+		await touchPage.setViewportSize({ width: 390, height: 844 });
 		const lane = touchPage.locator(".trip-dots");
 		await lane.evaluate((element) => { element.scrollLeft = 0; });
 		const laneStart = await lane.evaluate((element) => element.scrollLeft);
