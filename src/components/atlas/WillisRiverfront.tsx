@@ -636,7 +636,7 @@ export default function WillisRiverfront({
 				</div>
 				{placeDrawerOpen ? <aside className="explore-drawer" aria-label={selection ? "Selected place" : "Places in Chicago"}>
 					{selection ? <>
-						<div className="explore-drawer-head"><p>PLACE / FIELD NOTES</p><button ref={placeCloseTrigger} type="button" onClick={closeDetail} aria-label="Close place details"><CloseIcon /></button></div>
+						<div className="explore-drawer-head"><p>PLACE / FIELD NOTES</p><span className="explore-ask-safe-area" data-ask-launcher-safe-area aria-hidden="true" /><button ref={placeCloseTrigger} type="button" onClick={closeDetail} aria-label="Close place details"><CloseIcon /></button></div>
 						<div className="detail-head"><span className="detail-joint"><BridgeJointIcon /></span><h2 id="willis-heading">{selectedStation?.name ?? selectedHighlightRecord?.name ?? heading}</h2></div>
 						{selectedHighlightRecord ? <div className="highlight-detail">
 							<p className="highlight-detail-category">{HIGHLIGHT_CATEGORY_LABEL[selectedHighlightRecord.category]}</p><p className="highlight-detail-lead">{selectedHighlightRecord.lead}</p>
@@ -649,7 +649,7 @@ export default function WillisRiverfront({
 						</div> : selectedStation ? <p className="willis-feature">CTA station in the Chicago network.</p> : <><p className="willis-feature">{landmark.feature}</p>{note ? <p className="willis-feature">{note}</p> : null}</>}
 						<button type="button" className="explore-drawer-back" onClick={() => { setSelection(null); setExplorePanel("places"); }}>Browse all places</button>
 					</> : <>
-						<div className="explore-drawer-head"><div><p>CHICAGO / FIELD ATLAS</p><h2>Places</h2></div><button type="button" onClick={() => setExplorePanel(null)} aria-label="Close places"><CloseIcon /></button></div>
+						<div className="explore-drawer-head"><div><p>CHICAGO / FIELD ATLAS</p><h2>Places</h2></div><span className="explore-ask-safe-area" data-ask-launcher-safe-area aria-hidden="true" /><button type="button" onClick={() => setExplorePanel(null)} aria-label="Close places"><CloseIcon /></button></div>
 						<div className={discoveryProgressStyles.progress}>
 							<div className={discoveryProgressStyles.progressLabel}><span>Field notes explored</span><strong>{openedDiscoveryIds.size} / {atlasDiscoveries.length}</strong></div>
 							<div className={discoveryProgressStyles.track} role="progressbar" aria-label="Field notes explored" aria-valuemin={0} aria-valuemax={atlasDiscoveries.length} aria-valuenow={openedDiscoveryIds.size}>
@@ -660,7 +660,7 @@ export default function WillisRiverfront({
 					</>}
 				</aside> : null}
 				{conditionsDrawerOpen ? <aside className="explore-drawer explore-conditions-drawer" aria-label="Map conditions">
-					<div className="explore-drawer-head"><div><p>MAP / CONDITIONS</p><h2>Conditions</h2></div><button type="button" onClick={() => setExplorePanel(null)} aria-label="Close conditions"><CloseIcon /></button></div>
+					<div className="explore-drawer-head"><div><p>MAP / CONDITIONS</p><h2>Conditions</h2></div><span className="explore-ask-safe-area" data-ask-launcher-safe-area aria-hidden="true" /><button type="button" onClick={() => setExplorePanel(null)} aria-label="Close conditions"><CloseIcon /></button></div>
 					<AtlasConditionsRail time={time} weather={weather} season={season} simulated={simulated} onTime={setTime} onWeather={setWeather} onSeason={setSeason} onNow={resetConditions} />
 					<p className="explore-condition-status">{weatherStatus}</p>
 				</aside> : null}

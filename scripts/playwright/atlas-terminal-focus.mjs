@@ -284,13 +284,14 @@ try {
 		assert.equal(shortResult.alignmentWithinBound, true, "short laptop auto alignment stays within two stage heights");
 		assert.equal(await shortPage.locator(".terminal-card .ask-input").isVisible(), true, "short laptop keeps inline Ask AI visible");
 		assert.equal(await shortPage.getByRole("button", { name: "Finish ride", exact: true }).isVisible(), true, "short laptop keeps finish visible");
-		const shortScrollY = await shortPage.evaluate(() => window.scrollY);
 		assert.equal(await shortPage.evaluate(() => {
 			const card = document.querySelector(".terminal-card");
 			return Boolean(card && card.scrollHeight > card.clientHeight);
 		}), true, "short laptop terminal content is scrollable");
 		await shortPage.locator(".terminal-card").evaluate((card) => card.focus({ preventScroll: true }));
-		await shortPage.locator(".terminal-card").press("PageDown");
+		await shortPage.waitForTimeout(100);
+		const shortScrollY = await shortPage.evaluate(() => window.scrollY);
+		await shortPage.keyboard.press("PageDown");
 		await shortPage.waitForFunction(() => (document.querySelector(".terminal-card")?.scrollTop ?? 0) > 0);
 		assert.equal(await shortPage.evaluate(() => window.scrollY), shortScrollY, "keyboard scrolling stays inside the short laptop terminal");
 		assert.equal(await shortPage.locator(".terminal-card").count(), 1, "keyboard scrolling keeps the terminal mounted");
@@ -329,7 +330,12 @@ try {
 		await touchPage.keyboard.press("Escape");
 		assert.equal(await touchPage.evaluate(() => document.activeElement?.getAttribute("class")), "trip-strip-menu", "Escape returns focus to the phone trip-strip Routes control");
 		await touchPage.getByRole("button", { name: "Jump to The terminal", exact: true }).click({ timeout: 6000 });
-		await touchPage.locator(".terminal-transit > summary").click();
+		const transitSummary = touchPage.locator(".terminal-transit > summary");
+		assert.equal(await transitSummary.evaluate((summary) => {
+			const rect = summary.getBoundingClientRect();
+			return document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)?.closest("summary") === summary;
+		}), true, "phone transit toggle receives pointer hit at its center");
+		await transitSummary.click();
 		await touchPage.locator(".terminal-card .transit-board").waitFor({ timeout: 6000 });
 		await touchPage.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.guideStop === "terminal");
 		assert.equal(await touchPage.locator(".terminal-card .ask-input").isVisible(), true, "phone keeps inline Ask AI visible");
@@ -386,6 +392,22 @@ try {
 	} finally {
 		releaseTouchSelected();
 		await touchContext.close();
+	}
+	const drawerPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+	try {
+		await drawerPage.goto(new URL("?station=40380#atlas-explore", baseUrl).href, { waitUntil: "domcontentloaded", timeout: 15000 });
+		const closePlace = drawerPage.getByRole("button", { name: "Close place details", exact: true });
+		await closePlace.waitFor({ timeout: 12000 });
+		const drawerHit = await closePlace.evaluate((button) => {
+			const rect = button.getBoundingClientRect();
+			const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+			return { hit: hit?.closest("button") === button, label: hit?.closest("button")?.getAttribute("aria-label") };
+		});
+		assert.equal(drawerHit.hit, true, `phone drawer Close receives pointer hit: ${JSON.stringify(drawerHit)}`);
+		await closePlace.click({ timeout: 6000 });
+		assert.equal(await drawerPage.locator(".explore-drawer").count(), 0, "phone drawer Close closes the selected station drawer");
+	} finally {
+		await drawerPage.close();
 	}
 	console.log(`Terminal station click passed at progress ${selection.progress.toFixed(3)}; scrolling away exited the terminal.`);
 } finally {

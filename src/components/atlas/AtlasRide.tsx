@@ -424,6 +424,7 @@ export default function AtlasRide() {
 		const onKey = (event: KeyboardEvent) => {
 			if (!["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) return;
 			const target = event.target;
+			if (target instanceof Element && target.closest(".terminal-card") && ["PageDown", "PageUp", "Home", "End"].includes(event.key)) return;
 			if (target instanceof Element && target.closest("input,textarea,select,[role=slider],[contenteditable=true]")) return;
 			if (event.key === " " && target instanceof Element && target.closest("button,a,[role=button],[role=application]")) return;
 			onInput();
@@ -510,6 +511,9 @@ export default function AtlasRide() {
 	}, [reveal]);
 
 	const atTerminal = guided && arrived === route.phases;
+	useEffect(() => {
+		if (atTerminal) setRideHelpOpen(false);
+	}, [atTerminal]);
 	const nextChapter = chapter === "featured"
 		? NEXT_CHAPTER
 		: CHAPTERS[CHAPTERS.findIndex((item) => item.id === chapter) + 1]?.id ?? null;

@@ -1186,7 +1186,8 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
   border:1px solid #fff;border-radius:14px;background:#faf8f1f2;color:#172631;
   box-shadow:0 18px 56px #10162045;backdrop-filter:blur(18px);overflow:hidden
 }
-.explore-drawer-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.explore-drawer-head{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-height:48px;margin-bottom:12px}
+.explore-ask-safe-area{position:absolute;top:0;right:58px;width:108px;height:48px;pointer-events:none}
 .explore-drawer-head p{margin:0 0 6px;color:#526660;font:700 9px/1.2 var(--mono);letter-spacing:.13em}
 .explore-drawer-head h2{margin:0;color:#172631;font:600 28px/.98 var(--serif);letter-spacing:-.035em}
 .explore-drawer-head>button{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border:1px solid #d9ded8;border-radius:50%;background:#fffdf7;color:#263d43;cursor:pointer}
@@ -1204,7 +1205,7 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
 .explore-drawer .willis-feature{margin:0;color:#4d5a59;font-size:13px;line-height:1.5}
 .explore-drawer .highlight-detail{gap:8px;overflow:auto}
 .explore-drawer-back{align-self:flex-start;min-height:42px;margin-top:auto;padding:0 12px;border:1px solid #cbd5cc;border-radius:7px;background:#fffdf7;color:#244a3b;font:650 11px var(--sans);cursor:pointer}
-.explore-conditions-drawer{bottom:auto;max-height:min(580px,calc(100% - 94px));gap:12px;overflow:auto}
+.explore-conditions-drawer{bottom:auto;max-height:min(580px,calc(100svh - var(--ride-chrome-bottom,var(--bar-h,64px)) - 94px));gap:12px;overflow:auto}
 .explore-conditions-drawer .atlas-conditions{display:grid;max-width:100%;max-height:none;overflow:visible;border-radius:10px;touch-action:pan-x pan-y}
 .explore-conditions-drawer .atlas-rail-group{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:start;width:100%;min-width:0;flex-wrap:wrap;padding:6px 8px}
 .explore-conditions-drawer .atlas-rail-group::before{display:none}
