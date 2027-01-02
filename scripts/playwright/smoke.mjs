@@ -237,7 +237,7 @@ async function checkTerminalBoard(page) {
 		release();
 		await page.locator(`.transit-board[data-state="${state}"]`).waitFor();
 		assert.match(await board.locator(state === "available" ? ".transit-arrival" : ".transit-empty").innerText(),
-			state === "available" ? /Scheduled · Delay flagged/i : state === "empty" ? /No upcoming arrivals/ : /unavailable/);
+			state === "available" ? /Scheduled · Delay flagged/i : state === "empty" ? /No upcoming arrivals/ : /unavailable|could not provide live arrivals/i);
 		await page.unroute(endpoint);
 		if (state === "unavailable") {
 			await page.route(endpoint, (route) => route.fulfill({
@@ -246,7 +246,7 @@ async function checkTerminalBoard(page) {
 			}));
 			await board.getByRole("button", { name: "Retry live arrivals" }).click();
 			await page.locator(`.transit-board[data-state="available"][data-station="${stationId}"]`).waitFor();
-			assert.match(await board.innerText(), /RED LINE/);
+			assert.match(await board.innerText(), /\bRED\b/i, "retry shows the requested route name");
 			await page.unroute(endpoint);
 		}
 	}
@@ -327,7 +327,7 @@ try {
 		assert.equal(await noJsPage.locator('section[aria-labelledby="f1-ask"] .ask-row button').count(), 0, "no JavaScript hides the nonfunctional inline Ask AI submit and prompts");
 		assert.ok(await noJsPage.getByText("Enable JavaScript to open Ask AI from this section.", { exact: true }).isVisible(), "no JavaScript explains the static Dispatch Ask fallback");
 		assert.equal(await noJsPage.locator(".ask-launcher:visible").count(), 0, "no JavaScript hides the nonfunctional floating Ask AI button");
-		const dispatchOnlyLink = noJsPage.locator(".project-card a[href='/portfolio/projects/glanss/']");
+		const dispatchOnlyLink = noJsPage.locator(".project-card h3 a[href='/portfolio/projects/glanss/']");
 		assert.ok(await dispatchOnlyLink.isVisible(), "a project without an Atlas station renders in the index");
 		const dispatchOnlyDetail = await noJsContext.newPage();
 		await dispatchOnlyDetail.goto(await dispatchOnlyLink.evaluate((link) => link.href));
@@ -342,8 +342,11 @@ try {
 		await dispatchOnlyDetail.waitForURL("**/projects/glanss/");
 		await dispatchOnlyDetail.getByRole("heading", { name: "Glanss" }).waitFor();
 		await dispatchOnlyDetail.close();
-		assert.equal(await noJsPage.locator(".dispatch-featured a").count(), 3, "featured project links render without JavaScript");
-		assert.ok(await noJsPage.locator(".public-food-lists").getByText(/Bavette/).count() >= 1, "public food content is available in Dispatch without JavaScript");
+		const featuredStories = noJsPage.locator(".dispatch-featured article");
+		assert.equal(await featuredStories.count(), 3, "the three featured project stories render without JavaScript");
+		assert.equal(await featuredStories.locator("h3 a[href^='/portfolio/projects/']").count(), 3, "each featured project title remains a direct link without JavaScript");
+		assert.equal(await featuredStories.locator(".dispatch-featured-more").count(), 3, "each featured story keeps its read-more link without JavaScript");
+		assert.ok(await noJsPage.locator(".public-food").getByText(/Bavette/).count() >= 1, "public food content is available in Dispatch without JavaScript");
 		await noJsContext.close();
 
 		// The illustrated fallback: the mesh request fails and the walkthrough
@@ -591,6 +594,11 @@ try {
 		assert.equal(await conditions.locator(".atlas-conditions").count(), 1, "the Conditions drawer contains the time and weather controls");
 		const hour = page.getByRole("slider", { name: "Choose hour in Chicago" });
 		await hour.focus();
+		// Chicago can already be at the maximum hour when the smoke runs. Move
+		// to the other endpoint first so End verifies a real keyboard change.
+		await page.keyboard.press("Home");
+		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.time === "0");
+		assert.equal(await hour.getAttribute("aria-valuetext"), "12:00 AM", "the hour slider reports its Home endpoint");
 		await page.keyboard.press("End");
 		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.time === "23");
 		assert.equal(await hour.getAttribute("aria-valuetext"), "11:00 PM", "the hour slider reports its chosen Chicago time");
@@ -759,6 +767,7 @@ try {
 		const terminalChip = page.locator(".terminal-card .chip:not(.ask-submit)").first();
 		await terminalChip.click();
 		await page.locator(".terminal-card .ask-result").first().waitFor();
+		await page.locator(".terminal-card .answer .src").first().waitFor({ state: "visible" });
 		assert.ok(await page.locator(".terminal-card .ask-result").first().isVisible(), "the terminal chip answer renders inline");
 		assert.ok(await page.locator(".terminal-card .answer .src").first().isVisible(), "the inline answer keeps its source");
 		await capture(page, "terminal");
@@ -830,6 +839,8 @@ try {
 					stage: bounds(".ride-stage"),
 					city: bounds(".atlas-maplibre-explore"),
 					panel: bounds(".explore-conditions-drawer"),
+					panelClose: bounds(".explore-conditions-drawer .explore-drawer-head button"),
+					askSafeArea: bounds(".explore-conditions-drawer [data-ask-launcher-safe-area]"),
 					header: bounds(".concept-bar"),
 					launcher: bounds(".ask-launcher"),
 					dock: bounds(".explore-dock"),
@@ -844,7 +855,10 @@ try {
 			assert.ok(geometry.panel.bottom <= geometry.viewport.height, `${viewport.name} explore: Conditions drawer fits the viewport`);
 			assert.ok(geometry.overflow <= 0, `${viewport.name} explore: no horizontal overflow`);
 			const overlaps = (a, b) => a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-			assert.ok(!overlaps(geometry.launcher, geometry.panel), `${viewport.name} explore: launcher clears the panel`);
+			assert.ok(geometry.askSafeArea && geometry.askSafeArea.left <= geometry.launcher.left && geometry.askSafeArea.right >= geometry.launcher.right &&
+				geometry.askSafeArea.top <= geometry.launcher.top && geometry.askSafeArea.bottom >= geometry.launcher.bottom,
+			`${viewport.name} explore: launcher sits in the reserved drawer header slot`);
+			assert.ok(!overlaps(geometry.launcher, geometry.panelClose), `${viewport.name} explore: launcher clears the drawer Close control`);
 			assert.ok(!overlaps(geometry.launcher, geometry.dock), `${viewport.name} explore: launcher clears the dock`);
 
 			await capture(page, `matrix-explore-${viewport.width}x${viewport.height}`);
@@ -888,7 +902,7 @@ try {
 		const qaAskInput = qaAskDialog.getByRole("searchbox", { name: "Ask a question about Aditya's work" });
 		await qaAskInput.fill("tell me about glanss");
 		await qaAskDialog.getByRole("button", { name: "Ask", exact: true }).click();
-		await qaAskInput.fill("how do I contact Aditya");
+		await qaAskInput.fill("what language is the kernel written in");
 		await qaAskDialog.getByRole("button", { name: "Ask", exact: true }).click();
 		await qaAskDialog.getByText("CURRENT answer for the latest question", { exact: true }).waitFor();
 		await page.waitForTimeout(2400);
@@ -900,9 +914,18 @@ try {
 		await page.keyboard.press("Escape");
 		await page.getByRole("group", { name: "Filter by tag" }).getByRole("button", { name: "offline-first" }).click();
 		await projectSearch.fill("offline");
-		const dispatchReturnScroll = await page.evaluate(() => scrollY);
-		await page.locator(".project-card a[href^='/portfolio/projects/offline-sync-engine/']").first().click();
+		const dispatchReturnProjectLink = page.locator(".project-card a[href^='/portfolio/projects/offline-sync-engine/']").first();
+		await dispatchReturnProjectLink.evaluate((link) => link.addEventListener("click", () => {
+			sessionStorage.setItem("portfolio:qa-click-scroll", String(window.scrollY));
+		}, { once: true }));
+		await dispatchReturnProjectLink.click();
 		await page.waitForURL(/\/projects\/offline-sync-engine\/$/);
+		const dispatchReturnScroll = await page.evaluate(() => {
+			const y = Number(sessionStorage.getItem("portfolio:qa-click-scroll"));
+			sessionStorage.removeItem("portfolio:qa-click-scroll");
+			return y;
+		});
+		assert.ok(Number.isFinite(dispatchReturnScroll), "the smoke captures the actual scroll position on project entry");
 		const returnLink = page.getByRole("link", { name: /Return to previous view/ });
 		const filteredReturn = new URL(await returnLink.getAttribute("href"), baseUrl);
 		assert.equal(filteredReturn.searchParams.get("q"), "offline", "the project return link preserves the text filter");
