@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
 Disallow: /portfolio/lab-010358c8b204/
+Sitemap: https://adipat2003.github.io/portfolio/sitemap.xml

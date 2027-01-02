@@ -1,27 +1,42 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import DispatchFacade from "./DispatchFacade";
 import { site } from "@/content/load";
 import AskLauncher from "./AskLauncher";
+import styles from "./FacadeSwitch.module.css";
 
 const AtlasFacade = lazy(() => import("./AtlasFacade"));
 
 export default function FacadeSwitch() {
   const [facade, setFacade] = useState<"dispatch" | "atlas">("dispatch");
+  const [journeyCue, setJourneyCue] = useState<"atlas" | "dispatch" | null>(null);
+  const lastFacade = useRef<"dispatch" | "atlas" | null>(null);
+  const cueTimer = useRef<number | null>(null);
+
+  const showJourneyCue = (next: "dispatch" | "atlas") => {
+    setJourneyCue(next);
+    if (cueTimer.current !== null) window.clearTimeout(cueTimer.current);
+    cueTimer.current = window.setTimeout(() => setJourneyCue(null), 1050);
+  };
 
   useEffect(() => {
     const syncFromHash = () => {
       if (typeof window === "undefined") return;
       // The Atlas owns its mode hashes: #atlas is the chooser, #atlas-ride the
       // walkthrough, #atlas-explore and the legacy #map free roam.
-      if (["#atlas", "#atlas-ride", "#atlas-explore", "#map", "#view-atlas"].includes(window.location.hash)) setFacade("atlas");
-      else setFacade("dispatch");
+      const next = ["#atlas", "#atlas-ride", "#atlas-explore", "#map", "#view-atlas"].includes(window.location.hash) ? "atlas" : "dispatch";
+      if (lastFacade.current !== null && lastFacade.current !== next) showJourneyCue(next);
+      lastFacade.current = next;
+      setFacade(next);
     };
 
     syncFromHash();
     window.addEventListener("hashchange", syncFromHash);
-    return () => window.removeEventListener("hashchange", syncFromHash);
+    return () => {
+      window.removeEventListener("hashchange", syncFromHash);
+      if (cueTimer.current !== null) window.clearTimeout(cueTimer.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -85,6 +100,8 @@ export default function FacadeSwitch() {
   }, []);
 
   const setFacadeWithHash = (next: "dispatch" | "atlas") => {
+    if (next !== facade) showJourneyCue(next);
+    lastFacade.current = next;
     setFacade(next);
     if (typeof window === "undefined") return;
     if (next !== facade) window.scrollTo({ top: 0, behavior: "instant" });
@@ -134,6 +151,17 @@ export default function FacadeSwitch() {
           </div>
         </div>
       </div>
+      {journeyCue ? (
+        <div className={`${styles.journeyCue} ${journeyCue === "atlas" ? styles.toAtlas : styles.toDispatch}`} data-journey-cue={journeyCue} aria-live="polite" aria-atomic="true">
+          {journeyCue === "atlas" ? <img src="/portfolio/art/willis-tower.svg" alt="" /> : null}
+          <span className={styles.cueRoute} aria-hidden="true"><i /><i /><i /></span>
+          <span className={styles.cueCopy}>
+            <small>{journeyCue === "atlas" ? "Willis Tower · Downtown Chicago" : "Chicago project index"}</small>
+            <strong>{journeyCue === "atlas" ? "Dispatch → Atlas" : "Atlas → Dispatch"}</strong>
+            <span>{journeyCue === "atlas" ? "Guided ride or free exploration" : "The work, in a readable list"}</span>
+          </span>
+        </div>
+      ) : null}
       {facade === "dispatch" ? <DispatchFacade /> : <Suspense fallback={<div className="atlas-loading" role="status">Opening the Atlas…</div>}><AtlasFacade /></Suspense>}
       <AskLauncher />
     </>

@@ -13,6 +13,7 @@ export default function ProjectCard({ project }: { project: Project }) {
   return (
     <article
       className={cls}
+      data-project-slug={project.slug}
       style={{ ["--line-color" as string]: LINE_COLORS[project.line] }}
     >
       <div className="project-card-head">
@@ -59,6 +60,10 @@ export default function ProjectCard({ project }: { project: Project }) {
       {project.outcome ? (
         <p className="project-outcome"><strong>Result</strong> {project.outcome}</p>
       ) : null}
+
+      <a className="project-card-action" href={`/portfolio/projects/${project.slug}/`}>
+        Read the project story <span aria-hidden="true">→</span>
+      </a>
     </article>
   );
 }
