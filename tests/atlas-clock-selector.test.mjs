@@ -14,18 +14,18 @@ test("the Chicago clock selects numeric hours and retains a live reset", () => {
 	assert.match(rail, /aria-valuetext=\{hourLabel\(hour\)\}/);
 });
 
-test("weather remains a separate control group with no season controls", () => {
+test("weather and season remain separate condition control groups", () => {
 	assert.match(rail, /<ConditionGroup label="Weather"[\s\S]*?value=\{weather\} onSelect=\{onWeather\}/);
-	assert.doesNotMatch(rail, /seasonChoices|showSeason|label="Season"/);
-	assert.doesNotMatch(riverfront, /data-season=|setSeason|seasonFromLocation|storedSeasonOverride/);
+	assert.match(rail, /<ConditionGroup label="Season"[\s\S]*?value=\{season\} onSelect=\{onSeason\}/);
+	assert.match(riverfront, /data-season=\{preview\.season\}/);
+	assert.match(riverfront, /riverPreview\(now, observation, time, weather, season\)/);
 });
 
-test("the guided 3D scene uses the shared clock and weather state", () => {
-	assert.match(riverfront, /riverPreview\(now, observation, time, weather, "auto"\)/);
-	assert.match(riverfront, /const ATLAS_SCENE_SEASON = "summer" as const/);
-	assert.match(riverfront, /foliage: \{ cover: 1, autumn: 0 \}/);
-	assert.match(riverfront, /const snow = mapWeather === "snow" \? 0\.85 : 0/);
+test("the guided 3D scene uses shared clock, weather, and season state", () => {
+	assert.match(riverfront, /riverPreview\(now, observation, time, weather, season\)/);
+	assert.match(riverfront, /season=\{preview\.season\}/);
+	assert.match(riverfront, /const snow = preview\.snow/);
 	assert.match(styles, /#view-atlas\{--accent:#c07b16/);
-	assert.match(riverfront, /<details className="guide-conditions">[\s\S]*?<AtlasConditionsRail time=\{time\} weather=\{weather\}/);
-	assert.doesNotMatch(riverfront, /riverPreview\(now, null, "daylight", "clear", "auto"\)/);
+	assert.match(riverfront, /<details className="guide-conditions">[\s\S]*?<AtlasConditionsRail time=\{time\} weather=\{weather\} season=\{season\}/);
+	assert.match(riverfront, /data-season=\{preview\.season\}/);
 });
