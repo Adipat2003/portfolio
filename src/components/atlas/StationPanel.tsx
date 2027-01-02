@@ -19,18 +19,28 @@ function captionFor(building: string) {
  * landmark caption. A project stop links its Dispatch detail page and folds
  * its evidence into a Project details disclosure with sourcing intact.
  */
-export default function StationPanel({ stop, next, route, transfer }: {
+export default function StationPanel({ stop, next, route, transfer, motion }: {
 	stop: ChapterStop | null;
 	next: ChapterStop | undefined;
 	route: ChapterRoute;
 	transfer: boolean;
+	motion?: { from: ChapterStop; to: ChapterStop; lineName: string; fraction: number; transfer: boolean };
 }) {
 	if (!stop) {
+		const movingTransfer = motion?.transfer ?? transfer;
+		const fraction = Math.max(0, Math.min(1, motion?.fraction ?? 0));
 		return (
-			<aside className="station-panel is-moving" aria-live="polite">
-				<p className="station-next">
-					{transfer ? JACKSON_TRANSFER.label : next ? <>Next stop <b>{next.name}</b></> : "Scroll to ride."}
+			<aside className="station-panel is-moving" aria-label={movingTransfer ? "Walking transfer" : "Train in motion"} aria-live="off">
+				<p className="station-line" style={{ ["--line-accent" as string]: motion?.to.color ?? next?.color ?? route.stops[0].color }}>
+					<span className="station-line-badge" aria-hidden="true" />
+					{movingTransfer ? "Walking transfer" : motion?.lineName ?? next?.lineName ?? route.name}
 				</p>
+				<p className="station-next">
+					{movingTransfer ? <>{motion?.from.name ?? JACKSON_TRANSFER.from} <span aria-hidden="true">→</span> {motion?.to.name ?? JACKSON_TRANSFER.to}</> : next ? <>Next stop <b>{next.name}</b></> : "Scroll to ride."}
+				</p>
+				<div className={`station-progress${movingTransfer ? " is-transfer" : ""}`} role="progressbar" aria-label={movingTransfer ? "Walking transfer progress" : "Ride progress to next stop"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fraction * 100)} style={{ ["--leg-progress" as string]: fraction }}>
+					<span />
+				</div>
 			</aside>
 		);
 	}

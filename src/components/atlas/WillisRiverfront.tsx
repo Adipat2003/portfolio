@@ -3,7 +3,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import type { ReactNode } from "react";
 import { fetchRiverObservation } from "@/lib/atlas-river-environment";
 import { riverPreview } from "@/lib/atlas-river-preview";
-import type { RiverTime, RiverWeatherMode } from "@/lib/atlas-river-preview";
+import type { RiverSeason, RiverTime, RiverWeatherMode } from "@/lib/atlas-river-preview";
 import type { RiverObservation } from "@/lib/atlas-river-environment";
 import { CITY_DESCENT_ZOOM, CITY_DESTINATIONS } from "@/lib/atlas-city";
 import type { CityDestination } from "@/lib/atlas-city";
@@ -17,6 +17,7 @@ import type { AtlasMapLibreHandle } from "./AtlasMapLibreExplore";
 import AtlasChooser from "./AtlasChooser";
 import AtlasConditionsRail from "./AtlasConditionsRail";
 import { atlas, ctaNetwork, landmarkNote } from "@/content/load";
+import { atlasDeepLink, getHintsEnabled, recordAtlasDiscovery, setHintsEnabled } from "@/content/visitor-journey";
 import { WALKTHROUGH_CHOOSER } from "@/content/atlas-walkthrough";
 import { WILLIS_ORBIT_DEFAULT, WILLIS_ORBIT_MAX_ZOOM, WILLIS_TOWER } from "@/content/willis-tower";
 import WillisTowerOrbit from "./WillisTowerOrbit";
@@ -24,7 +25,6 @@ import HighlightList from "./HighlightList";
 import AtlasDiscoveryPanel from "./AtlasDiscoveryPanel";
 import AtlasDiscoveryGuide from "./AtlasDiscoveryGuide";
 import { atlasDiscoveries, type AtlasDiscovery } from "@/content/atlas-discoveries";
-import { riverSeasonThemes } from "@/content/atlas-seasons";
 import { coordinateFromRiverPoint, riverPointFromCoordinate } from "@/lib/atlas-geo";
 import { BridgeJointIcon, CloseIcon } from "./AtlasIcons";
 import discoveryProgressStyles from "./DiscoveryProgress.module.css";
@@ -33,7 +33,6 @@ import { allHighlights, type AtlasHighlight, type LocalMetres } from "@/content/
 import type { PanView, TowerOrbit } from "./WillisTowerOrbit";
 
 const skyline = atlas.buildings.filter((building) => building.name !== WILLIS_TOWER);
-const ATLAS_SCENE_SEASON = "summer" as const;
 const HIGHLIGHT_CATEGORY_LABEL: Record<AtlasHighlight["category"], string> = {
 	restaurant: "Restaurant note",
 	seasonal: "Place note",
@@ -167,7 +166,7 @@ const chicagoHour = new Intl.DateTimeFormat("en-US", {
  * ever change the mode by itself.
  */
 export default function WillisRiverfront({
-	orbit, active, close, mode, route, guideProgress = 0, reveal = 0, guideStop,
+	orbit, active, close, mode, route, guideProgress = 0, reveal = 0, guideStop, coarsePointer = false, initialExploreContext,
 	enterGuide, enterGuideLabel = "Ride the L", onSelectStop, onChooseRide, onChooseExplore,
 	pan: panProp, setPan: setPanProp, onFallback,
 }: {
@@ -179,6 +178,8 @@ export default function WillisRiverfront({
 	guideProgress?: number;
 	reveal?: number;
 	guideStop?: ChapterStop;
+	coarsePointer?: boolean;
+	initialExploreContext?: { discoveryId?: string; landmarkId?: string; stationId?: string };
 	enterGuide?: () => void;
 	enterGuideLabel?: string;
 	onSelectStop?: (id: string) => void;
@@ -190,17 +191,26 @@ export default function WillisRiverfront({
 }) {
 	const [renderer, setRenderer] = useState<"loading" | "ready" | "fallback">("loading");
 	const [cityReady, setCityReady] = useState(false);
-	const [place, setPlace] = useState<RiverLandmark>("willis");
+	const initialLandmark = initialExploreContext?.landmarkId && landmarkKeys.includes(initialExploreContext.landmarkId as RiverLandmark)
+		? initialExploreContext.landmarkId as RiverLandmark : undefined;
+	const initialDiscovery = initialExploreContext?.discoveryId
+		? atlasDiscoveries.find((entry) => entry.id === initialExploreContext.discoveryId) ?? null : null;
+	const initialStation = initialExploreContext?.stationId
+		? ctaNetwork.stations.find((entry) => entry.id === initialExploreContext.stationId) ?? null : null;
+	const [place, setPlace] = useState<RiverLandmark>(initialLandmark ?? "willis");
 	const [internalPan, setInternalPan] = useState<RiverPan>(RIVER_CENTER);
 	const pan = panProp ?? internalPan;
 	const position = useRef<RiverPan>(RIVER_CENTER);
 	const [cityFlight, setCityFlight] = useState<{ id: number; destination?: CityDestination }>({ id: 0 });
 	const cityControls = useRef<CityFlightControls>(null);
 	const mapLibreExplore = useRef<AtlasMapLibreHandle | null>(null);
-	const [selection, setSelection] = useState<{ kind: "station"; id: string } | { kind: "landmark" } | { kind: "highlight"; id: string } | null>(null);
+	const [selection, setSelection] = useState<{ kind: "station"; id: string } | { kind: "landmark" } | { kind: "highlight"; id: string } | null>(
+		initialLandmark ? { kind: "landmark" } : initialStation ? { kind: "station", id: initialStation.id } : null,
+	);
 	const [previewHighlight, setPreviewHighlight] = useState<string | null>(null);
 	const detailTrigger = useRef<SVGElement | HTMLElement | null>(null);
-	const [activeDiscovery, setActiveDiscovery] = useState<AtlasDiscovery | null>(null);
+	const [activeDiscovery, setActiveDiscovery] = useState<AtlasDiscovery | null>(initialDiscovery);
+	const initialContextApplied = useRef<string | null>(null);
 	const [openedDiscoveryIds, setOpenedDiscoveryIds] = useState<Set<string>>(() => new Set());
 	const openedDiscoveryIdsRef = useRef(new Set<string>());
 	const [guideOpen, setGuideOpen] = useState(false);
@@ -215,6 +225,43 @@ export default function WillisRiverfront({
 	const choosing = mode === "choose";
 	const exploring = mode === "explore";
 	const landmarkSelected = !guided && selection?.kind === "landmark";
+	useEffect(() => {
+		if (!exploring || !initialExploreContext) {
+			initialContextApplied.current = null;
+			return;
+		}
+		const key = `${initialExploreContext.discoveryId ?? ""}:${initialExploreContext.landmarkId ?? ""}:${initialExploreContext.stationId ?? ""}`;
+		if (!active || renderer !== "ready" || initialContextApplied.current === key) return;
+		initialContextApplied.current = key;
+		if (initialDiscovery) {
+			setSelection(null);
+			openDiscovery(initialDiscovery);
+			mapLibreExplore.current?.flyTo([initialDiscovery.coordinate.longitude, initialDiscovery.coordinate.latitude], 14.5);
+		} else if (initialLandmark) {
+			setActiveDiscovery(null);
+			setPlace(initialLandmark);
+			setSelection({ kind: "landmark" });
+			const target = riverLandmarks[initialLandmark].target;
+			const center = coordinateFromRiverPoint(target[0], target[2]);
+			mapLibreExplore.current?.flyTo([center.longitude, center.latitude], MAP_PLACE_SELECTION_ZOOM);
+		} else if (initialStation) {
+			setActiveDiscovery(null);
+			setSelection({ kind: "station", id: initialStation.id });
+			mapLibreExplore.current?.focusStation(initialStation.id);
+		}
+	}, [active, exploring, renderer, initialExploreContext, initialDiscovery, initialLandmark, initialStation]);
+	useEffect(() => {
+		if (!active || !exploring) return;
+		const state = activeDiscovery
+			? { mode: "explore" as const, discoveryId: activeDiscovery.id }
+			: selection?.kind === "landmark"
+				? { mode: "explore" as const, landmarkId: place }
+				: selection?.kind === "station"
+					? { mode: "explore" as const, stationId: selection.id }
+				: { mode: "explore" as const };
+		const link = atlasDeepLink(state);
+		if (link) window.history.replaceState(window.history.state, "", link);
+	}, [active, exploring, activeDiscovery?.id, selection?.kind, selection?.kind === "station" ? selection.id : undefined, place]);
 	// A landmark selection lights the building mark it belongs to, so the mark
 	// and the scene card always agree.
 	const selectedHighlight = !guided
@@ -227,6 +274,7 @@ export default function WillisRiverfront({
 	const selectedHighlightRecord = selectedHighlight ? allHighlights.find((entry) => entry.id === selectedHighlight) ?? null : null;
 	const [time, setTime] = useState<RiverTime>("live");
 	const [weather, setWeather] = useState<RiverWeatherMode>("live");
+	const [season, setSeason] = useState<RiverSeason>("auto");
 	const [showCta, setShowCta] = useState<boolean | null>(null);
 	const hasOpened = useRef(false);
 	const [now, setNow] = useState(() => new Date());
@@ -243,9 +291,13 @@ export default function WillisRiverfront({
 			}
 		} catch { /* progress remains available for this render when storage is unavailable */ }
 	}, []);
+	useEffect(() => {
+		setExploreHelpOpen(getHintsEnabled("explore"));
+	}, []);
 
 	function openDiscovery(discovery: AtlasDiscovery) {
 		setActiveDiscovery(discovery);
+		recordAtlasDiscovery(discovery.id);
 		if (openedDiscoveryIdsRef.current.has(discovery.id)) return;
 		openedDiscoveryIdsRef.current.add(discovery.id);
 		const next = new Set(openedDiscoveryIdsRef.current);
@@ -401,7 +453,7 @@ export default function WillisRiverfront({
 		const scale = Math.max(1, .45 / orbit.view.zoom);
 		panView(right * scale, forward * scale);
 	});
-	const preview = useMemo(() => riverPreview(now, observation, time, weather, "auto"), [now, observation, time, weather]);
+	const preview = useMemo(() => riverPreview(now, observation, time, weather, season), [now, observation, time, weather, season]);
 	const { simulated, liveWeather } = preview;
 	const mapWeather = weather === "live"
 		? liveWeather.status !== "current" ? "live"
@@ -411,8 +463,8 @@ export default function WillisRiverfront({
 						: liveWeather.cloudCover !== null && liveWeather.cloudCover >= 0.8 ? "overcast"
 							: liveWeather.cloudCover !== null && liveWeather.cloudCover >= 0.35 ? "partly-cloudy" : "clear"
 		: weather;
-	const env = { ...preview.env, theme: riverSeasonThemes[ATLAS_SCENE_SEASON], foliage: { cover: 1, autumn: 0 } };
-	const snow = mapWeather === "snow" ? 0.85 : 0;
+	const env = preview.env;
+	const snow = preview.snow;
 	if (!active) return null;
 
 	const visiblePlace = renderer === "fallback" ? "willis" : place;
@@ -420,6 +472,17 @@ export default function WillisRiverfront({
 	const landmark = atlas.buildings.find((building) => building.name === riverLandmarks[visiblePlace].building)!;
 	const note = landmarkNote(landmark.name);
 	const selectedStation = !guided ? ctaNetwork.stations.find((station) => station.id === exploreStation) : undefined;
+	const guideContextStop = guided && route
+		? route.stops[Math.max(0, Math.min(route.stops.length - 1, Math.ceil(guideProgress) - 1))]
+		: undefined;
+	const contextKind = guided ? "station"
+		: activeDiscovery ? "discovery"
+			: selection?.kind;
+	const contextId = guided ? guideStop?.id ?? guideContextStop?.id
+		: activeDiscovery?.id ?? (selection?.kind === "station" ? selection.id
+			: selection?.kind === "highlight" ? selection.id
+				: selection?.kind === "landmark" ? place
+					: undefined);
 	const stopForLabel = selectedStation ?? guideStop;
 	const ctaVisible = showCta ?? (Boolean(exploreStation) || (guided && guideProgress > .25));
 	const weatherStatus = liveWeather.observedAt
@@ -428,10 +491,12 @@ export default function WillisRiverfront({
 	const resetConditions = () => {
 		setTime("live");
 		setWeather("live");
+		setSeason("auto");
 	};
 	const resetGuidedConditions = () => {
 		setTime("live");
 		setWeather("live");
+		setSeason("auto");
 	};
 
 	const placeDrawerOpen = exploring && (Boolean(selection) || explorePanel === "places");
@@ -459,7 +524,7 @@ export default function WillisRiverfront({
 		placesTrigger.current?.focus({ preventScroll: true });
 	};
 	return (
-		<section className="willis-riverfront" aria-label={guided ? "Guided Chicago ride" : exploring ? "Explore Chicago map" : "Choose an Atlas route"} data-renderer={renderer} data-mode={mode} data-guide-stop={guideStop?.id} data-time={time} data-weather={weather} onPointerDown={(event) => {
+		<section className="willis-riverfront" aria-label={guided ? "Guided Chicago ride" : exploring ? "Explore Chicago map" : "Choose an Atlas route"} data-renderer={renderer} data-mode={mode} data-guide-chapter={guided ? route?.id : undefined} data-guide-stop={guided ? guideStop?.id ?? guideContextStop?.id : undefined} data-context-kind={contextKind} data-context-id={contextId} data-time={time} data-weather={weather} data-season={preview.season} onPointerDown={(event) => {
 			if (exploring && (event.target as HTMLElement).closest(".atlas-maplibre-explore,.riverfront-vista")) setExploreHelpOpen(false);
 		}} onKeyDown={(event) => {
 			if (exploring && ["Enter", " "].includes(event.key) && (event.target as HTMLElement).closest(".atlas-maplibre-explore,.riverfront-vista")) setExploreHelpOpen(false);
@@ -469,7 +534,8 @@ export default function WillisRiverfront({
 		}}>
 			{renderer === "fallback" ? <IllustratedRiverfront orbit={orbit} close={close} /> : exploring ?
 				<div className="willis-vista riverfront-vista">
-					<AtlasMapLibreExplore ref={mapLibreExplore} showCta={ctaVisible} weather={mapWeather} activeStationId={exploreStation}
+					<AtlasMapLibreExplore ref={mapLibreExplore} showCta={ctaVisible} weather={mapWeather} season={preview.season}
+						light={preview.env.night > 0.72 ? "night" : preview.env.twilight > 0.25 ? "twilight" : "day"} activeStationId={exploreStation}
 						discoveries={atlasDiscoveries} showDiscoveries={guideOpen || Boolean(activeDiscovery)} onSelectDiscovery={(discovery) => {
 							setSelection(null);
 							setPreviewHighlight(null);
@@ -486,7 +552,7 @@ export default function WillisRiverfront({
 						}} />
 				</div> :
 				<div className="willis-vista riverfront-vista">
-					<AtlasRiverfrontView orbit={orbit} env={env} season={ATLAS_SCENE_SEASON} place={place} landmarkSelected={landmarkSelected} close={closeDetail} status={(status) => {
+					<AtlasRiverfrontView orbit={orbit} env={env} season={preview.season} place={place} landmarkSelected={landmarkSelected} close={closeDetail} status={(status) => {
 							if (status === "ready") hasOpened.current = true;
 							else onFallback?.();
 							setRenderer(status);
@@ -511,9 +577,9 @@ export default function WillisRiverfront({
 					{renderer === "ready" ? <a className="riverfront-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> : null}
 				</div>}
 			{guided ? <details className="guide-conditions">
-				<summary>Light &amp; weather <span>{time === "live" ? "Chicago now" : typeof time === "number" ? `${String(time % 12 || 12)} ${time < 12 ? "AM" : "PM"}` : time}</span></summary>
-				<AtlasConditionsRail time={time} weather={weather} simulated={simulated}
-					onTime={setTime} onWeather={setWeather} onNow={resetGuidedConditions} />
+				<summary>Light &amp; weather <span>{preview.env.theme.label} · {time === "live" ? "Chicago now" : typeof time === "number" ? `${String(time % 12 || 12)} ${time < 12 ? "AM" : "PM"}` : time}</span></summary>
+				<AtlasConditionsRail time={time} weather={weather} season={season} simulated={simulated}
+					onTime={setTime} onWeather={setWeather} onSeason={setSeason} onNow={resetGuidedConditions} />
 				<p>{weatherStatus}</p>
 			</details> : null}
 			{choosing ? (
@@ -553,17 +619,18 @@ export default function WillisRiverfront({
 					}}>Conditions</button>
 					<button type="button" aria-label="Zoom out" disabled={!cityReady} onClick={() => mapLibreExplore.current?.zoomBy(1 / 1.5)}>−</button>
 					<button type="button" aria-label="Zoom in" disabled={!cityReady} onClick={() => mapLibreExplore.current?.zoomBy(1.5)}>+</button>
-					<button ref={exploreHelpTrigger} type="button" className="explore-help-toggle" aria-expanded={exploreHelpOpen} aria-controls="atlas-explore-help" onClick={() => setExploreHelpOpen((open) => {
-						const opening = !open;
+					<button ref={exploreHelpTrigger} type="button" className="explore-help-toggle" aria-expanded={exploreHelpOpen} aria-controls="atlas-explore-help" onClick={() => {
+						const opening = !exploreHelpOpen;
+						setExploreHelpOpen(opening);
+						setHintsEnabled("explore", opening);
 						if (opening) { setExplorePanel(null); setSelection(null); setActiveDiscovery(null); }
-						return opening;
-					})}>Help</button>
+					}}>Help</button>
 					<button type="button" aria-pressed={ctaVisible} disabled={!cityReady} onClick={() => setShowCta(!ctaVisible)}>CTA</button>
 					<button type="button" className="explore-dock-ride" onClick={enterGuide}>{enterGuideLabel ?? "Ride the L"}</button>
 				</nav>
-				{exploreHelpOpen && !placeDrawerOpen && !conditionsDrawerOpen ? <aside id="atlas-explore-help" className="atlas-context-help explore-context-help" aria-label="Explore controls">
-					<p><b>Explore</b> by dragging or swiping to pan. Pinch or use + and − to zoom, then pick a place for notes.</p>
-					<button type="button" onClick={() => { setExploreHelpOpen(false); requestAnimationFrame(() => exploreHelpTrigger.current?.focus({ preventScroll: true })); }}>Dismiss</button>
+					{exploreHelpOpen && !placeDrawerOpen && !conditionsDrawerOpen ? <aside id="atlas-explore-help" className="atlas-context-help explore-context-help" aria-label="Explore controls">
+						<p><b>Explore</b> {coarsePointer ? "Drag to pan. Pinch or tap + and − to zoom. Arrow keys pan; Shift+arrows orbit. Tap a place for notes." : "Drag to pan. Scroll or + and − to zoom. Arrow keys pan; Shift+arrows orbit. Pick a place for notes."}</p>
+						<button type="button" onClick={() => { setExploreHelpOpen(false); setHintsEnabled("explore", false); requestAnimationFrame(() => exploreHelpTrigger.current?.focus({ preventScroll: true })); }}>Dismiss</button>
 				</aside> : null}
 				<p id="atlas-explore-controls-help" className="sr-only">Arrow keys pan the map. Shift plus arrow keys orbit. Plus and minus zoom. Press Escape to close a selected place.</p>
 				</div>
@@ -594,7 +661,7 @@ export default function WillisRiverfront({
 				</aside> : null}
 				{conditionsDrawerOpen ? <aside className="explore-drawer explore-conditions-drawer" aria-label="Map conditions">
 					<div className="explore-drawer-head"><div><p>MAP / CONDITIONS</p><h2>Conditions</h2></div><button type="button" onClick={() => setExplorePanel(null)} aria-label="Close conditions"><CloseIcon /></button></div>
-					<AtlasConditionsRail time={time} weather={weather} simulated={simulated} onTime={setTime} onWeather={setWeather} onNow={resetConditions} />
+					<AtlasConditionsRail time={time} weather={weather} season={season} simulated={simulated} onTime={setTime} onWeather={setWeather} onSeason={setSeason} onNow={resetConditions} />
 					<p className="explore-condition-status">{weatherStatus}</p>
 				</aside> : null}
 			</> : null}

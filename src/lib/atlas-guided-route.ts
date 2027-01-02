@@ -419,6 +419,30 @@ export function legInfoOn(route: ChapterRoute, position: number) {
 	return { index: ride.leg, fraction: ride.fraction, transfer: ride.transfer, from, to, line: leg?.line ?? to.line, color: leg?.color ?? to.color };
 }
 
+/** The route prefix reached at a fractional progress through one leg. */
+export function legTraceAt(route: ChapterRoute, legIndex: number, fraction: number): Point[] {
+	const leg = route.legs[legIndex];
+	if (!leg) return [];
+	const distance = leg.total * Math.max(0, Math.min(1, fraction));
+	if (distance <= 0) return [];
+	let travelled = 0;
+	const points: Point[] = [];
+	for (const segment of leg.segments) {
+		const remaining = distance - travelled;
+		if (remaining <= 0) break;
+		const share = Math.min(1, remaining / segment.length);
+		const end: Point = [
+			segment.start[0] + (segment.end[0] - segment.start[0]) * share,
+			segment.start[1] + (segment.end[1] - segment.start[1]) * share,
+		];
+		if (!points.length || points.at(-1)![0] !== segment.start[0] || points.at(-1)![1] !== segment.start[1]) points.push(segment.start);
+		points.push(end);
+		travelled += segment.length * share;
+		if (share < 1) break;
+	}
+	return points;
+}
+
 /** Featured-route conveniences used by the ride controller and the railcar check. */
 export const guidedStops = featuredRoute.stops;
 export const guidedTransfer: readonly [Point, Point] = (() => {

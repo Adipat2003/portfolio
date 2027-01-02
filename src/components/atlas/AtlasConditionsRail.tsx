@@ -1,5 +1,5 @@
 import type { CSSProperties, ComponentType, ReactNode } from "react";
-import type { RiverTime, RiverWeatherMode } from "@/lib/atlas-river-preview";
+import type { RiverSeason, RiverTime, RiverWeatherMode } from "@/lib/atlas-river-preview";
 
 /**
  * The Atlas conditions rail: time and weather as direct map controls.
@@ -103,6 +103,14 @@ const weatherChoices: Choice<RiverWeatherMode>[] = [
 	{ value: "storm", label: "Storm", Icon: StormIcon },
 ];
 
+const seasonChoices: Choice<RiverSeason>[] = [
+	{ value: "auto", label: "Auto", Icon: LiveSignalIcon },
+	{ value: "spring", label: "Spring", Icon: CloudyIcon },
+	{ value: "summer", label: "Summer", Icon: SunIcon },
+	{ value: "autumn", label: "Autumn", Icon: SunIcon },
+	{ value: "winter", label: "Winter", Icon: SnowIcon },
+];
+
 function ConditionGroup<T extends string | number>({ label, line, choices, value, onSelect }: {
 	label: string;
 	line: string;
@@ -156,13 +164,15 @@ function ClockSelector({ time, onTime }: { time: RiverTime; onTime: (time: River
  * instead of falsely claiming a named time of day.
  */
 export default function AtlasConditionsRail({
-	time, weather, simulated, onTime, onWeather, onNow,
+	time, weather, season = "auto", simulated, onTime, onWeather, onSeason, onNow,
 }: {
 	time: RiverTime;
 	weather: RiverWeatherMode;
+	season?: RiverSeason;
 	simulated: boolean;
 	onTime: (time: RiverTime) => void;
 	onWeather: (weather: RiverWeatherMode) => void;
+	onSeason?: (season: RiverSeason) => void;
 	onNow: () => void;
 }) {
 	return (
@@ -172,6 +182,7 @@ export default function AtlasConditionsRail({
 				<div className="atlas-clock-choices"><ClockSelector time={time} onTime={onTime} /></div>
 			</div>
 			<ConditionGroup label="Weather" line="var(--flag-blue)" choices={weatherChoices} value={weather} onSelect={onWeather} />
+			{onSeason ? <ConditionGroup label="Season" line="#698357" choices={seasonChoices} value={season} onSelect={onSeason} /> : null}
 			<button type="button" className="atlas-rail-now" disabled={!simulated} onClick={onNow}
 				aria-label="Back to live conditions">
 				<LiveSignalIcon />
