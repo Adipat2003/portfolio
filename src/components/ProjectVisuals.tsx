@@ -29,6 +29,7 @@ export function ProjectArchitecture({ project }: { project: Project }) {
 				<p>Component labels and paths summarize the public project record. This map explains the design; it is not a live system trace.</p>
 			</div>
 			<div className={`${styles.architecture} ${styles[visual.layout]}`} role="group" aria-label={`${project.title} component and connection map`}>
+				<div className={styles.diagramViewport} role="region" aria-label="Diagram. Scroll horizontally to follow the component connections." tabIndex={0}>
 				<svg className={styles.diagram} viewBox={`0 0 ${Math.min(4, visual.nodes.length) * 210 + 70} ${Math.ceil(visual.nodes.length / 4) * 88 + 30}`} aria-hidden="true" focusable="false">
 					<defs><marker id={`arrow-${project.slug}`} markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" /></marker></defs>
 					{visual.edges.map((edge) => {
@@ -49,6 +50,7 @@ export function ProjectArchitecture({ project }: { project: Project }) {
 						</g>;
 					})}
 				</svg>
+				</div>
 				<ol className={styles.componentNodes}>
 					{visual.nodes.map((node, index) => {
 						const outputs = visual.edges.filter((edge) => edge.from === node.id);

@@ -7,7 +7,7 @@
 .demoHeading {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(220px, 0.72fr);
-  align-items: end;
+  align-items: flex-end;
   gap: 20px;
   margin-bottom: 18px;
 }
@@ -69,9 +69,22 @@
   list-style: none;
 }
 
+.diagramViewport {
+	max-width: 100%;
+	overflow-x: auto;
+	overscroll-behavior-inline: contain;
+	-webkit-overflow-scrolling: touch;
+}
+
+.diagramViewport:focus-visible {
+	outline: 3px solid #d7a84c;
+	outline-offset: 3px;
+}
+
 .diagram {
   display: block;
   width: 100%;
+  height: auto;
   max-height: 190px;
   margin: 0 auto 16px;
   overflow: visible;
@@ -204,7 +217,7 @@
 .buttonRow {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: flex-end;
   gap: 9px;
 }
 
@@ -375,6 +388,10 @@
   .checkGrid,
   .approvalSteps { grid-template-columns: minmax(0, 1fr); }
   .approvalSteps > div { min-height: auto; }
+}
+
+@media (max-width: 600px) {
+	.diagram { width: 910px; max-width: none; max-height: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

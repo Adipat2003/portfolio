@@ -1,142 +1,128 @@
-.journeyCue {
-  position: fixed;
-  z-index: 5;
-  top: calc(var(--bar-h, 63px) + 14px);
-  right: clamp(14px, 4vw, 46px);
-  display: grid;
-  grid-template-columns: 32px 76px minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-  width: min(350px, calc(100vw - 28px));
-  min-height: 66px;
-  padding: 9px 12px;
-  border: 1px solid #e9c374;
-  background: rgba(17, 23, 29, .94);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
-  color: #f6f1e7;
-  pointer-events: none;
-  animation: cue-arrive 220ms cubic-bezier(.2, .7, .2, 1) both;
+.journeyScene {
+	position: fixed;
+	z-index: 5;
+	inset: var(--bar-h, 63px) 0 0;
+	overflow: hidden;
+	background: radial-gradient(ellipse at 52% 62%, #263a43e8, #101820f5 76%);
+	pointer-events: none;
+	animation: scene-leave 920ms ease-out both;
 }
 
-.journeyCue img {
-  display: block;
-  width: 30px;
-  height: 46px;
-  object-fit: contain;
-  object-position: bottom;
+.journeyScene svg {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: min(100vw, 1200px);
+	height: min(76vh, 470px);
+	transform: translate(-50%, -50%);
 }
 
-.cueRoute {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 76px;
-  height: 22px;
+.cityReveal {
+	fill: #30434a;
+	fill-opacity: .24;
+	stroke: #d7d6c9;
+	stroke-width: 1.15;
+	stroke-linejoin: round;
+	stroke-opacity: .82;
+	clip-path: inset(100% 0 0 0);
+	animation: skyline-rise 680ms cubic-bezier(.2, .7, .2, 1) 20ms both;
 }
 
-.cueRoute::before {
-  position: absolute;
-  right: 5px;
-  left: 5px;
-  top: 10px;
-  height: 2px;
-  background: #d7a84c;
-  content: "";
+.routeReveal path {
+	fill: none;
+	stroke-width: 4;
+	stroke-linecap: round;
+	stroke-dasharray: 1;
+	stroke-dashoffset: 1;
+	filter: drop-shadow(0 0 6px currentColor);
+	animation: route-draw 560ms cubic-bezier(.2, .7, .2, 1) both;
 }
 
-.cueRoute i {
-  position: relative;
-  z-index: 1;
-  width: 9px;
-  height: 9px;
-  border: 2px solid #eecb7a;
-  border-radius: 50%;
-  background: #18252c;
+.beacon {
+	fill: #fff0bc;
+	filter: drop-shadow(0 0 7px #e8b554);
 }
 
-.cueRoute i:nth-child(2) { background: #eecb7a; }
-
-.cueRoute::after {
-  position: absolute;
-  z-index: 2;
-  top: 6px;
-  left: 2px;
-  width: 11px;
-  height: 11px;
-  border: 2px solid #fff8e8;
-  border-radius: 50%;
-  background: #b84e39;
-  box-shadow: 0 0 0 3px #b84e3933;
-  content: "";
-  animation: route-car 720ms cubic-bezier(.2, .7, .2, 1) both;
+.beacon circle:first-child {
+	fill: #f2b84f;
+	opacity: .7;
 }
 
-.cueCopy {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
+.beacon circle:last-child {
+	fill: #fff5d2;
+	stroke: #bd632d;
+	stroke-width: 2;
 }
 
-.cueCopy small {
-  color: #d5c79e;
-  font: 600 8px/1.35 var(--mono);
-  letter-spacing: .07em;
-  text-transform: uppercase;
+.towerDrawing {
+	position: absolute;
+	left: clamp(16px, 8vw, 112px);
+	bottom: clamp(14px, 5vh, 50px);
+	width: clamp(42px, 8vw, 92px);
+	height: clamp(132px, 40vh, 282px);
+	object-fit: contain;
+	object-position: bottom;
+	filter: drop-shadow(0 0 20px #f1c57844);
+	animation: tower-arrive 760ms cubic-bezier(.2, .7, .2, 1) 80ms both;
 }
 
-.cueCopy strong {
-  color: #fff8e8;
-  font: 600 14px/1.2 var(--serif);
+.toDispatch .cityReveal,
+.toDispatch .routeReveal path,
+.toDispatch .towerDrawing {
+	animation-direction: reverse;
 }
 
-.cueCopy > span {
-  color: #c9d1d0;
-  font-size: 10px;
-  line-height: 1.3;
+.toDispatch .beacon {
+	animation: beacon-fade 620ms ease-in both;
 }
 
-.toDispatch {
-  grid-template-columns: 76px minmax(0, 1fr);
+@keyframes skyline-rise {
+	from { clip-path: inset(100% 0 0 0); }
+	to { clip-path: inset(0 0 0 0); }
 }
 
-.toDispatch .cueRoute::after { animation-direction: reverse; }
-
-@keyframes route-car {
-  from { transform: translateX(0); }
-  to { transform: translateX(58px); }
+@keyframes route-draw {
+	from { stroke-dashoffset: 1; }
+	to { stroke-dashoffset: 0; }
 }
 
-@keyframes cue-arrive {
-  from { opacity: 0; transform: translateY(-5px) scale(.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+@keyframes tower-arrive {
+	from { opacity: 0; transform: translateY(28px) scale(.92); }
+	to { opacity: .92; transform: translateY(0) scale(1); }
+}
+
+@keyframes beacon-fade {
+	from { opacity: 1; }
+	to { opacity: 0; }
+}
+
+@keyframes scene-leave {
+	0% { opacity: 0; }
+	12% { opacity: 1; }
+	76% { opacity: .88; }
+	100% { opacity: 0; }
 }
 
 @media (max-width: 520px) {
-  .journeyCue {
-    top: calc(var(--bar-h, 92px) + 12px);
-    right: 8px;
-    grid-template-columns: 25px 55px minmax(0, 1fr);
-    gap: 7px;
-    width: min(300px, calc(100vw - 16px));
-    min-height: 58px;
-    padding: 7px 9px;
-  }
+	.journeyScene svg {
+		width: 118vw;
+		height: min(58vh, 430px);
+	}
 
-  .journeyCue img { width: 23px; height: 40px; }
-  .cueRoute { width: 55px; }
-  .cueRoute::after { animation-name: route-car-phone; }
-  .cueCopy strong { font-size: 13px; }
-  .cueCopy > span { font-size: 9px; }
-  .toDispatch { grid-template-columns: 55px minmax(0, 1fr); }
-}
-
-@keyframes route-car-phone {
-  from { transform: translateX(0); }
-  to { transform: translateX(38px); }
+	.towerDrawing {
+		left: 10px;
+		bottom: 12px;
+		width: 40px;
+		height: 128px;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .journeyCue,
-  .cueRoute::after { animation: none; }
+	.journeyScene,
+	.cityReveal,
+	.routeReveal path,
+	.towerDrawing,
+	.toDispatch .beacon {
+		animation: none;
+	}
 }
