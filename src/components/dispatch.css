@@ -335,6 +335,51 @@
   font-size: 14px;
   line-height: 1.55;
 }
+#view-dispatch .dispatch-featured-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: fit-content;
+  min-height: 42px;
+  margin-top: auto;
+  padding-top: 15px;
+  color: #31596a;
+  font: 650 11px/1.35 var(--mono);
+  text-decoration: none;
+}
+#view-dispatch .dispatch-featured-more span { color: var(--accent); font-size: 16px; }
+#view-dispatch .dispatch-featured-more:hover { text-decoration: underline; text-underline-offset: 4px; }
+#view-dispatch .dispatch-featured-more:focus-visible,
+#view-dispatch .project-card-action:focus-visible {
+  outline: 3px solid #31596a;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+#view-dispatch .project-card-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 42px;
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+  color: #31596a;
+  font: 650 10px/1.4 var(--mono);
+  text-decoration: none;
+}
+#view-dispatch .project-card-action span { color: var(--line-color); font-size: 15px; }
+#view-dispatch .project-card-action:hover { text-decoration: underline; text-underline-offset: 3px; }
+#view-dispatch .dispatch-section-intro { max-width: 60ch; }
+#view-dispatch #f1-work + .dispatch-section-intro { margin-top: -13px; }
+#view-dispatch .dispatch-index a { min-height: 36px; display: inline-flex; align-items: center; }
+#view-dispatch .dispatch-index a:focus-visible,
+#view-dispatch .dispatch-landmark-caption a:focus-visible {
+  outline: 3px solid #31596a;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
 #view-dispatch .hero-action-secondary:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
   outline-offset: 3px;

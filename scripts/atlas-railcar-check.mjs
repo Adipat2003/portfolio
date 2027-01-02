@@ -17,11 +17,22 @@ const imports = registerHooks({
 		return next(url, context);
 	},
 });
-const { guidedTrain } = await import("../src/lib/atlas-guided-route.ts");
+const { guidedTrain, chapterRoute, legTraceAt } = await import("../src/lib/atlas-guided-route.ts");
 const { projectRailcar } = await import("../src/lib/atlas-railcar.ts");
 const { riverCamera, RIVER_WILLIS } = await import("../src/lib/atlas-river-renderer.ts");
 const { riverCtaRoutes } = await import("../src/lib/atlas-river-cta.ts");
 imports.deregister();
+
+const featured = chapterRoute("featured");
+assert.deepEqual(legTraceAt(featured, 0, 0), [], "the active route trace starts at the platform");
+for (const [index, leg] of featured.legs.entries()) {
+	for (const fraction of [0.1, 0.25, 0.5, 0.75, 1]) {
+		const trace = legTraceAt(featured, index, fraction);
+		let length = 0;
+		for (let point = 1; point < trace.length; point++) length += Math.hypot(trace[point][0] - trace[point - 1][0], trace[point][1] - trace[point - 1][1]);
+		assert.ok(Math.abs(length - leg.total * fraction) < .02, "route illumination follows the exact leg fraction, including transfer legs");
+	}
+}
 
 function gapToTrack([x, z], segments) {
 	return Math.min(...segments.map(([ax, az, bx, bz]) => {

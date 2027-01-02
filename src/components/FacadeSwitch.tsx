@@ -1,27 +1,74 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import DispatchFacade from "./DispatchFacade";
-import { site } from "@/content/load";
+import { atlas, LINE_COLORS, site } from "@/content/load";
 import AskLauncher from "./AskLauncher";
+import styles from "./FacadeSwitch.module.css";
 
 const AtlasFacade = lazy(() => import("./AtlasFacade"));
 
+function JourneyTransition({ direction }: { direction: "atlas" | "dispatch" }) {
+	const beaconRoute = atlas.routes.find((route) => route.line === "blue")?.d;
+	const routeSequence = [...atlas.routes].sort((a, b) => a.line === b.line ? 0 : a.line === "blue" ? -1 : 1);
+	return (
+		<div className={`${styles.journeyScene} ${direction === "atlas" ? styles.toAtlas : styles.toDispatch}`} aria-hidden="true" data-journey-transition={direction}>
+			<svg viewBox={atlas.viewBox} preserveAspectRatio="xMidYMid meet" focusable="false">
+				<defs>
+					<radialGradient id="journey-glow"><stop offset="0" stopColor="#d3a758" stopOpacity=".19" /><stop offset="1" stopColor="#101820" stopOpacity="0" /></radialGradient>
+					<filter id="journey-beacon-glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="9" /></filter>
+				</defs>
+				<rect width="1200" height="470" fill="url(#journey-glow)" />
+				<g className={styles.cityReveal}>
+					{atlas.buildings.map((building) => <path key={building.name} d={building.d} />)}
+				</g>
+				<g className={styles.routeReveal}>
+					{routeSequence.map((route, index) => <path key={`${route.line}-${route.d}`} d={route.d} pathLength={1} style={{ stroke: LINE_COLORS[route.line], animationDelay: `${140 + index * 130}ms` }} />)}
+				</g>
+				{beaconRoute ? <g className={styles.beacon}>
+					<circle r="14" filter="url(#journey-beacon-glow)" />
+					<circle r="6" />
+					<animateMotion dur="690ms" begin="60ms" fill="freeze" path={beaconRoute} keyPoints={direction === "atlas" ? "0;1" : "1;0"} keyTimes="0;1" calcMode="linear" />
+				</g> : null}
+			</svg>
+			<img className={styles.towerDrawing} src="/portfolio/art/willis-tower.svg" alt="" />
+		</div>
+	);
+}
+
 export default function FacadeSwitch() {
   const [facade, setFacade] = useState<"dispatch" | "atlas">("dispatch");
+  const [journeyCue, setJourneyCue] = useState<"atlas" | "dispatch" | null>(null);
+  const lastFacade = useRef<"dispatch" | "atlas" | null>(null);
+  const cueTimer = useRef<number | null>(null);
+
+  const showJourneyCue = (next: "dispatch" | "atlas") => {
+		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+			setJourneyCue(null);
+			return;
+		}
+    setJourneyCue(next);
+    if (cueTimer.current !== null) window.clearTimeout(cueTimer.current);
+    cueTimer.current = window.setTimeout(() => setJourneyCue(null), 980);
+  };
 
   useEffect(() => {
     const syncFromHash = () => {
       if (typeof window === "undefined") return;
       // The Atlas owns its mode hashes: #atlas is the chooser, #atlas-ride the
       // walkthrough, #atlas-explore and the legacy #map free roam.
-      if (["#atlas", "#atlas-ride", "#atlas-explore", "#map", "#view-atlas"].includes(window.location.hash)) setFacade("atlas");
-      else setFacade("dispatch");
+      const next = ["#atlas", "#atlas-ride", "#atlas-explore", "#map", "#view-atlas"].includes(window.location.hash) ? "atlas" : "dispatch";
+      if (lastFacade.current !== null && lastFacade.current !== next) showJourneyCue(next);
+      lastFacade.current = next;
+      setFacade(next);
     };
 
     syncFromHash();
     window.addEventListener("hashchange", syncFromHash);
-    return () => window.removeEventListener("hashchange", syncFromHash);
+    return () => {
+      window.removeEventListener("hashchange", syncFromHash);
+      if (cueTimer.current !== null) window.clearTimeout(cueTimer.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -85,6 +132,8 @@ export default function FacadeSwitch() {
   }, []);
 
   const setFacadeWithHash = (next: "dispatch" | "atlas") => {
+    if (next !== facade) showJourneyCue(next);
+    lastFacade.current = next;
     setFacade(next);
     if (typeof window === "undefined") return;
     if (next !== facade) window.scrollTo({ top: 0, behavior: "instant" });
@@ -134,6 +183,9 @@ export default function FacadeSwitch() {
           </div>
         </div>
       </div>
+      {journeyCue ? (
+        <JourneyTransition direction={journeyCue} />
+      ) : null}
       {facade === "dispatch" ? <DispatchFacade /> : <Suspense fallback={<div className="atlas-loading" role="status">Opening the Atlas…</div>}><AtlasFacade /></Suspense>}
       <AskLauncher />
     </>

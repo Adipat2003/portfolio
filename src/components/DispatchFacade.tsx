@@ -79,6 +79,7 @@ export default function DispatchFacade() {
                 <div className="dispatch-featured-meta"><span>{project.line} line</span><span>{project.tags.slice(0, 2).join(" · ")}</span></div>
                 <h3><a href={`/portfolio/projects/${project.slug}/`}>{project.title}<span aria-hidden="true"> ↗</span></a></h3>
                 <p>{project.summary}</p>
+              <a className="dispatch-featured-more" href={`/portfolio/projects/${project.slug}/`}>Read the project story <span aria-hidden="true">→</span></a>
               </article>
             ))}
           </div>
@@ -147,6 +148,7 @@ export default function DispatchFacade() {
       <section className="dispatch-section" aria-labelledby="f1-work">
         <div className="wrap">
           <h2 id="f1-work">Project index</h2>
+          <p className="dispatch-section-intro">Search {publishedProjects.length} projects by title, skill, or technology. Open a story for its context, documented decisions, and links to keep reading.</p>
           <FilterBar projects={publishedProjects} />
         </div>
       </section>

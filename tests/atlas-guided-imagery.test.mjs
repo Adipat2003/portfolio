@@ -24,7 +24,7 @@ test("guided CTA route and train render through the city's WebGL depth buffer", 
 	assert.match(renderer, /riverfront-ride-position-marker/);
 	assert.match(renderer, /Schematic train position on the walkthrough route/);
 	assert.match(renderer, /<text x="14" y="3\.5">TRAIN<\/text>/);
-	assert.match(styles, /\.willis-riverfront\[data-mode="guide"\] \.riverfront-cta \.cta-route-line\{display:none\}/);
+	assert.match(styles, /\.willis-riverfront\[data-mode="guide"\] \.riverfront-cta :is\(\.cta-route-line,\.cta-transfer-line\)\{opacity:\.22;stroke-width:2\.8\}/);
 	assert.doesNotMatch(styles, /\.willis-riverfront\[data-mode="guide"\].*?\.riverfront-ride-train\{display:none\}/);
 });
 

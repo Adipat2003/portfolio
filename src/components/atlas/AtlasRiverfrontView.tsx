@@ -20,7 +20,7 @@ import { countyImageryParent, countyImageryTiles } from "@/lib/atlas-county-imag
 import { groundPointAt, measurePinch, panForZoomAnchor } from "@/lib/atlas-cursor-zoom";
 import { orbitKeys } from "./WillisTowerOrbit";
 import highlightStyles from "./AtlasHighlightMarks.module.css";
-import { guidedPositionOn, guidedTrainOn, type ChapterRoute } from "@/lib/atlas-guided-route";
+import { guidedPositionOn, guidedTrainOn, legTraceAt, type ChapterRoute } from "@/lib/atlas-guided-route";
 import { riverCtaRoutes, riverCtaStations } from "@/lib/atlas-river-cta";
 import type { RiverGuide, RiverPan } from "@/lib/atlas-river-renderer";
 import type { PanView, TowerOrbit } from "./WillisTowerOrbit";
@@ -258,6 +258,8 @@ export default function AtlasRiverfrontView(props: Props) {
 	const entryFactor = useRef(1);
 	const redraw = useRef<(() => void) | null>(null);
 	const displayed = useRef<CameraPose | null>(null);
+	const priorGuideFrame = useRef({ progress: 0, time: 0 });
+	const cameraLead = useRef(0);
 	// Wheel events can arrive several times between renderer frames. Keep the
 	// predicted pose synchronous so each event anchors against the previous one.
 	const pendingWheelZoom = useRef<{ view: TowerOrbit["view"]; pan: RiverPan } | null>(null);
@@ -392,18 +394,20 @@ export default function AtlasRiverfrontView(props: Props) {
 		}
 		if (drawing.mode === "guide") {
 			// The chapter's own line and stops: one active route, its designated
-			// stops, and nothing from the rest of the network.
-			for (const [index, span] of (routeOverlay?.spans ?? []).entries()) {
-				const d = chapterPath(camera, span, width, height, near);
-				layer.querySelectorAll(`[data-chapter="${index}"]`).forEach((path) => path.setAttribute("d", d));
-			}
-			for (const leg of drawing.route?.legs ?? []) {
-				if (!leg.transfer) continue;
-				const d = leg.segments.flatMap(({ start, end }) => [start, end])
-					.filter((point) => camera.depthOf([point[0], ground, point[1]]) > near)
-					.map((point) => { const [u, v] = screen(point[0], point[1]); return `${u.toFixed(1)},${v.toFixed(1)}`; })
-					.join("L");
-				layer.querySelectorAll("[data-transfer]").forEach((path) => path.setAttribute("d", d ? `M${d}` : ""));
+			// stops, and nothing from the rest of the network. The bright trace
+			// advances from the boarding platform with the train's actual leg and
+			// fraction, including the walking transfer.
+			const ridePosition = drawing.route ? guidedPositionOn(drawing.route, drawing.guideProgress ?? 0) : null;
+			for (const [index, leg] of (drawing.route?.legs ?? []).entries()) {
+				const points: GroundPoint[] = leg.segments.flatMap(({ start, end }) =>
+					[[start[0], ground, start[1]] as GroundPoint, [end[0], ground, end[1]] as GroundPoint]);
+				const fullPath = chapterPath(camera, points, width, height, near);
+				layer.querySelectorAll(`[data-chapter="${index}"], [data-transfer-base="${index}"]`).forEach((path) => path.setAttribute("d", fullPath));
+				const fraction = ridePosition && index < ridePosition.leg ? 1
+					: ridePosition?.leg === index ? ridePosition.fraction : 0;
+				const trace = legTraceAt(drawing.route!, index, fraction).map(([x, z]) => [x, ground, z] as GroundPoint);
+				const progressPath = chapterPath(camera, trace, width, height, near);
+				layer.querySelector(`[data-leg-progress="${index}"]`)?.setAttribute("d", progressPath);
 			}
 			layer.querySelectorAll<SVGGElement>("[data-chapter-stop]").forEach((station) => {
 				const stop = routeOverlay?.stops[Number(station.dataset.chapterStop)];
@@ -557,7 +561,19 @@ export default function AtlasRiverfrontView(props: Props) {
 				const { orbit, env, place, snow, pan, mode, guideProgress = 0, exploreGuide, reveal = 0, route } = current.current;
 				const guided = mode === "guide";
 				const exploring = mode === "explore";
-				const guide = guided && guideProgress > .02 ? { ...guidedPositionOn(route!, guideProgress), progress: guideProgress, orbitOrigin: WILLIS_ORBIT_DEFAULT } : undefined;
+				const previous = priorGuideFrame.current;
+				const elapsed = Math.max(8, Math.min(100, time - previous.time));
+				const delta = guideProgress - previous.progress;
+				const predictedLead = Math.abs(delta) > .25
+					? 0 : Math.max(-.075, Math.min(.075, delta * 36 / elapsed));
+				const leadBlend = 1 - Math.exp(-elapsed / 130);
+				if (!guided || reduced.matches) cameraLead.current = 0;
+				else cameraLead.current += (predictedLead - cameraLead.current) * leadBlend;
+				priorGuideFrame.current = { progress: guideProgress, time };
+				const cameraProgress = route ? Math.max(0, Math.min(route.phases, guideProgress + cameraLead.current)) : guideProgress;
+				const guide = guided && route && cameraProgress > .02
+					? { ...guidedPositionOn(route, cameraProgress), progress: cameraProgress, orbitOrigin: WILLIS_ORBIT_DEFAULT }
+					: undefined;
 				let cameraGuide = guided ? guide : exploreGuide;
 				entryFactor.current = entryFinished.current || reduced.matches ? 1 : riverEntryZoom(time - started);
 				entryFinished.current ||= entryFactor.current >= 1;
@@ -1133,13 +1149,15 @@ export default function AtlasRiverfrontView(props: Props) {
 						<>
 							{chapter.legs.map((leg, index) => leg.transfer ? (
 								<g key={`t${index}`} aria-hidden="true">
-									<path className="cta-route-casing" data-transfer="" />
-									<path className="cta-transfer-line" data-transfer="" />
+									<path className="cta-route-casing" data-transfer-base={index} />
+									<path className="cta-transfer-line" data-transfer-base={index} />
+									<path className="cta-route-progress cta-transfer-progress" data-leg-progress={index} />
 								</g>
 							) : (
 								<g key={`l${index}`} aria-hidden="true">
 									<path className="cta-route-casing" data-chapter={`${index}`} />
 									<path className="cta-route-line" data-chapter={`${index}`} stroke={leg.color} />
+									<path className="cta-route-progress" data-leg-progress={index} stroke={leg.color} />
 								</g>
 							))}
 							{chapter.stops.map((stop) => !stop.terminal && (

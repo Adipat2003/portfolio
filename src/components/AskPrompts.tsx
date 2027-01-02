@@ -1,12 +1,13 @@
 "use client";
 
+import type { AskContext } from "@/content/ask-context";
 type AskExample = { question: string };
 
 export const ASK_REQUEST_EVENT = "portfolio:ask";
 
 /** Send a preset question to the one shared guide dialog. */
-export function askWithSharedGuide(question?: string) {
-  window.dispatchEvent(new CustomEvent(ASK_REQUEST_EVENT, { detail: { question } }));
+export function askWithSharedGuide(question?: string, context?: AskContext) {
+  window.dispatchEvent(new CustomEvent(ASK_REQUEST_EVENT, { detail: { question, context } }));
 }
 
 export default function AskPrompts({ examples }: { examples: AskExample[] }) {

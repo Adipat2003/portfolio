@@ -1,0 +1,128 @@
+.journeyScene {
+	position: fixed;
+	z-index: 5;
+	inset: var(--bar-h, 63px) 0 0;
+	overflow: hidden;
+	background: radial-gradient(ellipse at 52% 62%, #263a43e8, #101820f5 76%);
+	pointer-events: none;
+	animation: scene-leave 920ms ease-out both;
+}
+
+.journeyScene svg {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: min(100vw, 1200px);
+	height: min(76vh, 470px);
+	transform: translate(-50%, -50%);
+}
+
+.cityReveal {
+	fill: #30434a;
+	fill-opacity: .24;
+	stroke: #d7d6c9;
+	stroke-width: 1.15;
+	stroke-linejoin: round;
+	stroke-opacity: .82;
+	clip-path: inset(100% 0 0 0);
+	animation: skyline-rise 680ms cubic-bezier(.2, .7, .2, 1) 20ms both;
+}
+
+.routeReveal path {
+	fill: none;
+	stroke-width: 4;
+	stroke-linecap: round;
+	stroke-dasharray: 1;
+	stroke-dashoffset: 1;
+	filter: drop-shadow(0 0 6px currentColor);
+	animation: route-draw 560ms cubic-bezier(.2, .7, .2, 1) both;
+}
+
+.beacon {
+	fill: #fff0bc;
+	filter: drop-shadow(0 0 7px #e8b554);
+}
+
+.beacon circle:first-child {
+	fill: #f2b84f;
+	opacity: .7;
+}
+
+.beacon circle:last-child {
+	fill: #fff5d2;
+	stroke: #bd632d;
+	stroke-width: 2;
+}
+
+.towerDrawing {
+	position: absolute;
+	left: clamp(16px, 8vw, 112px);
+	bottom: clamp(14px, 5vh, 50px);
+	width: clamp(42px, 8vw, 92px);
+	height: clamp(132px, 40vh, 282px);
+	object-fit: contain;
+	object-position: bottom;
+	filter: drop-shadow(0 0 20px #f1c57844);
+	animation: tower-arrive 760ms cubic-bezier(.2, .7, .2, 1) 80ms both;
+}
+
+.toDispatch .cityReveal,
+.toDispatch .routeReveal path,
+.toDispatch .towerDrawing {
+	animation-direction: reverse;
+}
+
+.toDispatch .beacon {
+	animation: beacon-fade 620ms ease-in both;
+}
+
+@keyframes skyline-rise {
+	from { clip-path: inset(100% 0 0 0); }
+	to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes route-draw {
+	from { stroke-dashoffset: 1; }
+	to { stroke-dashoffset: 0; }
+}
+
+@keyframes tower-arrive {
+	from { opacity: 0; transform: translateY(28px) scale(.92); }
+	to { opacity: .92; transform: translateY(0) scale(1); }
+}
+
+@keyframes beacon-fade {
+	from { opacity: 1; }
+	to { opacity: 0; }
+}
+
+@keyframes scene-leave {
+	0% { opacity: 0; }
+	12% { opacity: 1; }
+	76% { opacity: .88; }
+	100% { opacity: 0; }
+}
+
+@media (max-width: 520px) {
+	.journeyScene svg {
+		width: 118vw;
+		height: min(58vh, 430px);
+	}
+
+	.towerDrawing {
+		left: 10px;
+		bottom: 12px;
+		width: 40px;
+		height: 128px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.journeyScene,
+	.cityReveal,
+	.routeReveal path,
+	.towerDrawing,
+	.toDispatch .beacon {
+		animation: none;
+	}
+}

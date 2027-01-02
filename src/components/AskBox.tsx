@@ -4,6 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { ctaNetwork, publishedProjects, site } from "@/content/load";
 import { buildRetriever, NO_ANSWER, type Match } from "@/content/retrieval";
 import type { Figure } from "@/content/schema";
+import { atlasDiscoveries } from "@/content/atlas-discoveries";
+import { CHAPTERS, FEATURED_CHAPTER } from "@/content/atlas-walkthrough";
+import { riverLandmarks } from "@/content/river-landmarks";
+import { askContextSuggestions, normalizeAskContext, readAskContextFromDom, type AskContext, type AskContextCatalog } from "@/content/ask-context";
+import { atlasDeepLink } from "@/content/visitor-journey";
 
 type AskExample = { question: string; answer: string; source: string };
 
@@ -18,6 +23,80 @@ const SERVICE_URL = process.env.NEXT_PUBLIC_SERVICE_URL ?? "";
 // The retriever indexes exactly what the page renders, so an answer can never
 // come from a record the reader is not looking at.
 const { retrieve } = buildRetriever({ site, projects: publishedProjects, transit: ctaNetwork });
+const ASK_CATALOG: AskContextCatalog = {
+  projects: publishedProjects.map((project) => ({
+    slug: project.slug,
+    title: project.title,
+    problem: project.problem,
+    role: project.role,
+    outcome: project.outcome,
+    figures: project.figures,
+  })),
+  stations: ctaNetwork.stations.map((station) => ({ id: station.id, name: station.name, routes: station.routes })),
+  chapters: [FEATURED_CHAPTER, ...CHAPTERS].map((chapter) => ({
+    id: chapter.id,
+    name: chapter.name,
+    stops: chapter.stops.map((stop) => ({ id: stop.id, slug: stop.slug })),
+  })),
+  landmarks: Object.entries(riverLandmarks).map(([id, landmark]) => ({ id, name: landmark.name })),
+  discoveries: atlasDiscoveries.map((discovery) => ({ id: discovery.id, title: discovery.title, neighborhood: discovery.neighborhood })),
+};
+
+type ContextReply = { answer: string; source: string; sourceLinks?: Array<{ title: string; url: string }>; link?: { href: string; label: string } };
+
+function contextEntity(context: AskContext | null): string {
+  if (!context) return "";
+  if (context.kind === "project") return publishedProjects.find((project) => project.slug === context.projectSlug)?.title ?? "";
+  if (context.kind === "station") return ctaNetwork.stations.find((station) => station.id === context.stationId)?.name ?? "";
+  if (context.kind === "landmark") return riverLandmarks[context.landmarkId as keyof typeof riverLandmarks]?.name ?? "";
+  return atlasDiscoveries.find((discovery) => discovery.id === context.discoveryId)?.title ?? "";
+}
+
+function exactContextReply(question: string, context: AskContext | null): ContextReply | null {
+  if (!context) return null;
+  const normalizedQuestion = question.toLowerCase();
+  const genericFollowUp = /\b(it|this|that|them|those|more|else|about it|about this|about that)\b/.test(normalizedQuestion) || /^(and|also|why|how)\??$/.test(normalizedQuestion.trim());
+  if (context.kind === "discovery" && (genericFollowUp || /\b(field note|where|neighborhood|what does|tell me)\b/.test(normalizedQuestion))) {
+    const discovery = atlasDiscoveries.find((item) => item.id === context.discoveryId);
+    if (!discovery) return null;
+    const where = /\b(where|neighborhood)\b/.test(normalizedQuestion);
+    return {
+      answer: where ? `${discovery.title} is in ${discovery.neighborhood}.` : discovery.body,
+      source: discovery.sources.map((source) => source.title).join("; "),
+      sourceLinks: discovery.sources.filter((source) => source.url.startsWith("https://")),
+      link: { href: `/portfolio/?discovery=${encodeURIComponent(discovery.id)}#atlas-explore`, label: `Open ${discovery.title} in the Atlas` },
+    };
+  }
+  if (context.kind === "station" && /\b(line|lines|route|routes|served by)\b/.test(normalizedQuestion)) {
+    const station = ctaNetwork.stations.find((item) => item.id === context.stationId);
+    if (!station) return null;
+    const names = station.routes.map((routeId) => ctaNetwork.routes.find((route) => route.id === routeId)?.name).filter((name): name is string => Boolean(name));
+    const chapter = context.chapterId ? [FEATURED_CHAPTER, ...CHAPTERS].find((item) => item.id === context.chapterId) : undefined;
+    const href = chapter
+      ? atlasDeepLink({ mode: "guide", chapterId: chapter.id, stopId: station.id })
+      : atlasDeepLink({ mode: "explore", stationId: station.id });
+    const lineList = names.length > 1 ? `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}` : names[0];
+    return names.length ? { answer: `${station.name} is served by the ${lineList} ${names.length === 1 ? "Line" : "Lines"}.`, source: "CTA station and route records", ...(href ? { link: { href, label: `Open ${station.name} in the Atlas` } } : {}) } : null;
+  }
+  if (context.kind === "station" && context.projectSlug && /\b(project|work|portfolio|connected|linked)\b/.test(normalizedQuestion)) {
+    const project = publishedProjects.find((item) => item.slug === context.projectSlug);
+    const station = ctaNetwork.stations.find((item) => item.id === context.stationId);
+    if (project && station) return {
+      answer: `${project.title}: ${project.summary}`,
+      source: `Project record: ${project.slug}`,
+      link: { href: `/portfolio/projects/${project.slug}/`, label: `Read the ${project.title} project details` },
+    };
+  }
+  if (context.kind === "landmark" && /\b(where|show|shown|atlas|this|that)\b/.test(normalizedQuestion)) {
+    const landmark = riverLandmarks[context.landmarkId as keyof typeof riverLandmarks];
+    if (landmark) return {
+      answer: `The Atlas shows ${landmark.name} as an architectural landmark in its Chicago riverfront scene.`,
+      source: "Atlas landmark catalog",
+      link: { href: `/portfolio/?place=${encodeURIComponent(context.landmarkId)}#atlas-explore`, label: `Open ${landmark.name} in the Atlas` },
+    };
+  }
+  return null;
+}
 
 /** A figure keeps its own hedging, so it is shown exactly as the record has it. */
 function FigureLine({ figure }: { figure: Figure }) {
@@ -161,18 +240,22 @@ export default function AskBox({
   heading,
   variant = "section",
   initialQuestion,
+  context: suppliedContext,
 }: {
   examples: AskExample[];
   headingId: string;
   heading: string;
   variant?: "section" | "panel";
   initialQuestion?: { id: number; question: string } | null;
+  context?: AskContext | null;
 }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Match[] | null>(null);
   const [polished, setPolished] = useState<{ answer: string; sources: string[]; references: VerifiedReference[] } | null>(null);
   const [pending, setPending] = useState(false);
   const [polishing, setPolishing] = useState(false);
+  const [contextReply, setContextReply] = useState<ContextReply | null>(null);
+  const [activeContext, setActiveContext] = useState<AskContext | null>(null);
   const askedRequest = useRef<number | null>(null);
   const requestVersion = useRef(0);
   const requestController = useRef<AbortController | null>(null);
@@ -194,7 +277,26 @@ export default function AskBox({
     };
   }, []);
 
+  useEffect(() => {
+    const update = () => {
+      const fromPage = suppliedContext ?? readAskContextFromDom(document);
+      setActiveContext(normalizeAskContext(fromPage, ASK_CATALOG));
+    };
+    update();
+    if (suppliedContext) return;
+    const atlas = document.getElementById("view-atlas");
+    const observer = atlas ? new MutationObserver(update) : null;
+    observer?.observe(atlas!, { attributes: true, subtree: true, attributeFilter: ["data-context-kind", "data-context-id", "data-guide-chapter", "data-guide-stop", "data-mode"] });
+    return () => observer?.disconnect();
+  }, [suppliedContext]);
+
   function ask(question: string) {
+    const pageContext = suppliedContext ? null : readAskContextFromDom(document);
+    const currentContext = suppliedContext
+      ? normalizeAskContext(suppliedContext, ASK_CATALOG)
+      : pageContext
+        ? normalizeAskContext(pageContext, ASK_CATALOG)
+        : document.querySelector("#view-atlas .willis-riverfront") ? null : activeContext;
     const version = ++requestVersion.current;
     requestController.current?.abort();
     requestController.current = null;
@@ -204,7 +306,28 @@ export default function AskBox({
     if (variant === "panel" && examplesRef.current) examplesRef.current.open = false;
     setPolished(null);
     setResults(null);
+    setContextReply(null);
     setPolishing(false);
+    const directReply = exactContextReply(question, currentContext);
+    if (directReply) {
+      setContextReply(directReply);
+      setPending(false);
+      return;
+    }
+    const genericFollowUp = /\b(it|this|that|them|those|more|else|about it|about this|about that)\b/i.test(question);
+    const entity = contextEntity(currentContext);
+    const projectContext = currentContext?.kind === "project"
+      ? publishedProjects.find((project) => project.slug === currentContext.projectSlug)
+      : undefined;
+    const asksSupportedProjectDetail = Boolean(projectContext && /\b(problem|challenge|role|responsibilit|result|outcome|impact|metric|number|approach|how|built|summary|overview|project|work)\b/i.test(question));
+    const effectiveQuestion = (genericFollowUp || asksSupportedProjectDetail) && entity ? `${entity}: ${question}` : question;
+    const local: Match[] = projectContext && asksSupportedProjectDetail
+      ? [{ kind: "project", project: projectContext, score: 1 }]
+      : retrieve(effectiveQuestion);
+    if (!local.length) {
+      setResults([]);
+      return;
+    }
     if (SERVICE_URL) {
       // The visitor never waits on the model. The grounded retrieval
       // answer renders after a short grace period (a warm model usually
@@ -215,7 +338,6 @@ export default function AskBox({
       const isCurrent = () => version === requestVersion.current && requestController.current === controller && !controller.signal.aborted;
       setPending(true);
       let settled = false;
-      const local = retrieve(question);
       graceTimer.current = window.setTimeout(() => {
         if (!settled && isCurrent()) {
           setResults(local);
@@ -226,7 +348,7 @@ export default function AskBox({
       fetch(`${SERVICE_URL}/ask-model`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question }),
+        body: JSON.stringify({ question: effectiveQuestion }),
         signal: controller.signal,
       })
         .then(async (res) => {
@@ -261,7 +383,7 @@ export default function AskBox({
         });
       return;
     }
-    setResults(retrieve(question));
+    setResults(local);
   }
 
   useEffect(() => {
@@ -270,8 +392,10 @@ export default function AskBox({
     ask(initialQuestion.question);
   }, [initialQuestion?.id]);
 
-  const answered = results !== null;
-  const declined = answered && results.length === 0;
+  const answered = results !== null || contextReply !== null;
+  const declined = results !== null && results.length === 0 && contextReply === null;
+  const contextualExamples = askContextSuggestions(activeContext, ASK_CATALOG);
+  const shownExamples = contextualExamples.length ? contextualExamples : examples.map((example) => example.question);
 
   const body = (
     <>
@@ -302,15 +426,15 @@ export default function AskBox({
       </form>
 
       <div className="ask-row" role="group" aria-label="Example questions">
-        {examples.map((ex) => (
+        {shownExamples.map((question) => (
           <button
-            key={ex.question}
+            key={question}
             type="button"
             className="chip"
-            aria-pressed={query === ex.question}
-            onClick={() => ask(ex.question)}
+            aria-pressed={query === question}
+            onClick={() => ask(question)}
           >
-            {ex.question}
+            {question}
           </button>
         ))}
       </div>
@@ -332,6 +456,7 @@ export default function AskBox({
             ) : null}
           </>
         ) : null}
+        {contextReply ? <div className="ask-result"><p>{contextReply.answer}</p><span className="src">{contextReply.sourceLinks?.length ? <>Source: {contextReply.sourceLinks.map((source, index) => <span key={source.url}>{index ? "; " : ""}<a href={source.url} target="_blank" rel="noreferrer">{source.title}</a></span>)}</> : contextReply.source}</span>{contextReply.link ? <p className="link"><a href={contextReply.link.href}>{contextReply.link.label}</a></p> : null}</div> : null}
         {pending ? (
           <div className="ask-result">
             <p className="booth-waiting">The terminal is checking the records&hellip;</p>
@@ -341,7 +466,7 @@ export default function AskBox({
           ? "Ask a question, and the answer comes from the portfolio records with its source attached."
           : null}
         {declined ? NO_ANSWER : null}
-        {answered && !declined && !polished
+        {results && answered && !declined && !polished
           ? (variant === "panel" ? results.slice(0, 1) : results).map((match, i) => (
               <div key={`${match.kind}-${i}`}>
                 <MatchBody match={match} compact={variant === "panel"} />
@@ -375,7 +500,7 @@ export default function AskBox({
         <details className="ask-suggestions" ref={examplesRef}>
           <summary>Try a question</summary>
           <div className="ask-row" role="group" aria-label="Example questions">
-            {examples.slice(0, 4).map((ex) => <button key={ex.question} type="button" className="chip" aria-pressed={query === ex.question} onClick={() => ask(ex.question)}>{ex.question}</button>)}
+            {shownExamples.slice(0, 4).map((question) => <button key={question} type="button" className="chip" aria-pressed={query === question} onClick={() => ask(question)}>{question}</button>)}
           </div>
         </details>
         <div className="answer" role="status" aria-live="polite">
@@ -393,10 +518,11 @@ export default function AskBox({
               ) : null}
             </>
           ) : null}
+          {contextReply ? <div className="ask-result"><p>{contextReply.answer}</p><span className="src">{contextReply.sourceLinks?.length ? <>Source: {contextReply.sourceLinks.map((source, index) => <span key={source.url}>{index ? "; " : ""}<a href={source.url} target="_blank" rel="noreferrer">{source.title}</a></span>)}</> : contextReply.source}</span>{contextReply.link ? <p className="link"><a href={contextReply.link.href}>{contextReply.link.label}</a></p> : null}</div> : null}
           {pending ? <div className="ask-result"><p className="booth-waiting">Checking the portfolio records…</p></div> : null}
           {!answered && !polished && !pending ? <p className="answer-empty">Ask about a project, experience, or CTA station. Answers include their source.</p> : null}
           {declined ? NO_ANSWER : null}
-          {answered && !declined && !polished ? results.slice(0, 1).map((match, i) => <div key={`${match.kind}-${i}`}><MatchBody match={match} compact /><span className="src">{matchSource(match)}</span></div>) : null}
+          {results && answered && !declined && !polished ? results.slice(0, 1).map((match, i) => <div key={`${match.kind}-${i}`}><MatchBody match={match} compact={!activeContext} /><span className="src">{matchSource(match)}</span></div>) : null}
           {polishing && !polished ? <span className="src booth-polishing">rephrasing the answer…</span> : null}
         </div>
       </div>

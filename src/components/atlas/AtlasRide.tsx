@@ -27,6 +27,8 @@ import { WELLS_STREET_BRIDGE } from "@/content/atlas-walkthrough";
 import { jumpInstantly, ridePhaseAtProgress, ridePhaseOffset, rideSkipOffset, rideSettleTarget, settleEase, springRide, RIDE_IDLE_MS, RIDE_SETTLE_MS } from "@/content/ride-navigation";
 import CtaLive from "@/components/atlas/CtaLive";
 import AskBox from "@/components/AskBox";
+import JourneySummary from "@/components/atlas/JourneySummary";
+import { atlasDeepLink, getHintsEnabled, parseAtlasDeepLink, recordAtlasRoute, recordAtlasStop, setHintsEnabled } from "@/content/visitor-journey";
 import { site } from "@/content/load";
 import type { RiverPan } from "@/lib/atlas-river-renderer";
 import { CITY_MIN_ZOOM } from "@/lib/atlas-city";
@@ -60,6 +62,13 @@ function readRideReturn(): RideReturn | null {
 	}
 }
 
+function readAtlasDeepLink() {
+	if (typeof window === "undefined") return null;
+	const url = new URL(window.location.href);
+	if (!["chapter", "stop", "discovery", "place", "station"].some((key) => url.searchParams.has(key))) return null;
+	return parseAtlasDeepLink(url);
+}
+
 function smoothstep(edge0: number, edge1: number, value: number) {
 	const t = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)));
 	return t * t * (3 - 2 * t);
@@ -76,10 +85,15 @@ export default function AtlasRide() {
 	const rideRef = useRef<HTMLDivElement>(null);
 	const stageRef = useRef<HTMLDivElement>(null);
 	const stripRef = useRef<HTMLDivElement>(null);
+	const [deepLink] = useState(readAtlasDeepLink);
 	const [rideReturn] = useState(readRideReturn);
-	const restoredPhase = useRef(rideReturn?.phase ?? null);
+	const initialChapter = deepLink?.mode === "guide" ? deepLink.chapterId : rideReturn?.chapter ?? "featured";
+	const directStopPhase = deepLink?.mode === "guide" && deepLink.stopId
+		? chapterRoute(initialChapter).stops.findIndex((stop) => stop.id === deepLink.stopId) + 1
+		: 0;
+	const restoredPhase = useRef(directStopPhase > 0 ? directStopPhase : rideReturn?.phase ?? null);
 
-	const [mode, setMode] = useState<Mode>(() => modeFromHash(typeof window === "undefined" ? "" : window.location.hash));
+	const [mode, setMode] = useState<Mode>(() => deepLink?.mode ?? modeFromHash(typeof window === "undefined" ? "" : window.location.hash));
 	// Free roam keeps its own camera, hoisted so a mode round trip restores it.
 	const firstExplore = useRef(mode === "explore");
 	const willisLighting = useWillisLighting(mode === "explore");
@@ -91,10 +105,16 @@ export default function AtlasRide() {
 		setView: setExploreView,
 		reset: () => setExploreView(WILLIS_ORBIT_DEFAULT),
 	}), [exploreView, willisLighting]);
-	const [chapter, setChapter] = useState<ChapterId>(() => rideReturn?.chapter ?? "featured");
+	const [chapter, setChapter] = useState<ChapterId>(initialChapter);
+	const [initialExploreContext, setInitialExploreContext] = useState(deepLink?.mode === "explore" ? {
+		discoveryId: deepLink.discoveryId,
+		landmarkId: deepLink.landmarkId,
+		stationId: deepLink.stationId,
+	} : undefined);
 	const settled = useRef<ChapterStopMap>({});
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [rideHelpOpen, setRideHelpOpen] = useState(true);
+	const [coarsePointer, setCoarsePointer] = useState(false);
 	const rideHelpTrigger = useRef<HTMLButtonElement>(null);
 	const restartFocus = useRef(false);
 	const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -109,12 +129,14 @@ export default function AtlasRide() {
 	// it and records the hash so Back returns to the previous mode.
 	const changeMode = useCallback((next: Mode) => {
 		if (next === mode) return;
+		if (next !== "explore") setInitialExploreContext(undefined);
 		if (next === "explore" && !firstExplore.current) {
 			setExploreView(INITIAL_EXPLORE_VIEW);
 			setExplorePan([0, 0]);
 			firstExplore.current = true;
 		}
 		const url = new URL(window.location.href);
+		for (const key of ["chapter", "stop", "discovery", "place"]) url.searchParams.delete(key);
 		url.hash = HASH_FOR_MODE[next];
 		window.history.pushState(window.history.state, "", url);
 		window.scrollTo({ top: 0, behavior: "instant" });
@@ -132,6 +154,13 @@ export default function AtlasRide() {
 	useEffect(() => {
 		const sync = () => {
 			const next = modeFromHash(window.location.hash);
+			const link = readAtlasDeepLink();
+			if (link?.mode === "guide") {
+				setChapter(link.chapterId);
+				const index = link.stopId ? chapterRoute(link.chapterId).stops.findIndex((stop) => stop.id === link.stopId) : -1;
+				restoredPhase.current = index >= 0 ? index + 1 : null;
+			}
+			setInitialExploreContext(link?.mode === "explore" ? { discoveryId: link.discoveryId, landmarkId: link.landmarkId, stationId: link.stationId } : undefined);
 			if (next === "explore" && !firstExplore.current) {
 				setExploreView(INITIAL_EXPLORE_VIEW);
 				setExplorePan([0, 0]);
@@ -148,7 +177,7 @@ export default function AtlasRide() {
 	}, []);
 
 	const [phase, setPhase] = useState(0);
-	useLayoutEffect(() => {
+	const alignActiveStop = useCallback(() => {
 		if (!guided) return;
 		const lane = stripRef.current?.querySelector<HTMLElement>(".trip-dots");
 		const active = lane?.querySelector<HTMLElement>(".trip-stop[aria-current=step]");
@@ -157,9 +186,24 @@ export default function AtlasRide() {
 		const right = left + active.offsetWidth;
 		if (left < lane.scrollLeft) lane.scrollLeft = left;
 		else if (right > lane.scrollLeft + lane.clientWidth) lane.scrollLeft = right - lane.clientWidth;
-	}, [guided, phase]);
+	}, [guided]);
+	useLayoutEffect(() => alignActiveStop(), [alignActiveStop, phase]);
+	useEffect(() => {
+		if (!guided) return;
+		window.addEventListener("resize", alignActiveStop);
+		return () => window.removeEventListener("resize", alignActiveStop);
+	}, [alignActiveStop, guided]);
 	const [arrived, setArrived] = useState<number | null>(null);
 	const [liveProgress, setLiveProgress] = useState(0);
+	useEffect(() => {
+		if (guided) recordAtlasRoute(chapter);
+	}, [guided, chapter]);
+	useEffect(() => {
+		if (!guided) return;
+		const stopId = arrived === null ? undefined : route.stops[arrived - 1]?.id;
+		const link = atlasDeepLink({ mode: "guide", chapterId: chapter, ...(stopId ? { stopId } : {}) });
+		if (link) window.history.replaceState(window.history.state, "", link);
+	}, [guided, chapter, arrived, route]);
 	const parked = useRef<number | null>(null);
 	const jumped = useRef(false);
 	const sawReveal = useRef(false);
@@ -177,12 +221,26 @@ export default function AtlasRide() {
 		return () => query.removeEventListener("change", sync);
 	}, []);
 
+	useEffect(() => {
+		const query = window.matchMedia("(pointer: coarse)");
+		const sync = () => setCoarsePointer(query.matches);
+		sync();
+		query.addEventListener("change", sync);
+		return () => query.removeEventListener("change", sync);
+	}, []);
+
+	useEffect(() => {
+		setRideHelpOpen(getHintsEnabled("guide"));
+	}, []);
+
 	const arrive = useCallback((stop: number) => {
 		parked.current = stop;
 		settled.current[chapter] = stop;
 		setArrived(stop);
+		const record = route.stops[stop - 1];
+		if (record) recordAtlasStop(chapter, record.id);
 		if (chapter === "brn" && stop === 2 && sawReveal.current) revealed.current = true;
-	}, [chapter]);
+	}, [chapter, route]);
 
 	const cancelSettle = useCallback(() => {
 		window.clearTimeout(idleTimer.current);
@@ -372,6 +430,7 @@ export default function AtlasRide() {
 		const onKey = (event: KeyboardEvent) => {
 			if (!["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) return;
 			const target = event.target;
+			if (target instanceof Element && target.closest(".terminal-card") && ["PageDown", "PageUp", "Home", "End"].includes(event.key)) return;
 			if (target instanceof Element && target.closest("input,textarea,select,[role=slider],[contenteditable=true]")) return;
 			if (event.key === " " && target instanceof Element && target.closest("button,a,[role=button],[role=application]")) return;
 			onInput();
@@ -458,12 +517,17 @@ export default function AtlasRide() {
 	}, [reveal]);
 
 	const atTerminal = guided && arrived === route.phases;
+	useEffect(() => {
+		if (atTerminal) setRideHelpOpen(false);
+	}, [atTerminal]);
 	const nextChapter = chapter === "featured"
 		? NEXT_CHAPTER
 		: CHAPTERS[CHAPTERS.findIndex((item) => item.id === chapter) + 1]?.id ?? null;
 	const stop = guided && arrived !== null && arrived <= declaredStops ? route.stops[arrived - 1] : null;
 	const nextStop = guided ? route.stops[Math.max(0, Math.min(route.phases - 1, Math.ceil(liveProgress) - 1))] : undefined;
 	const lineBadge = stop ?? (guided ? route.stops[Math.max(0, Math.min(route.phases - 1, Math.floor(liveProgress) - 1))] : null);
+	const lineName = lineBadge?.lineName ?? route.stops[0].lineName;
+	const compactLineName = lineName.replace(/\s+Line\b/g, "").replace(/\s+to\s+/g, " → ");
 	const resumeLabel = Object.keys(settled.current).length ? "Resume ride" : "Ride the L";
 	const counter = atTerminal
 		? "TERMINAL"
@@ -488,11 +552,15 @@ export default function AtlasRide() {
 
 					{mode === "guide" ? (
 						<>
-							<div className="trip-strip" ref={stripRef} role="group" aria-label="Trip progress">
-								<button ref={rideHelpTrigger} type="button" className="atlas-ride-help-toggle" aria-expanded={rideHelpOpen} aria-controls="atlas-ride-help" onClick={() => setRideHelpOpen((open) => !open)}>Ride help</button>
-								<span className="trip-line" style={{ ["--line-accent" as string]: lineBadge?.color ?? route.stops[0].color }}>
+							<div className="trip-strip" ref={stripRef} role="group" aria-label="Trip progress" aria-describedby="atlas-ride-controls-help">
+								<button ref={rideHelpTrigger} type="button" className="atlas-ride-help-toggle" aria-label="Ride help" aria-expanded={rideHelpOpen} aria-controls="atlas-ride-help" onClick={() => {
+									const opening = !rideHelpOpen;
+									setRideHelpOpen(opening);
+										setHintsEnabled("guide", opening);
+								}}><span className="trip-help-full">Ride help</span><span className="trip-help-short" aria-hidden="true">Help</span></button>
+								<span className="trip-line" role="img" aria-label={lineName} style={{ ["--line-accent" as string]: lineBadge?.color ?? route.stops[0].color }}>
 									<span className="trip-line-badge" aria-hidden="true" />
-									{lineBadge?.lineName ?? route.stops[0].lineName}
+									<span className="trip-line-label" data-compact={compactLineName}>{lineName}</span>
 								</span>
 								<span className="trip-dots">
 									{route.stops.map((stop, index) => (
@@ -518,13 +586,25 @@ export default function AtlasRide() {
 								</button>
 							</div>
 							{rideHelpOpen ? <aside id="atlas-ride-help" className="atlas-context-help" aria-label="Ride controls">
-								<p><b>Ride</b> by scrolling. Pick a stop to jump, or open Routes to switch lines.</p>
-								<button type="button" onClick={() => { setRideHelpOpen(false); requestAnimationFrame(() => rideHelpTrigger.current?.focus({ preventScroll: true })); }}>Dismiss</button>
+								<p><b>Ride</b> {coarsePointer ? "by swiping. Tap a stop to jump; connect a keyboard for arrow-key controls." : "by scrolling or using arrow or Page keys. Pick a stop to jump, or open Routes to switch lines."}</p>
+								<button type="button" onClick={() => { setRideHelpOpen(false); setHintsEnabled("guide", false); requestAnimationFrame(() => rideHelpTrigger.current?.focus({ preventScroll: true })); }}>Dismiss</button>
 							</aside> : null}
+										<p id="atlas-ride-controls-help" className="sr-only">Scroll or use the arrow, Page Up, and Page Down keys to ride. Stop buttons jump directly. Open Routes to change chapters. Form fields and sliders keep their normal arrow-key behavior. Space activates focused buttons.</p>
 
 							{atTerminal ? (
 								<div className="ride-overlay terminal-overlay">
-									<div className="chi-card terminal-card" key="terminal" role="region" aria-labelledby="terminal-title" tabIndex={0}>
+									<div className="chi-card terminal-card" key="terminal" role="region" aria-labelledby="terminal-title" tabIndex={0} onKeyDown={(event) => {
+										if (!(event.target instanceof Element) || event.target.closest("input,textarea,select,[role=slider],[contenteditable=true]")) return;
+										const key = event.key;
+										if (!["PageDown", "PageUp", "Home", "End"].includes(key)) return;
+										const card = event.currentTarget;
+										if (card.scrollHeight <= card.clientHeight) return;
+										event.preventDefault();
+										const maximum = card.scrollHeight - card.clientHeight;
+										const next = key === "Home" ? 0 : key === "End" ? maximum
+											: card.scrollTop + (key === "PageDown" ? 1 : -1) * Math.max(120, card.clientHeight * 0.82);
+										card.scrollTop = Math.max(0, Math.min(maximum, next));
+									}}>
 										<header className="terminal-summary">
 											<p className="terminal-kicker">Your Atlas ride</p>
 											<h2 id="terminal-title">End of the line</h2>
@@ -535,6 +615,7 @@ export default function AtlasRide() {
 											<CtaLive />
 										</details>
 										<AskBox examples={site.ask_examples} headingId="terminal-ask-heading" heading="Ask AI" variant="panel" />
+										<JourneySummary />
 										<div className="terminal-actions" role="group" aria-label="Continue your Atlas journey">
 											{nextChapter ? (
 												<button type="button" className="terminal-next-chapter" onClick={() => selectChapter(nextChapter)}>
@@ -551,7 +632,8 @@ export default function AtlasRide() {
 									</div>
 								</div>
 							) : (
-								<StationPanel stop={stop} next={nextStop} route={route} transfer={Boolean(leg?.transfer)} />
+								<StationPanel stop={stop} next={nextStop} route={route} transfer={Boolean(leg?.transfer)}
+									motion={leg ? { from: leg.from, to: leg.to, lineName: leg.from.lineName, fraction: leg.fraction, transfer: leg.transfer } : undefined} />
 							)}
 
 						</>
@@ -566,6 +648,8 @@ export default function AtlasRide() {
 						key={mode}
 						orbit={exploreOrbit}
 						mode={mode}
+						coarsePointer={coarsePointer}
+						initialExploreContext={initialExploreContext}
 						route={guided ? route : undefined}
 						guideProgress={guided ? liveProgress : 0}
 						reveal={guided ? reveal : 0}

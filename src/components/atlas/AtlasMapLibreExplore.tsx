@@ -15,7 +15,7 @@ import { drawTrainSprite, spriteImageName, spriteTint, TRAIN_SPRITE_PIXEL_RATIO 
 import type { AtlasHighlight } from "@/content/atlas-highlights";
 import type { AtlasDiscovery } from "@/content/atlas-discoveries";
 import type { RailNetwork } from "@/content/cta-geometry";
-import type { RiverWeatherMode } from "@/lib/atlas-river-preview";
+import type { RiverSeason, RiverWeatherMode } from "@/lib/atlas-river-preview";
 import highlightStyles from "./AtlasHighlightMarks.module.css";
 
 type MapLibreMarkerConstructor = typeof import("maplibre-gl").Marker;
@@ -48,6 +48,8 @@ export type AtlasMapLibreHandle = {
 type Props = {
 	showCta: boolean;
 	weather: RiverWeatherMode;
+	season: RiverSeason;
+	light: "day" | "twilight" | "night";
 	activeStationId?: string | null;
 	guideRoute?: ChapterRoute;
 	guideProgress?: number;
@@ -94,7 +96,7 @@ function setVisible(map: MapLibreMap, id: string, visible: boolean) {
 	if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
 }
 
-const AtlasMapLibreExplore = forwardRef<AtlasMapLibreHandle, Props>(function AtlasMapLibreExplore({ showCta, weather, activeStationId = null, guideRoute, guideProgress = 0, interactive = true, highlights, selectedHighlight, discoveries, showDiscoveries, onReady, onError, onSelectHighlight, onSelectStation, onSelectDiscovery }, ref) {
+const AtlasMapLibreExplore = forwardRef<AtlasMapLibreHandle, Props>(function AtlasMapLibreExplore({ showCta, weather, season, light, activeStationId = null, guideRoute, guideProgress = 0, interactive = true, highlights, selectedHighlight, discoveries, showDiscoveries, onReady, onError, onSelectHighlight, onSelectStation, onSelectDiscovery }, ref) {
 	const container = useRef<HTMLDivElement>(null);
 	const map = useRef<MapLibreMap | null>(null);
 	const selectionMarker = useRef<MapLibreMarker | null>(null);
@@ -404,6 +406,7 @@ const AtlasMapLibreExplore = forwardRef<AtlasMapLibreHandle, Props>(function Atl
 
 	return <>
 		<div className="atlas-maplibre-explore" ref={container} role="application" aria-label={interactive ? "Chicago aerial map" : "Guided Chicago aerial map"} />
+		<div className="atlas-map-atmosphere" data-season={season} data-light={light} aria-hidden="true" />
 		<div className="atlas-map-weather" data-weather={weather} aria-hidden="true" />
 		<div className="atlas-maplibre-credit" role="note">
 			<a href="https://gis.cookcountyil.gov/imagery/rest/services/CookOrtho2025/ImageServer/info/iteminfo" target="_blank" rel="noreferrer">Aerial source: Cook County 2025</a>
