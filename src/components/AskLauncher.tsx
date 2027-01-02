@@ -1,31 +1,74 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { site } from "@/content/load";
 import AskBox from "./AskBox";
 import { ASK_REQUEST_EVENT } from "./AskPrompts";
+import styles from "./AskLauncher.module.css";
 
 export default function AskLauncher() {
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [entered, setEntered] = useState(false);
+  const [terminalOpen, setTerminalOpen] = useState(false);
   const [request, setRequest] = useState<{ id: number; question: string } | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const openingOrigin = useRef<{ x: number; y: number } | null>(null);
+  const closeTimer = useRef<number | null>(null);
   const requestId = useRef(0);
   const pointer = useRef<{ id: number; startX: number; startY: number; left: number; top: number; moved: boolean } | null>(null);
   const moved = useRef(false);
   const preferredPosition = useRef<{ left: number; top: number } | null>(null);
   const manuallyPositioned = useRef(false);
   const [position, setPosition] = useState<{ left: number; top: number; overlap: boolean } | null>(null);
+  const focusable = (element: HTMLElement | null): element is HTMLElement => Boolean(element?.isConnected && element.getClientRects().length && getComputedStyle(element).visibility !== "hidden");
+  const captureOrigin = () => {
+    const dot = focusable(trigger.current) ? trigger.current : null;
+    const terminalInput = document.querySelector<HTMLElement>(".terminal-overlay .ask-input");
+    const origin = dot ?? (focusable(terminalInput) ? terminalInput : null);
+    const bounds = origin?.getBoundingClientRect();
+    openingOrigin.current = bounds ? { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 } : null;
+  };
+  const openDialog = (question?: string) => {
+    if (closeTimer.current !== null) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+    captureOrigin();
+    setClosing(false);
+    setEntered(false);
+    if (question?.trim()) {
+      requestId.current += 1;
+      setRequest({ id: requestId.current, question: question.trim() });
+    } else {
+      setRequest(null);
+    }
+    setOpen(true);
+  };
+  const finishClose = () => {
+    setOpen(false);
+    setClosing(false);
+    setEntered(false);
+    const target = returnFocus.current;
+    returnFocus.current = null;
+    const terminalInput = document.querySelector<HTMLElement>(".terminal-overlay .ask-input");
+    if (target !== trigger.current && focusable(target)) target.focus();
+    else if (focusable(terminalInput)) terminalInput.focus();
+    else if (focusable(trigger.current)) trigger.current?.focus();
+  };
   const updatePosition = (next: { left: number; top: number; overlap: boolean }) => {
     setPosition((current) => current && current.left === next.left && current.top === next.top && current.overlap === next.overlap ? current : next);
   };
   const closeDialog = () => {
-    setOpen(false);
-    setRequest(null);
-    const target = returnFocus.current;
-    returnFocus.current = null;
-    (target?.isConnected ? target : trigger.current)?.focus();
+    if (!open || closeTimer.current !== null) return;
+    setClosing(true);
+    const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 220;
+    closeTimer.current = window.setTimeout(() => {
+      closeTimer.current = null;
+      finishClose();
+    }, duration);
   };
 
   const place = (left: number, top: number, manual = false) => {
@@ -35,7 +78,7 @@ export default function AskLauncher() {
     const clamp = (value: number, max: number) => Math.max(margin, Math.min(max - button.offsetWidth - margin, value));
     let x = clamp(left, window.innerWidth);
     let y = Math.max(margin, Math.min(window.innerHeight - button.offsetHeight - margin, top));
-    const blockers = [...document.querySelectorAll<HTMLElement>(".concept-bar,.atlas-conditions,.guide-conditions,.trip-strip,.willis-details,.explore-dock,.explore-drawer,.ask-box,.filter-bar-top,.dispatch-experience article,.project-card,.hero h1,.hero-meta,.atlas-hero-copy h1,.atlas-hero-copy .lede,footer.site-foot")];
+		const blockers = [...document.querySelectorAll<HTMLElement>(".concept-bar,.atlas-conditions,.guide-conditions,.trip-strip,.station-panel,.willis-details,.terminal-card,.explore-dock,.explore-context-help,.explore-drawer,.ask-box,.filter-bar-top,.dispatch-experience article h3 a,.dispatch-featured h3 a,.project-card h3 a,.hero h1,.hero-meta,.atlas-hero-copy h1,.atlas-hero-copy .lede,footer.site-foot")];
     if (manual) {
       manuallyPositioned.current = true;
       preferredPosition.current = { left: x, top: y };
@@ -112,6 +155,9 @@ export default function AskLauncher() {
     const atlas = document.getElementById("view-atlas");
     let observerFrame = 0;
     const observer = atlas ? new MutationObserver(() => {
+      const terminal = document.querySelector<HTMLElement>(".terminal-overlay");
+      const activeTerminal = Boolean(terminal?.getClientRects().length && getComputedStyle(terminal).visibility !== "hidden");
+      setTerminalOpen((current) => current === activeTerminal ? current : activeTerminal);
       if (observerFrame) return;
       observerFrame = requestAnimationFrame(() => {
         observerFrame = 0;
@@ -120,6 +166,8 @@ export default function AskLauncher() {
         if (preferred) place(preferred.left, preferred.top, manuallyPositioned.current);
       });
     }) : null;
+    const terminal = document.querySelector<HTMLElement>(".terminal-overlay");
+    setTerminalOpen(Boolean(terminal?.getClientRects().length && getComputedStyle(terminal).visibility !== "hidden"));
     if (atlas) observer?.observe(atlas, { attributes: true, attributeFilter: ["data-active", "data-mode", "aria-expanded", "open"], childList: true, subtree: true });
     return () => {
       window.removeEventListener("resize", onResize);
@@ -132,15 +180,32 @@ export default function AskLauncher() {
 
   useEffect(() => {
     const onRequest = (event: Event) => {
-      const question = (event as CustomEvent<{ question?: string }>).detail?.question?.trim();
-      if (!question) return;
+      const detail = (event as CustomEvent<{ question?: string }>).detail;
+      if (detail !== undefined && detail !== null && typeof detail !== "object") return;
+      const question = typeof detail?.question === "string" ? detail.question : undefined;
       returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : trigger.current;
-      requestId.current += 1;
-      setRequest({ id: requestId.current, question });
-      setOpen(true);
+      openDialog(question);
     };
     window.addEventListener(ASK_REQUEST_EVENT, onRequest);
     return () => window.removeEventListener(ASK_REQUEST_EVENT, onRequest);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open || !dialog.current) return;
+    const node = dialog.current;
+    const parent = node.offsetParent;
+    const parentBounds = parent instanceof HTMLElement ? parent.getBoundingClientRect() : { left: 0, top: 0 };
+    const layoutLeft = parentBounds.left + (parent instanceof HTMLElement ? parent.clientLeft : 0) + node.offsetLeft;
+    const layoutTop = parentBounds.top + (parent instanceof HTMLElement ? parent.clientTop : 0) + node.offsetTop;
+    const origin = openingOrigin.current;
+    node.style.setProperty("--ask-origin-x", `${origin ? origin.x - layoutLeft : node.offsetWidth / 2}px`);
+    node.style.setProperty("--ask-origin-y", `${origin ? origin.y - layoutTop : node.offsetHeight / 2}px`);
+    const frame = requestAnimationFrame(() => setEntered(true));
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
+
+  useEffect(() => () => {
+    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
   }, []);
 
   const onPointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
@@ -198,8 +263,13 @@ export default function AskLauncher() {
       if (event.key === "?" && !event.metaKey && !event.ctrlKey && !event.altKey &&
         !(target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))) {
         event.preventDefault();
+        const terminalInput = document.querySelector<HTMLElement>(".terminal-overlay .ask-input");
+        if (focusable(terminalInput)) {
+          terminalInput.focus();
+          return;
+        }
         returnFocus.current = trigger.current;
-        setOpen(true);
+        openDialog();
       }
     };
     document.addEventListener("keydown", onShortcut);
@@ -208,16 +278,19 @@ export default function AskLauncher() {
 
   return (
     <>
-      <button ref={trigger} type="button" className="ask-launcher" aria-label="Ask the guide about this portfolio. Drag to move, or use arrow keys. Press question mark to open." title="Ask the guide (drag to move)" aria-haspopup="dialog" aria-expanded={open}
+      <noscript>
+        <style>{`.ask-launcher{display:none!important}`}</style>
+      </noscript>
+      <button ref={trigger} type="button" className={`ask-launcher ${styles.launcher}`} aria-label="Ask AI. Press question mark to open. Drag to move with pointer or arrow keys." title="Ask AI. Drag to move." aria-haspopup="dialog" aria-expanded={open} hidden={terminalOpen}
         style={position ? { left: position.left, top: position.top, right: "auto", bottom: "auto" } : undefined}
         onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onKeyDown={onMoveKey}
         data-overlap={position?.overlap ? "true" : "false"}
-        onClick={() => { if (moved.current) { moved.current = false; return; } returnFocus.current = trigger.current; setRequest(null); setOpen(true); }}>
-        <span aria-hidden="true">✳</span><span className="ask-launcher-label">Ask the guide</span><kbd aria-hidden="true">?</kbd>
+        onClick={() => { if (moved.current) { moved.current = false; return; } returnFocus.current = trigger.current; openDialog(); }}>
+        <span className={styles.icon} aria-hidden="true">✳</span><span className={styles.label}>Ask AI</span>
       </button>
       {open ? (
-        <div className="ask-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog(); }}>
-          <div ref={dialog} className="ask-dialog" role="dialog" aria-modal="true" aria-labelledby="global-ask-heading">
+        <div className={`ask-dialog-backdrop ${styles.backdrop}`} data-closing={closing ? "true" : undefined} onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog(); }}>
+          <div ref={dialog} className={`ask-dialog ${styles.dialog}`} data-entered={entered ? "true" : "false"} data-closing={closing ? "true" : undefined} role="dialog" aria-modal="true" aria-labelledby="global-ask-heading">
             <button type="button" className="ask-dialog-close" aria-label="Close guide" onClick={closeDialog}>×</button>
             <AskBox examples={site.ask_examples} headingId="global-ask-heading" heading="Ask about Aditya's work" variant="panel" initialQuestion={request} />
           </div>

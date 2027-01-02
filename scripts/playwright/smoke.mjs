@@ -198,7 +198,7 @@ async function checkTerminalBoard(page) {
 	if (!await board.count()) return;
 	const stations = board.getByRole("group", { name: "Choose a Loop station" });
 	assert.equal(await stations.getByRole("button").count(), 4);
-	assert.equal(await page.locator(".terminal-overlay").evaluate((node) => getComputedStyle(node).overscrollBehaviorY), "contain");
+	assert.equal(await page.locator(".terminal-card").evaluate((node) => getComputedStyle(node).overscrollBehaviorY), "contain", "the terminal card contains vertical scroll input");
 	for (const [station, stationId, state] of [["State/Lake", "40260", "available"], ["Clark/Lake", "40380", "empty"], ["State/Lake", "40260", "unavailable"]]) {
 		let release;
 		const pending = new Promise((resolve) => { release = resolve; });
@@ -239,6 +239,16 @@ async function checkTerminalBoard(page) {
 		assert.match(await board.locator(state === "available" ? ".transit-arrival" : ".transit-empty").innerText(),
 			state === "available" ? /Scheduled · Delay flagged/i : state === "empty" ? /No upcoming arrivals/ : /unavailable/);
 		await page.unroute(endpoint);
+		if (state === "unavailable") {
+			await page.route(endpoint, (route) => route.fulfill({
+				headers: { "access-control-allow-origin": baseUrl.origin },
+				json: { available: true, station, station_id: stationId, arrivals: [{ line: "red", destination: "Howard", direction: "Northbound", minutes: 3 }] },
+			}));
+			await board.getByRole("button", { name: "Retry live arrivals" }).click();
+			await page.locator(`.transit-board[data-state="available"][data-station="${stationId}"]`).waitFor();
+			assert.match(await board.innerText(), /RED LINE/);
+			await page.unroute(endpoint);
+		}
 	}
 	await page.locator(".terminal-overlay").evaluate((element) => { element.scrollTop = 0; });
 }
@@ -314,7 +324,9 @@ try {
 		assert.ok(await noJsPage.locator(".seg").isHidden(), "facade controls are hidden without JavaScript");
 		assert.ok(await noJsPage.getByRole("heading", { level: 1 }).isVisible(), "the Dispatch renders without JavaScript");
 		assert.equal(await noJsPage.locator(".atlas-chooser").count(), 0, "the Atlas needs its script");
-		assert.equal(await noJsPage.locator('section[aria-labelledby="f1-ask"] .ask-row button').count(), 4, "the Dispatch guide prompts remain readable without JavaScript");
+		assert.equal(await noJsPage.locator('section[aria-labelledby="f1-ask"] .ask-row button').count(), 0, "no JavaScript hides the nonfunctional inline Ask AI submit and prompts");
+		assert.ok(await noJsPage.getByText("Enable JavaScript to open Ask AI from this section.", { exact: true }).isVisible(), "no JavaScript explains the static Dispatch Ask fallback");
+		assert.equal(await noJsPage.locator(".ask-launcher:visible").count(), 0, "no JavaScript hides the nonfunctional floating Ask AI button");
 		const dispatchOnlyLink = noJsPage.locator(".project-card a[href='/portfolio/projects/glanss/']");
 		assert.ok(await dispatchOnlyLink.isVisible(), "a project without an Atlas station renders in the index");
 		const dispatchOnlyDetail = await noJsContext.newPage();
@@ -360,6 +372,15 @@ try {
 		await motionPage.route("**/atlas-river/riverfront.bin.gz", (route) => route.abort());
 		motionPage.on("pageerror", (error) => errors.push(error.message));
 		await motionPage.goto(new URL("#atlas-ride", baseUrl).href, { waitUntil: "domcontentloaded" });
+		const reducedMotionLauncher = motionPage.getByRole("button", { name: /^Ask AI\./ });
+		await reducedMotionLauncher.click();
+		const reducedMotionDialog = motionPage.getByRole("dialog", { name: "Ask about Aditya's work" });
+		await reducedMotionDialog.waitFor();
+		assert.equal(await reducedMotionDialog.locator(".ask-input").evaluate((input) => document.activeElement === input), true, "reduced-motion Ask AI opens directly into the focused composer");
+		assert.equal(await reducedMotionDialog.evaluate((dialog) => getComputedStyle(dialog).transitionDuration), "0s", "Ask AI respects reduced motion");
+		await motionPage.keyboard.press("Escape");
+		await reducedMotionDialog.waitFor({ state: "hidden" });
+		assert.equal(await reducedMotionLauncher.evaluate((button) => document.activeElement === button), true, "reduced-motion close restores focus to Ask AI");
 		await motionPage.locator(".station-panel .station-heading").waitFor();
 		await motionPage.mouse.move(720, 450);
 		await motionPage.mouse.wheel(0, 300);
@@ -399,12 +420,12 @@ try {
 			if (question === "tell me about glanss") {
 				await new Promise((resolve) => setTimeout(resolve, 2200));
 				try {
-					await route.fulfill({ json: { grounded: true, answer: "STALE answer from the earlier question", sources: [] } });
+					await route.fulfill({ json: { grounded: true, model_polish: true, answer: "STALE answer from the earlier question", sources: [] } });
 				} catch { /* The client should abort superseded requests. */ }
 				return;
 			}
-			if (question === "how do I contact Aditya") {
-				await route.fulfill({ json: { grounded: true, answer: "CURRENT answer for the latest question", sources: [] } });
+			if (question === "what language is the kernel written in") {
+				await route.fulfill({ json: { grounded: true, model_polish: true, answer: "CURRENT answer for the latest question", sources: ["Kernel project record"] } });
 				return;
 			}
 			await route.fulfill({ json: { grounded: false, answer: "" } });
@@ -439,14 +460,31 @@ try {
 		await page.locator(".atlas-chooser").waitFor();
 		await page.locator("#btn-dispatch").click({ noWaitAfter: true });
 		await page.waitForFunction(() => document.title.includes("The Dispatch"));
-		const askLauncher = page.getByRole("button", { name: "Ask the guide about this portfolio. Drag to move, or use arrow keys. Press question mark to open.", exact: true });
+		const askLauncher = page.getByRole("button", { name: /^Ask AI\./ });
 		assert.ok(await askLauncher.isVisible(), "the persistent guide launcher is visible in Dispatch");
+		assert.equal((await askLauncher.innerText()).replace(/\s+/g, " ").trim(), "✳ Ask AI", "the persistent Ask AI launcher has a visible label");
 		await askLauncher.click();
 		const askDialog = page.getByRole("dialog", { name: "Ask about Aditya's work" });
 		const askInput = askDialog.getByRole("searchbox", { name: "Ask a question about Aditya's work" });
 		await askInput.waitFor();
 		assert.equal(await askInput.evaluate((input) => document.activeElement === input), true, "opening the guide moves focus to the question field");
-		assert.equal(await page.locator(".ask-input").count(), 1, "Dispatch routes guide prompts to one shared chat instance");
+		assert.equal(await page.locator(".ask-input").count(), 2, "Dispatch keeps its local draft input while the shared guide owns the answer composer");
+		await page.waitForFunction(() => document.querySelector(".ask-dialog")?.dataset.entered === "true");
+		await page.waitForTimeout(240);
+		const openingGeometry = await page.evaluate(() => {
+			const button = document.querySelector(".ask-launcher");
+			const panel = document.querySelector(".ask-dialog");
+			if (!button || !panel) return null;
+			const buttonRect = button.getBoundingClientRect();
+			const parent = panel.offsetParent;
+			const parentRect = parent instanceof HTMLElement ? parent.getBoundingClientRect() : { left: 0, top: 0 };
+			const layoutLeft = parentRect.left + (parent instanceof HTMLElement ? parent.clientLeft : 0) + panel.offsetLeft;
+			const layoutTop = parentRect.top + (parent instanceof HTMLElement ? parent.clientTop : 0) + panel.offsetTop;
+			const origin = getComputedStyle(panel).transformOrigin.split(" ").map((value) => Number.parseFloat(value));
+			return { x: origin[0], y: origin[1], expectedX: buttonRect.left + buttonRect.width / 2 - layoutLeft, expectedY: buttonRect.top + buttonRect.height / 2 - layoutTop };
+		});
+		assert.ok(openingGeometry && Math.abs(openingGeometry.x - openingGeometry.expectedX) <= 1 && Math.abs(openingGeometry.y - openingGeometry.expectedY) <= 1,
+			"the Ask AI composer opens from the launcher's actual unscaled position");
 		await page.keyboard.press("Shift+Tab");
 		assert.equal(await askDialog.getByRole("button", { name: "Close guide" }).evaluate((button) => document.activeElement === button), true, "the dialog keeps a visible close control in the focus order");
 		await page.keyboard.press("Shift+Tab");
@@ -456,19 +494,15 @@ try {
 		await page.keyboard.press("Tab");
 		await askInput.fill("tell me about glanss");
 		await askDialog.getByRole("button", { name: "Ask", exact: true }).click();
-		await askDialog.getByRole("heading", { name: "Glanss", exact: true }).waitFor();
-		await askInput.fill("how do I contact Aditya");
+		await page.waitForFunction(() => document.querySelector(".ask-dialog .answer-question")?.textContent === "tell me about glanss");
+		await askInput.fill("what language is the kernel written in");
 		await askDialog.getByRole("button", { name: "Ask", exact: true }).click();
-		const resumeLinks = askDialog.locator('.ask-result a[href^="/portfolio/resumes/"]');
-		await resumeLinks.first().waitFor();
-		assert.equal(await resumeLinks.count(), 2, "public résumé paths render as same-site links");
-		assert.ok((await resumeLinks.evaluateAll((links) => links.every((link) => !link.hasAttribute("target")))), "same-site résumé links stay in the portfolio origin");
+		await askDialog.getByText("CURRENT answer for the latest question", { exact: true }).waitFor();
+		const verifiedProjectLinks = askDialog.locator('.ask-source-links a[href^="/portfolio/projects/"]');
+		await verifiedProjectLinks.first().waitFor();
+		assert.equal(await verifiedProjectLinks.first().getAttribute("href"), "/portfolio/projects/ece391-os-kernel/", "grounded model citations link only to the locally matched project record");
+		assert.equal(await askDialog.locator('.ask-source-links a[href^="http"]').count(), 0, "model-provided source labels cannot create arbitrary external links");
 		assert.equal(await askDialog.locator('.ask-result a[href^="javascript:"]').count(), 0, "guide answers never make script URLs clickable");
-		const resumeResponse = page.waitForResponse((response) => response.url().endsWith("/portfolio/resumes/aditya-patel-full-stack.pdf"));
-		await resumeLinks.first().click();
-		assert.equal((await resumeResponse).status(), 200, "the résumé answer link opens the public PDF");
-		await page.goBack();
-		await page.waitForURL("**/portfolio/");
 		await page.keyboard.press("Escape");
 		await askDialog.waitFor({ state: "hidden" });
 		assert.equal(await askLauncher.evaluate((button) => document.activeElement === button), true, "Escape closes the guide and restores launcher focus");
@@ -498,7 +532,7 @@ try {
 		await page.getByRole("button", { name: /Explore Chicago/ }).click();
 		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.mode === "explore");
 		assert.equal(new URL(page.url()).hash, "#atlas-explore", "choosing a door records its deep link");
-		assert.ok(await page.getByRole("button", { name: "Ask the guide about this portfolio. Drag to move, or use arrow keys. Press question mark to open.", exact: true }).isVisible(), "the persistent guide launcher stays available in free roam");
+		assert.ok(await page.getByRole("button", { name: /^Ask AI\./ }).isVisible(), "the persistent Ask AI launcher stays available in free roam");
 
 		// Explore uses an interactive MapLibre map with a dock and drawers.
 		await page.locator('.willis-riverfront[data-mode="explore"][data-renderer="ready"] .atlas-maplibre-explore .maplibregl-canvas').waitFor({ timeout: 90_000 });
@@ -707,23 +741,27 @@ try {
 		await page.mouse.wheel(0, -130);
 		await page.waitForTimeout(1300);
 
-		// The terminal keeps the CTA board, shared guide prompts, and both exits.
+		// The terminal keeps its inline guide and CTA board without a duplicate floating launcher.
 		await page.getByRole("button", { name: "Jump to The terminal" }).click();
 		await page.locator(".terminal-card").waitFor();
+		await page.locator(".terminal-transit summary").click();
 		await checkTerminalBoard(page);
-		assert.ok(await page.locator(".terminal-card").getByText("Ask the guide", { exact: true }).isVisible(), "the terminal keeps shared guide prompts");
-		assert.ok(await page.getByRole("button", { name: "Finish the ride" }).isVisible(), "the terminal offers Finish the ride");
+		assert.ok(await page.locator(".terminal-card").getByRole("searchbox", { name: "Ask a question about Aditya's work" }).isVisible(), "the terminal exposes its inline Ask AI composer");
+		assert.equal(await page.locator(".ask-launcher").isVisible().catch(() => false), false, "the floating Ask AI launcher is hidden while the terminal is open");
+		const terminalInput = page.locator(".terminal-card .ask-input");
+		await page.keyboard.press("?");
+		assert.equal(await terminalInput.evaluate((input) => document.activeElement === input), true, "the question mark shortcut focuses the inline terminal composer");
+		assert.equal(await page.locator(".ask-dialog").count(), 0, "the question mark shortcut does not open a duplicate global dialog in the terminal");
+		assert.ok(await page.getByRole("button", { name: "Finish ride", exact: true }).isVisible(), "the terminal offers Finish ride");
 		await page.getByRole("button", { name: /Next chapter/ }).waitFor();
 		assert.ok(await page.getByRole("button", { name: /Next chapter/ }).isVisible(), "the terminal links the next chapter");
+		await page.locator(".terminal-card details").getByText("Try a question", { exact: true }).click();
 		const terminalChip = page.locator(".terminal-card .chip:not(.ask-submit)").first();
 		await terminalChip.click();
-		const terminalDialog = page.getByRole("dialog", { name: "Ask about Aditya's work" });
-		await terminalDialog.locator(".ask-result").first().waitFor();
-		assert.equal(await page.locator(".ask-input").count(), 1, "terminal prompts open the same shared chat instance");
-		assert.ok(await terminalDialog.locator(".ask-result").first().isVisible(), "the terminal chip answer renders from the shared portfolio guide");
-		assert.ok(await terminalDialog.locator(".answer .src").first().isVisible(), "the terminal answer keeps its source");
+		await page.locator(".terminal-card .ask-result").first().waitFor();
+		assert.ok(await page.locator(".terminal-card .ask-result").first().isVisible(), "the terminal chip answer renders inline");
+		assert.ok(await page.locator(".terminal-card .answer .src").first().isVisible(), "the inline answer keeps its source");
 		await capture(page, "terminal");
-		await page.getByRole("button", { name: "Close guide" }).click();
 		await page.getByRole("button", { name: /Next chapter/ }).click();
 		await page.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.guideStop === "40730");
 		assert.equal((await page.locator(".trip-strip .trip-line").textContent()).trim(), "Brown Line", "the next chapter rides the Brown Line");

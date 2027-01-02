@@ -29,7 +29,9 @@ type TransitResponse = {
 	stations?: Station[];
 	arrivals?: Arrival[];
 	as_of?: string;
+	reason?: string;
 };
+type UnavailableReason = "not-configured" | "upstream" | "network";
 type BoardState = {
 	kind: "loading" | "available" | "empty" | "unavailable";
 	station: string;
@@ -37,6 +39,8 @@ type BoardState = {
 	stations: Station[];
 	arrivals: Arrival[];
 	asOf: string;
+	checkedAt: string;
+	reason: UnavailableReason | null;
 };
 
 const LINE_NAMES: Record<string, string> = {
@@ -60,8 +64,14 @@ function clockOf(iso: string): string {
 	}
 }
 
+function unavailableReason(reason: unknown): UnavailableReason {
+	if (typeof reason === "string" && /not configured/i.test(reason)) return "not-configured";
+	return "upstream";
+}
+
 export default function CtaLive({ stationId, showStations = true }: { stationId?: string; showStations?: boolean }) {
 	const [localStation, setSelectedStation] = useState(DEFAULT_STATION);
+	const [retryCount, setRetryCount] = useState(0);
 	const selectedStation = stationId ?? localStation;
 	const [state, setState] = useState<BoardState>({
 		kind: "loading",
@@ -70,6 +80,8 @@ export default function CtaLive({ stationId, showStations = true }: { stationId?
 		stations: STATIONS,
 		arrivals: [],
 		asOf: "",
+		checkedAt: "",
+		reason: null,
 	});
 
 	useEffect(() => {
@@ -92,13 +104,16 @@ export default function CtaLive({ stationId, showStations = true }: { stationId?
 					? data.arrivals.slice(0, 3)
 					: [];
 				const asOf = clockOf(String(data.as_of ?? ""));
+				const kind = data.available !== true ? "unavailable" : arrivals.length > 0 ? "available" : "empty";
 				setState({
-					kind: data.available !== true ? "unavailable" : arrivals.length > 0 ? "available" : "empty",
+					kind,
 					station,
 					stationId: String(data.station_id ?? selectedStation),
 					stations,
 					arrivals,
 					asOf,
+					checkedAt: clockOf(new Date().toISOString()),
+					reason: kind === "unavailable" ? unavailableReason(data.reason) : null,
 				});
 			} catch {
 				if (!cancelled) {
@@ -107,6 +122,9 @@ export default function CtaLive({ stationId, showStations = true }: { stationId?
 						kind: "unavailable",
 						stationId: selectedStation,
 						arrivals: [],
+						asOf: "",
+						checkedAt: clockOf(new Date().toISOString()),
+						reason: "network",
 					}));
 				}
 			} finally {
@@ -119,7 +137,7 @@ export default function CtaLive({ stationId, showStations = true }: { stationId?
 		setState((current) => ({
 			...current, kind: "loading", stationId: selectedStation,
 			station: current.stations.find((entry) => entry.id === selectedStation)?.name ?? "Selected station",
-			arrivals: [], asOf: "",
+			arrivals: [], asOf: "", checkedAt: "", reason: null,
 		}));
 		poll();
 		return () => {
@@ -127,17 +145,37 @@ export default function CtaLive({ stationId, showStations = true }: { stationId?
 			controller.abort();
 			window.clearTimeout(timer);
 		};
-	}, [selectedStation]);
+	}, [selectedStation, retryCount]);
 
-	if (!SERVICE_URL) return null;
+	if (!SERVICE_URL) {
+		return (
+			<div className="transit-board" aria-label={showStations ? "CTA Loop station arrivals" : "CTA station arrivals"} data-state="unavailable" data-station={selectedStation}>
+				<div className="transit-board-heading">
+					<div>
+						<span className="transit-eyebrow">{showStations ? "Loop service" : "Station arrivals"}</span>
+						<h3>{STATIONS.find((station) => station.id === selectedStation)?.name ?? "Selected station"}</h3>
+					</div>
+					<span className="transit-status transit-status-unavailable"><span aria-hidden="true" />Offline</span>
+				</div>
+				<div className="transit-empty" role="status" aria-live="polite">
+					<p>Live CTA arrivals are not configured for this build. {showStations ? "The project ride" : "The network map"} still works.</p>
+					<small>Check current arrivals at the CTA Train Tracker.</small>
+					<a href="https://www.transitchicago.com/tracker/" target="_blank" rel="noreferrer">CTA Train Tracker</a>
+				</div>
+				<div className="transit-board-footer"><span>Live arrivals unavailable</span><span className="cta-credit">CTA Train Tracker data</span></div>
+			</div>
+		);
+	}
 
 	const message = state.kind === "loading"
 		? "Checking this station…"
 		: state.kind === "unavailable"
-			? showStations
-				? "Live arrivals are unavailable right now. The project ride still works."
-				: "Live arrivals are unavailable right now. The network map still works."
-			: "No upcoming arrivals are reported right now.";
+			? state.reason === "not-configured"
+				? `Live arrivals are not configured for this service. ${showStations ? "The project ride" : "The network map"} still works.`
+				: state.reason === "upstream"
+					? `CTA could not provide live arrivals for this station. ${showStations ? "The project ride" : "The network map"} still works.`
+					: `The live arrival service could not be reached. ${showStations ? "The project ride" : "The network map"} still works.`
+			: "No upcoming arrivals are reported for this station.";
 
 	return (
 		<div className="transit-board" aria-label={showStations ? "CTA Loop station arrivals" : "CTA station arrivals"} data-state={state.kind} data-station={state.stationId} aria-busy={state.kind === "loading"}>
@@ -193,11 +231,13 @@ export default function CtaLive({ stationId, showStations = true }: { stationId?
 			) : (
 				<div className="transit-empty" role="status" aria-live="polite">
 					<p>{message}</p>
-					{state.asOf ? <small>Checked {state.asOf}</small> : null}
+					{state.kind === "unavailable" && state.checkedAt ? <small>Checked at {state.checkedAt} CT</small> : state.asOf ? <small>Checked at {state.asOf} CT</small> : null}
+					{state.kind === "unavailable" ? <button type="button" className="transit-retry" onClick={() => setRetryCount((count) => count + 1)}>Retry live arrivals</button> : null}
 				</div>
 			)}
+			<noscript><p className="transit-empty">Live arrivals need JavaScript to refresh. Check the <a href="https://www.transitchicago.com/tracker/" target="_blank" rel="noreferrer">CTA Train Tracker</a>.</p></noscript>
 			<div className="transit-board-footer">
-				{state.asOf ? <span>Updated {state.asOf} CT</span> : <span>Predictions can change</span>}
+				{state.asOf ? <span>Updated at {state.asOf} CT</span> : state.kind !== "unavailable" ? <span>Predictions can change</span> : null}
 				<span className="cta-credit">CTA Train Tracker data</span>
 			</div>
 		</div>

@@ -27,6 +27,7 @@ import { atlasDiscoveries, type AtlasDiscovery } from "@/content/atlas-discoveri
 import { riverSeasonThemes } from "@/content/atlas-seasons";
 import { coordinateFromRiverPoint, riverPointFromCoordinate } from "@/lib/atlas-geo";
 import { BridgeJointIcon, CloseIcon } from "./AtlasIcons";
+import discoveryProgressStyles from "./DiscoveryProgress.module.css";
 
 import { allHighlights, type AtlasHighlight, type LocalMetres } from "@/content/atlas-highlights";
 import type { PanView, TowerOrbit } from "./WillisTowerOrbit";
@@ -167,7 +168,7 @@ const chicagoHour = new Intl.DateTimeFormat("en-US", {
  */
 export default function WillisRiverfront({
 	orbit, active, close, mode, route, guideProgress = 0, reveal = 0, guideStop,
-	enterGuide, enterGuideLabel = "Ride the L", onSelectStop, onChooseRide, onChooseExplore, onOpenMenu,
+	enterGuide, enterGuideLabel = "Ride the L", onSelectStop, onChooseRide, onChooseExplore,
 	pan: panProp, setPan: setPanProp, onFallback,
 }: {
 	orbit: TowerOrbit;
@@ -183,7 +184,6 @@ export default function WillisRiverfront({
 	onSelectStop?: (id: string) => void;
 	onChooseRide?: () => void;
 	onChooseExplore?: () => void;
-	onOpenMenu?: () => void;
 	pan?: RiverPan;
 	setPan?: (pan: RiverPan) => void;
 	onFallback?: () => void;
@@ -201,6 +201,8 @@ export default function WillisRiverfront({
 	const [previewHighlight, setPreviewHighlight] = useState<string | null>(null);
 	const detailTrigger = useRef<SVGElement | HTMLElement | null>(null);
 	const [activeDiscovery, setActiveDiscovery] = useState<AtlasDiscovery | null>(null);
+	const [openedDiscoveryIds, setOpenedDiscoveryIds] = useState<Set<string>>(() => new Set());
+	const openedDiscoveryIdsRef = useRef(new Set<string>());
 	const [guideOpen, setGuideOpen] = useState(false);
 	const [explorePanel, setExplorePanel] = useState<"places" | "conditions" | null>(null);
 	const [exploreHelpOpen, setExploreHelpOpen] = useState(true);
@@ -229,6 +231,27 @@ export default function WillisRiverfront({
 	const hasOpened = useRef(false);
 	const [now, setNow] = useState(() => new Date());
 	const [observation, setObservation] = useState<RiverObservation | null>(null);
+
+	useEffect(() => {
+		try {
+			const saved = sessionStorage.getItem("portfolio:atlas-opened-discoveries");
+			const parsed: unknown = saved ? JSON.parse(saved) : [];
+			if (Array.isArray(parsed)) {
+				const valid = parsed.filter((id): id is string => typeof id === "string" && atlasDiscoveries.some((entry) => entry.id === id));
+				valid.forEach((id) => openedDiscoveryIdsRef.current.add(id));
+				setOpenedDiscoveryIds(new Set(openedDiscoveryIdsRef.current));
+			}
+		} catch { /* progress remains available for this render when storage is unavailable */ }
+	}, []);
+
+	function openDiscovery(discovery: AtlasDiscovery) {
+		setActiveDiscovery(discovery);
+		if (openedDiscoveryIdsRef.current.has(discovery.id)) return;
+		openedDiscoveryIdsRef.current.add(discovery.id);
+		const next = new Set(openedDiscoveryIdsRef.current);
+		setOpenedDiscoveryIds(next);
+		try { sessionStorage.setItem("portfolio:atlas-opened-discoveries", JSON.stringify([...next])); } catch { /* progress stays in memory when storage is unavailable */ }
+	}
 
 	const updatePan = setPanProp ?? ((next: RiverPan) => { setInternalPan(next); position.current = next; });
 	function setPan(next: RiverPan) {
@@ -323,7 +346,7 @@ export default function WillisRiverfront({
 			if (discovery) {
 				detailTrigger.current = trigger;
 				setSelection(null);
-				setActiveDiscovery(discovery);
+				openDiscovery(discovery);
 				return;
 			}
 		}
@@ -450,7 +473,7 @@ export default function WillisRiverfront({
 						discoveries={atlasDiscoveries} showDiscoveries={guideOpen || Boolean(activeDiscovery)} onSelectDiscovery={(discovery) => {
 							setSelection(null);
 							setPreviewHighlight(null);
-							setActiveDiscovery(discovery);
+							openDiscovery(discovery);
 							setGuideOpen(false);
 							detailTrigger.current = guideTrigger.current;
 							mapLibreExplore.current?.flyTo([discovery.coordinate.longitude, discovery.coordinate.latitude], 14.5);
@@ -478,7 +501,8 @@ export default function WillisRiverfront({
 						onSelectDiscovery={(discovery, trigger) => {
 							setSelection(null);
 							setPreviewHighlight(null);
-							setActiveDiscovery(discovery);
+							if (discovery) openDiscovery(discovery);
+							else setActiveDiscovery(null);
 							if (discovery) detailTrigger.current = trigger;
 						}}
 						selectHighlight={exploring ? selectHighlight : undefined}
@@ -504,7 +528,7 @@ export default function WillisRiverfront({
 				setSelection(null);
 				setPreviewHighlight(null);
 				detailTrigger.current = guideTrigger.current;
-				setActiveDiscovery(discovery);
+				openDiscovery(discovery);
 				if (exploring) mapLibreExplore.current?.flyTo([discovery.coordinate.longitude, discovery.coordinate.latitude], 14.5);
 				else selectCityView(riverPointFromCoordinate(discovery.coordinate), CITY_DESCENT_ZOOM);
 				setGuideOpen(false);
@@ -559,6 +583,12 @@ export default function WillisRiverfront({
 						<button type="button" className="explore-drawer-back" onClick={() => { setSelection(null); setExplorePanel("places"); }}>Browse all places</button>
 					</> : <>
 						<div className="explore-drawer-head"><div><p>CHICAGO / FIELD ATLAS</p><h2>Places</h2></div><button type="button" onClick={() => setExplorePanel(null)} aria-label="Close places"><CloseIcon /></button></div>
+						<div className={discoveryProgressStyles.progress}>
+							<div className={discoveryProgressStyles.progressLabel}><span>Field notes explored</span><strong>{openedDiscoveryIds.size} / {atlasDiscoveries.length}</strong></div>
+							<div className={discoveryProgressStyles.track} role="progressbar" aria-label="Field notes explored" aria-valuemin={0} aria-valuemax={atlasDiscoveries.length} aria-valuenow={openedDiscoveryIds.size}>
+								<span style={{ width: `${(openedDiscoveryIds.size / atlasDiscoveries.length) * 100}%` }} />
+							</div>
+						</div>
 						<HighlightList highlights={highlightList} selected={selectedHighlight} onSelect={selectHighlight} onPreview={(id) => { if (id) setActiveDiscovery(null); setPreviewHighlight(id); }} />
 					</>}
 				</aside> : null}
@@ -572,7 +602,6 @@ export default function WillisRiverfront({
 				<h2 id="willis-heading" className="sr-only">{stopForLabel?.name ?? "The walkthrough"}</h2>
 				<p id="atlas-riverfront-guide-help" className="sr-only">Scroll to ride. Open Routes to explore.</p>
 				<button ref={guideTrigger} type="button" className="riverfront-details-toggle" aria-pressed={guideOpen} onClick={() => setGuideOpen((open) => !open)}>Field guide</button>
-				{onOpenMenu ? <button type="button" className="riverfront-menu" onClick={onOpenMenu}>Route menu</button> : null}
 			</div> : null}
 		</section>
 	);

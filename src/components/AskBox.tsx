@@ -97,6 +97,48 @@ function matchSource(match: Match): string {
   return match.source;
 }
 
+type VerifiedReference = { href: string; label: string };
+
+/** Build answer links only from project and section records already in the site corpus. */
+function verifiedReferences(matches: Match[]): VerifiedReference[] {
+  const references = new Map<string, VerifiedReference>();
+  const primaryProject = matches.find((match) => match.kind === "project");
+  const addProject = (slug: string) => {
+    const project = publishedProjects.find((candidate) => candidate.slug === slug);
+    if (project) references.set(project.slug, {
+      href: `/portfolio/projects/${project.slug}/`,
+      label: `Project record: ${project.title}`,
+    });
+  };
+
+  if (primaryProject?.kind === "project") addProject(primaryProject.project.slug);
+  for (const match of matches) {
+    if (match.kind === "figure") {
+      const project = publishedProjects.find((candidate) => candidate.figures.some((figure) =>
+        figure.label === match.figure.label && figure.value === match.figure.value && figure.source === match.figure.source));
+      if (project) addProject(project.slug);
+    } else if (match.kind === "example") {
+      if (primaryProject?.kind === "project") addProject(primaryProject.project.slug);
+    } else if (match.kind === "fact") {
+      const experience = site.experience.find((entry) => entry.employer === match.title);
+      if (experience) {
+        references.set(`experience:${experience.employer}`, {
+          href: "/portfolio/#f1-experience",
+          label: `Experience record: ${experience.employer}`,
+        });
+        experience.case_studies?.forEach(addProject);
+      } else if (match.title === "Who Aditya is") {
+        references.set("section:about", { href: "/portfolio/#f1-about", label: "Portfolio backstory" });
+      } else if (match.title === "Education") {
+        references.set("section:education", { href: "/portfolio/#f1-education", label: "Education record" });
+      } else if (match.title === "Skills") {
+        references.set("section:skills", { href: "/portfolio/#f1-skills", label: "Skills record" });
+      }
+    }
+  }
+  return [...references.values()].slice(0, 3);
+}
+
 const ANSWER_LINK = /(https:\/\/[^\s]+|\/portfolio\/[A-Za-z0-9._~/-]+)/g;
 const SAFE_PORTFOLIO_PATH = /^\/portfolio\/(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9._~/-]+$/;
 
@@ -128,7 +170,7 @@ export default function AskBox({
 }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Match[] | null>(null);
-  const [polished, setPolished] = useState<{ answer: string; sources: string[] } | null>(null);
+  const [polished, setPolished] = useState<{ answer: string; sources: string[]; references: VerifiedReference[] } | null>(null);
   const [pending, setPending] = useState(false);
   const [polishing, setPolishing] = useState(false);
   const askedRequest = useRef<number | null>(null);
@@ -190,12 +232,19 @@ export default function AskBox({
         .then(async (res) => {
           if (!res.ok) throw new Error(`service ${res.status}`);
           const data = await res.json();
-          if (data?.grounded !== true) throw new Error("not grounded");
+          if (data?.grounded !== true || typeof data.answer !== "string" || !data.answer.trim()) throw new Error("not grounded");
           if (!isCurrent()) return;
           settled = true;
           if (graceTimer.current !== null) window.clearTimeout(graceTimer.current);
           graceTimer.current = null;
-          setPolished({ answer: String(data.answer), sources: Array.isArray(data.sources) ? data.sources : [] });
+          if (data.model_polish !== true) {
+            setResults(local);
+          } else {
+            const sources = Array.isArray(data.sources)
+              ? data.sources.filter((source: unknown): source is string => typeof source === "string" && Boolean(source.trim())).slice(0, 6).map((source: string) => source.trim().slice(0, 180))
+              : [];
+            setPolished({ answer: data.answer.trim(), sources, references: verifiedReferences(local) });
+          }
         })
         .catch(() => {
           if (!isCurrent()) return;
@@ -274,8 +323,13 @@ export default function AskBox({
               <p>{polished.answer}</p>
             </div>
             <span className="src">
-              Grounded sources: {polished.sources.join("; ")} · rephrased by the service
+              {polished.sources.length ? `Grounded sources: ${polished.sources.join("; ")}` : "Grounded portfolio records"} · rephrased by the service
             </span>
+            {polished.references.length ? (
+              <ul className="ask-source-links" aria-label="Verified project and section links">
+                {polished.references.map((reference) => <li key={reference.href}><a href={reference.href}>{reference.label}</a></li>)}
+              </ul>
+            ) : null}
           </>
         ) : null}
         {pending ? (
@@ -326,7 +380,19 @@ export default function AskBox({
         </details>
         <div className="answer" role="status" aria-live="polite">
           {query ? <p className="answer-question">{query}</p> : null}
-          {polished ? <><div className="ask-result"><p>{polished.answer}</p></div><span className="src">Grounded sources: {polished.sources.join("; ")} · rephrased by the service</span></> : null}
+          {polished ? (
+            <>
+              <div className="ask-result"><p>{polished.answer}</p></div>
+              <span className="src">
+                {polished.sources.length ? `Grounded sources: ${polished.sources.join("; ")}` : "Grounded portfolio records"} · rephrased by the service
+              </span>
+              {polished.references.length ? (
+                <ul className="ask-source-links" aria-label="Verified project and section links">
+                  {polished.references.map((reference) => <li key={reference.href}><a href={reference.href}>{reference.label}</a></li>)}
+                </ul>
+              ) : null}
+            </>
+          ) : null}
           {pending ? <div className="ask-result"><p className="booth-waiting">Checking the portfolio records…</p></div> : null}
           {!answered && !polished && !pending ? <p className="answer-empty">Ask about a project, experience, or CTA station. Answers include their source.</p> : null}
           {declined ? NO_ANSWER : null}

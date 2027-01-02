@@ -1,13 +1,14 @@
 import PublicPlaces from "./chicago/PublicPlaces";
 import { site, featuredProjects, projects, publishedProjects } from "@/content/load";
 import FilterBar from "./FilterBar";
-import AskPrompts from "./AskPrompts";
+import DispatchAsk from "./DispatchAsk";
 import ChicagoSpots from "./chicago/ChicagoSpots";
 import RotatingEvents from "./chicago/RotatingEvents";
 import LandmarksList from "./chicago/LandmarksList";
 import HighlightPlaces from "./chicago/HighlightPlaces";
 import DiscoveryFieldGuide from "./chicago/DiscoveryFieldGuide";
 import BiteRadar from "./chicago/BiteRadar";
+import journeyStyles from "./DispatchJourney.module.css";
 import "./dispatch.css";
 
 export default function DispatchFacade() {
@@ -27,6 +28,17 @@ export default function DispatchFacade() {
             <div className="hero-actions">
               <a className="hero-action-primary" href="#f1-featured">Browse selected work</a>
               <a className="hero-action-atlas" href="#atlas">
+                <span className={journeyStyles.atlasRoute} aria-hidden="true">
+                  <img src="/portfolio/art/willis-tower.svg" alt="" />
+                  <svg viewBox="0 0 112 24" focusable="false">
+                    <path className={journeyStyles.route} d="M4 12h104" />
+                    <circle className={journeyStyles.stop} cx="4" cy="12" r="3" />
+                    <circle className={journeyStyles.stop} cx="56" cy="12" r="3" />
+                    <circle className={journeyStyles.stop} cx="108" cy="12" r="3" />
+                    <circle className={journeyStyles.train} cx="4" cy="12" r="3.5" />
+                  </svg>
+                  <span>Chicago, by the L</span>
+                </span>
                 <span>Explore the Atlas <i aria-hidden="true">↗</i></span>
                 <small>A guided ride through the work, or free exploration of Chicago</small>
               </a>
@@ -189,10 +201,7 @@ export default function DispatchFacade() {
               <h2 id="f1-ask">Ask about my work</h2>
             </div>
           </div>
-          <div className="ask-box">
-            <p>Choose a question, or use the persistent Ask the guide button to type your own.</p>
-            <AskPrompts examples={site.ask_examples} />
-          </div>
+          <DispatchAsk examples={site.ask_examples} />
         </div>
       </section>
 
