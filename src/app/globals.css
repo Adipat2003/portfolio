@@ -1232,6 +1232,11 @@ footer.site-foot{padding:36px 24px;color:var(--ink-soft);font-size:14px;display:
   .explore-dock button{min-width:44px;padding:0 5px;font-size:10px}
   .explore-dock-brand span{width:23px;height:23px}
 }
+@media(max-width:360px){
+  .explore-drawer-head>p{max-width:104px;white-space:normal;letter-spacing:.08em}
+  .explore-drawer-head>div{max-width:104px}
+  .explore-drawer-head h2{font-size:20px;line-height:1.05}
+}
 @media(prefers-reduced-motion:reduce){.explore-dock button,.explore-drawer button{transition:none}}
 .riverfront-city-label:is(:hover,:focus-visible){opacity:1}
 .riverfront-city-label:is(:hover,:focus-visible) span{color:#fff}
