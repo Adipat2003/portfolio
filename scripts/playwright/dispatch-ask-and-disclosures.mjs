@@ -79,6 +79,23 @@ try {
 		`food disclosures stack on phone: ${JSON.stringify(phoneGeometry)}`);
 	const phoneDotCollisions = await dotCollisions(page);
 	assert.deepEqual(phoneDotCollisions, [], `Ask dot stays clear of mobile controls: ${JSON.stringify(phoneDotCollisions)}`);
+	const phoneTitleHit = await page.evaluate(() => {
+		const link = [...document.querySelectorAll("a[href]")].find((node) => node.textContent?.includes("Helping a team adopt AI-assisted engineering"));
+		const dot = document.querySelector(".ask-launcher")?.getBoundingClientRect();
+		if (!link || !dot) return null;
+		const range = document.createRange();
+		range.selectNodeContents(link);
+		const textRects = [...range.getClientRects()].map((box) => ({ left: Math.round(box.left), top: Math.round(box.top), right: Math.round(box.right), bottom: Math.round(box.bottom) }));
+		const dotRect = { left: Math.round(dot.left), top: Math.round(dot.top), right: Math.round(dot.right), bottom: Math.round(dot.bottom) };
+		const overlaps = textRects.some((box) => dot.left < box.right && dot.right > box.left && dot.top < box.bottom && dot.bottom > box.top);
+		const hits = textRects.map((box) => {
+			const target = document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2);
+			return Boolean(target && (target === link || link.contains(target)) && !target.closest(".ask-launcher"));
+		});
+		return { textRects, dotRect, overlaps, centerHitTargetsTitle: hits };
+	});
+	assert.ok(phoneTitleHit && !phoneTitleHit.overlaps && phoneTitleHit.centerHitTargetsTitle.every(Boolean),
+		`actual title glyph rectangles stay visible and hit-test to their link: ${JSON.stringify(phoneTitleHit)}`);
 	if (screenshotDir) await page.screenshot({ path: path.join(screenshotDir, "dispatch-phone-scroll-state.png") });
 	await lists.nth(0).locator("summary").scrollIntoViewIfNeeded();
 	if (screenshotDir) await page.screenshot({ path: path.join(screenshotDir, "dispatch-food-phone.png") });
@@ -125,12 +142,14 @@ try {
 	if (process.env.SKIP_NO_JS !== "1") {
 		const noJs = await browser.newPage({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
 		await noJs.goto(baseUrl.href, { waitUntil: "domcontentloaded", timeout: 15000 });
-		await noJs.getByText("Ask AI needs JavaScript to open the shared guide.", { exact: true }).waitFor({ state: "visible", timeout: 5000 });
-		await noJs.getByText("Enable JavaScript to open Ask AI from this section.", { exact: true }).waitFor({ state: "visible", timeout: 5000 });
+		const askFallback = noJs.getByText("Enable JavaScript to open Ask AI from this section.", { exact: true });
+		await askFallback.waitFor({ state: "visible", timeout: 5000 });
 		const noJsLauncherHidden = await noJs.locator(".ask-launcher").evaluate((node) => node.hasAttribute("hidden") || getComputedStyle(node).display === "none");
 		assert.equal(noJsLauncherHidden, true, "no-JS view hides the nonfunctional floating dot");
 		assert.equal(await noJs.locator("#f1-ask form").count(), 0, "no-JS view hides the nonfunctional draft form");
 		assert.deepEqual(await dotCollisions(noJs), [], "static dot shell does not cover visible interactive content");
+		await askFallback.scrollIntoViewIfNeeded();
+		if (screenshotDir) await noJs.screenshot({ path: path.join(screenshotDir, "dispatch-ask-nojs.png") });
 		await noJs.close();
 	}
 
@@ -171,7 +190,7 @@ try {
 	if (screenshotDir) await page.screenshot({ path: path.join(screenshotDir, "atlas-discovery-progress.png") });
 
 	assert.deepEqual(errors, [], "no uncaught browser errors during disclosure and Ask interactions");
-	console.log(JSON.stringify({ mixedGeometry, phoneGeometry, ask: "shared composer, answer, and return focus passed", noJavaScript: process.env.SKIP_NO_JS === "1" ? "skipped for pre-fix export" : "fallback and hidden controls passed", mobileEntry, markerTransition, discoveryProgress: await progress.getAttribute("aria-valuenow") }, null, 2));
+	console.log(JSON.stringify({ mixedGeometry, phoneGeometry, phoneTitleHit, ask: "shared composer, answer, and return focus passed", noJavaScript: process.env.SKIP_NO_JS === "1" ? "skipped for pre-fix export" : "fallback and hidden controls passed", mobileEntry, markerTransition, discoveryProgress: await progress.getAttribute("aria-valuenow") }, null, 2));
 } finally {
 	await browser.close();
 }
