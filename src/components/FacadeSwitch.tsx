@@ -10,6 +10,7 @@ const AtlasFacade = lazy(() => import("./AtlasFacade"));
 
 function JourneyTransition({ direction }: { direction: "atlas" | "dispatch" }) {
 	const beaconRoute = atlas.routes.find((route) => route.line === "blue")?.d;
+	const routeSequence = [...atlas.routes].sort((a, b) => a.line === b.line ? 0 : a.line === "blue" ? -1 : 1);
 	return (
 		<div className={`${styles.journeyScene} ${direction === "atlas" ? styles.toAtlas : styles.toDispatch}`} aria-hidden="true" data-journey-transition={direction}>
 			<svg viewBox={atlas.viewBox} preserveAspectRatio="xMidYMid meet" focusable="false">
@@ -22,7 +23,7 @@ function JourneyTransition({ direction }: { direction: "atlas" | "dispatch" }) {
 					{atlas.buildings.map((building) => <path key={building.name} d={building.d} />)}
 				</g>
 				<g className={styles.routeReveal}>
-					{atlas.routes.map((route, index) => <path key={`${route.line}-${route.d}`} d={route.d} pathLength={1} style={{ stroke: LINE_COLORS[route.line], animationDelay: `${140 + index * 130}ms` }} />)}
+					{routeSequence.map((route, index) => <path key={`${route.line}-${route.d}`} d={route.d} pathLength={1} style={{ stroke: LINE_COLORS[route.line], animationDelay: `${140 + index * 130}ms` }} />)}
 				</g>
 				{beaconRoute ? <g className={styles.beacon}>
 					<circle r="14" filter="url(#journey-beacon-glow)" />

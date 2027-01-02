@@ -247,9 +247,10 @@ try {
 		});
 	});
 	try {
-		await shortPage.goto(new URL("#atlas-ride", baseUrl).href, { waitUntil: "domcontentloaded", timeout: 15000 });
+		await shortPage.goto(new URL("?chapter=featured&stop=terminal#atlas-ride", baseUrl).href, { waitUntil: "domcontentloaded", timeout: 15000 });
 		await shortPage.locator(".trip-strip").waitFor({ timeout: 12000 });
-		await shortPage.getByRole("button", { name: "Jump to The terminal", exact: true }).click({ timeout: 6000 });
+		await shortPage.locator(".terminal-card").waitFor({ timeout: 6000 });
+		await shortPage.waitForFunction(() => document.querySelector(".willis-riverfront")?.dataset.guideStop === "terminal");
 		await shortPage.locator(".terminal-transit > summary").click();
 		await shortPage.locator('.transit-board[data-station="40380"][data-state="empty"]').waitFor({ timeout: 6000 });
 		await shortPage.evaluate(() => {
@@ -288,7 +289,7 @@ try {
 			const card = document.querySelector(".terminal-card");
 			return Boolean(card && card.scrollHeight > card.clientHeight);
 		}), true, "short laptop terminal content is scrollable");
-		await shortPage.locator(".terminal-card").focus();
+		await shortPage.locator(".terminal-card").evaluate((card) => card.focus({ preventScroll: true }));
 		await shortPage.locator(".terminal-card").press("PageDown");
 		await shortPage.waitForFunction(() => (document.querySelector(".terminal-card")?.scrollTop ?? 0) > 0);
 		assert.equal(await shortPage.evaluate(() => window.scrollY), shortScrollY, "keyboard scrolling stays inside the short laptop terminal");
