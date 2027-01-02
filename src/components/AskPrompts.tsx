@@ -5,7 +5,7 @@ type AskExample = { question: string };
 export const ASK_REQUEST_EVENT = "portfolio:ask";
 
 /** Send a preset question to the one shared guide dialog. */
-export function askWithSharedGuide(question: string) {
+export function askWithSharedGuide(question?: string) {
   window.dispatchEvent(new CustomEvent(ASK_REQUEST_EVENT, { detail: { question } }));
 }
 
